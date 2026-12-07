@@ -17,6 +17,17 @@ describe('view layouts', () => {
 		expect(layoutForView('split', true).swapVisibility).toBe('never')
 	})
 
+	it('stacks split view on a phone and sits side by side from the md breakpoint', () => {
+		const layout = layoutForView('split', true)
+		expect(layout.playerClass).toContain('flex-col')
+		expect(layout.playerClass).toContain('md:flex-row')
+		expect(layout.streamClass).toContain('h-1/2')
+		expect(layout.streamClass).toContain('w-full')
+		expect(layout.streamClass).toContain('md:w-1/2')
+		expect(layout.gameClass).toContain('md:h-full')
+		expect(layout.gameClass).toContain('md:w-1/2')
+	})
+
 	it('puts the stream pane in front until the panes swap', () => {
 		expect(layoutForView('swap', true).streamClass).toContain('z-20')
 		expect(layoutForView('swap', false).streamClass).toContain('z-10')

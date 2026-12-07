@@ -1,11 +1,27 @@
 import { ArrowLeftRight, RotateCw } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import type { ViewId } from '@/lib/storage'
 import { cn } from '@/lib/utils'
 import { layoutForView } from '@/lib/views'
 
 import { Hint } from './hint'
 import type { PlayerController } from './use-player'
+
+function controlPlace(kind: 'stream' | 'game', view: ViewId): string {
+	if (view === 'split') {
+		return kind === 'stream'
+			? 'right-0 top-[22.5%] md:top-[45%] md:right-1/2'
+			: 'right-0 top-[72.5%] md:top-[45%]'
+	}
+	if (view === 'default') {
+		return kind === 'stream' ? 'right-0 top-[45%] lg:right-1/2' : 'right-0 top-[45%]'
+	}
+	if (view === 'scroll' || view === 'swipe') {
+		return kind === 'stream' ? 'right-0 top-[45%]' : 'right-0 top-[calc(45%+2.75rem)]'
+	}
+	return 'right-0 top-[45%]'
+}
 
 export function PaneControls({
 	player,
@@ -20,11 +36,17 @@ export function PaneControls({
 	const paneShown = kind === 'stream' || player.view !== 'default' || player.wide
 	const swapShown = layout.swapVisibility === 'always' || (layout.swapVisibility === 'small' && !player.wide)
 	const reveal = player.hintsOpen && paneShown
+	const behindSwap = player.view === 'swap' && (kind === 'stream' ? !player.streamInFront : player.streamInFront)
+	const hiddenUntilLarge = kind === 'game' && player.view === 'default'
 
 	return (
 		<div
 			id={kind === 'stream' ? 'streamControls' : 'gameControls'}
-			className="pane-controls controls absolute right-0 z-50 flex w-10 flex-col text-2xl"
+			className={cn(
+				'pane-controls controls pointer-events-auto absolute z-50 w-10 flex-col text-2xl',
+				controlPlace(kind, player.view),
+				behindSwap ? 'hidden' : hiddenUntilLarge ? 'hidden lg:flex' : 'flex',
+			)}
 			role="menubar"
 			onMouseEnter={player.stopPeek}
 		>

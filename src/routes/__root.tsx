@@ -1,11 +1,13 @@
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { Button } from '@/components/ui/button'
+
 import appCss from '../input.css?url'
 import { consumeOauthHashScript } from '../lib/twitch'
 
 const description =
-	"Find and play Jackbox games remotely on a single screen/device (even if you don't own any)! This website allows you to simultaneously watch a Jackbox stream and join the fun from one mobile device."
+	"Find and play Jackbox games remotely on a single screen/device (even if you don't own any)! This website allows you to simultaneously watch a Jackbox stream and join the fun from one phone."
 
 // SEO only. The player never navigates here. In-app links, copied share URLs, and the Twitch redirect use the current origin.
 const PRODUCTION_ORIGIN = 'https://remote-jackbox-player.isaacyakl.com'
@@ -48,7 +50,20 @@ export const Route = createRootRoute({
 		],
 	}),
 	shellComponent: RootDocument,
+	notFoundComponent: NotFound,
 })
+
+function NotFound() {
+	return (
+		<main className="how-to-pane flex h-dvh w-screen flex-col items-center justify-center gap-4 px-6 text-center text-lg">
+			<h1 className="text-3xl font-bold">Page not found</h1>
+			<p>That page is not part of Remote Jackbox Player.</p>
+			<Button asChild variant="secondary" className="rounded-full">
+				<a href="/">Back home</a>
+			</Button>
+		</main>
+	)
+}
 
 function RootDocument({ children }: { children: ReactNode }) {
 	return (

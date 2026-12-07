@@ -69,23 +69,25 @@ export function Player({ player }: { player: PlayerController }) {
 			<main
 				id="player"
 				data-view={player.view}
-				className={cn(layout.playerClass, player.height === null && 'h-dvh')}
+				className={cn('relative w-screen overflow-hidden', player.height === null && 'h-dvh')}
 				style={player.height === null ? undefined : { height: player.height }}
 			>
-				<section id="streamPane" className={cn('min-h-0', layout.streamClass)}>
-					{showHowTo ? <HowTo player={player} /> : null}
-					{showUnknown && player.resolution.kind === 'unknown' ? (
-						<iframe id="unknownStream" title="Stream" className="absolute inset-0 size-full" src={player.resolution.value} />
-					) : null}
-					{showTwitch ? <div id="twitchStream" className="absolute inset-0 size-full" /> : <div id="twitchStream" className="hidden" />}
-					<StreamBar player={player} />
-					<ViewMenu player={player} />
-					<PaneControls player={player} kind="stream" />
-				</section>
-				<section id="gamePane" className={cn('min-h-0', layout.gameClass)}>
-					<iframe id="gameFrame" title="Jackbox" className="z-10 size-full" src={DEFAULT_GAME_URL} key={player.gameNonce} />
-					<PaneControls player={player} kind="game" />
-				</section>
+				<div id="viewPanes" className={cn('relative size-full', layout.playerClass)}>
+					<section id="streamPane" className={cn('min-h-0', layout.streamClass)}>
+						{showHowTo ? <HowTo player={player} /> : null}
+						{showUnknown && player.resolution.kind === 'unknown' ? (
+							<iframe id="unknownStream" title="Stream" className="absolute inset-0 size-full" src={player.resolution.value} />
+						) : null}
+						{showTwitch ? <div id="twitchStream" className="absolute inset-0 size-full" /> : <div id="twitchStream" className="hidden" />}
+					</section>
+					<section id="gamePane" className={cn('min-h-0', layout.gameClass)}>
+						<iframe id="gameFrame" title="Jackbox" className="z-10 size-full" src={DEFAULT_GAME_URL} key={player.gameNonce} />
+					</section>
+				</div>
+				<StreamBar player={player} />
+				<ViewMenu player={player} />
+				<PaneControls player={player} kind="stream" />
+				<PaneControls player={player} kind="game" />
 				<AlertDialog open={player.reloadOpen} onOpenChange={player.setReloadOpen}>
 					<AlertDialogContent>
 						<AlertDialogHeader>

@@ -1,4 +1,4 @@
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, Scripts, createRootRoute, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 import appCss from '../input.css?url'
@@ -51,10 +51,11 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: ReactNode }) {
+	const nonce = useRouter().options.ssr?.nonce
 	return (
 		<html lang="en">
 			<head>
-				<script dangerouslySetInnerHTML={{ __html: consumeOauthHashScript }} />
+				<script nonce={nonce} dangerouslySetInnerHTML={{ __html: consumeOauthHashScript }} />
 				<HeadContent />
 			</head>
 			<body>

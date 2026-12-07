@@ -1,6 +1,7 @@
 /**
- * Security headers for every response. Vercel applies `securityHeaders` at the
- * edge (vercel.ts), including to static assets. The document's
+ * Security headers for every response. The same values are copied as static
+ * literals in vercel.ts (Vercel does not evaluate a computed header list) and
+ * the document response sets them again so `npm start` matches. The document's
  * Content-Security-Policy is set per request with a nonce, because TanStack
  * Start's hydration payload is a different inline script each time and a
  * static hash or a second static CSP would not match it.

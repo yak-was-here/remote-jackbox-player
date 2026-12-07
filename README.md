@@ -35,11 +35,3 @@ npm test
 npm run test:e2e
 npm run build
 ```
-
-## To-Do
-
--  Add a clear button for stream URL
--  Rename how to pane
--  Implement language localization **(I am looking for someone to help with this)**
--  Add left-hand / right-hand control orientation option
--  Detect lag in stream and reload it automagically

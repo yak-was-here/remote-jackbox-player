@@ -109,6 +109,7 @@ describe('oauth', () => {
 			pathname: '/',
 		})
 		expect(preview).toBe('https://remote-jackbox-player-k5qexjpdr-team-yak-was-here.vercel.app/')
+		expect(preview).not.toContain('remote-jackbox-player.yak-was-here.com')
 		expect(preview).not.toContain('isaacyakl.com')
 		expect(preview).not.toContain('?')
 		expect(preview).not.toContain('#')

@@ -24,6 +24,8 @@ describe('stream urls', () => {
 			channel: 'CoolName',
 		})
 		expect(resolveStreamInput('https://www.twitch.tv/coolname')).toMatchObject({ channel: 'coolname' })
+		expect(resolveStreamInput('https://remote-jackbox-player.yak-was-here.com').kind).toBe('howto')
+		// Old links to the retired host are still recognized as the app itself.
 		expect(resolveStreamInput('https://remote-jackbox-player.isaacyakl.com').kind).toBe('howto')
 		expect(resolveStreamInput('https://remote-jackbox-player.vercel.app').kind).toBe('howto')
 		expect(resolveStreamInput('https://remote-jackbox-player-git-preview-team-yak-was-here.vercel.app/').kind).toBe('howto')
@@ -39,7 +41,7 @@ describe('stream urls', () => {
 
 	it('builds a share url without a hash', () => {
 		expect(documentTitleForStream('https://twitch.tv/a')).toBe('Remote Jackbox Player - https://twitch.tv/a')
-		const shared = new URL(shareUrl('https://remote-jackbox-player.isaacyakl.com', '/', 'https://twitch.tv/a'))
+		const shared = new URL(shareUrl('https://remote-jackbox-player.yak-was-here.com', '/', 'https://twitch.tv/a'))
 		expect(shared.searchParams.get('streamURL')).toBe('https://twitch.tv/a')
 		expect(shared.hash).toBe('')
 		const preview = new URL(

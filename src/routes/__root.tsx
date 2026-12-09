@@ -8,7 +8,7 @@ const description =
 	"Find and play Jackbox games remotely on a single screen/device (even if you don't own any)! This website allows you to simultaneously watch a Jackbox stream and join the fun from one mobile device."
 
 // SEO only. The player never navigates here. In-app links, copied share URLs, and the Twitch redirect use the current origin.
-const PRODUCTION_ORIGIN = 'https://remote-jackbox-player.isaacyakl.com'
+const PRODUCTION_ORIGIN = 'https://remote-jackbox-player.yak-was-here.com'
 
 export const Route = createRootRoute({
 	head: () => ({
@@ -23,7 +23,7 @@ export const Route = createRootRoute({
 			{ property: 'og:description', content: description },
 			{ property: 'og:image', content: '/remote-jackbox-player-screencap.jpg' },
 			{ name: 'twitter:card', content: 'summary_large_image' },
-			{ property: 'twitter:domain', content: 'remote-jackbox-player.isaacyakl.com' },
+			{ property: 'twitter:domain', content: 'remote-jackbox-player.yak-was-here.com' },
 			{ property: 'twitter:url', content: PRODUCTION_ORIGIN },
 			{ name: 'twitter:title', content: 'Remote Jackbox Player' },
 			{ name: 'twitter:description', content: description },

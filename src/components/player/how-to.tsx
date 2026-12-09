@@ -89,7 +89,7 @@ export function HowTo({ player }: { player: PlayerController }) {
 						</Button>
 						<p className="text-center">
 							Created by{' '}
-							<a href="https://isaacyakl.com" target="_blank" rel="noopener noreferrer">
+							<a href="https://www.yak-was-here.com/" target="_blank" rel="noopener noreferrer">
 								yak
 							</a>
 							<br />

@@ -6,9 +6,9 @@ Find and play Jackbox games remotely (even if you don't own any) all on a single
 
 Try it on your phone 📲
 
-[![Launch Remote Jackbox Player](https://img.shields.io/badge/Launch-Remote%20Jackbox%20Player%20↗%EF%B8%8F-blue?style=for-the-badge&color=319795)](https://remote-jackbox-player.isaacyakl.com)
+[![Launch Remote Jackbox Player](https://img.shields.io/badge/Launch-Remote%20Jackbox%20Player%20↗%EF%B8%8F-blue?style=for-the-badge&color=319795)](https://remote-jackbox-player.yak-was-here.com)
 
-Created by [yak](https://isaacyakl.com)
+Created by [yak](https://www.yak-was-here.com/)
 
 [![X Follow](https://img.shields.io/twitter/follow/yak_was_here?style=social)](https://x.com/yak_was_here) [![GitHub followers](https://img.shields.io/github/followers/yak-was-here?style=social)](https://github.com/yak-was-here)
 

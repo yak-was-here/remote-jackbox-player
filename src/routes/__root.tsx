@@ -2,7 +2,7 @@ import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 import appCss from '../input.css?url'
-import { consumeOauthHashScript } from '../lib/twitch'
+import { consumeOauthCallbackScript } from '../lib/twitch'
 
 const description =
 	"Find and play Jackbox games remotely on a single screen/device (even if you don't own any)! This website allows you to simultaneously watch a Jackbox stream and join the fun from one mobile device."
@@ -54,7 +54,7 @@ function RootDocument({ children }: { children: ReactNode }) {
 	return (
 		<html lang="en">
 			<head>
-				<script dangerouslySetInnerHTML={{ __html: consumeOauthHashScript }} />
+				<script dangerouslySetInnerHTML={{ __html: consumeOauthCallbackScript }} />
 				<HeadContent />
 			</head>
 			<body>

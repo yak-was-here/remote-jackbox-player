@@ -57,6 +57,8 @@ export function Player({ player }: { player: PlayerController }) {
 			})
 		return () => {
 			cancelled = true
+			// React does not track the nodes Twitch adds, so remove them here.
+			document.getElementById('twitchStream')?.replaceChildren()
 		}
 	}, [channel, player.embedNonce])
 
@@ -75,7 +77,7 @@ export function Player({ player }: { player: PlayerController }) {
 				<section id="streamPane" className={cn('min-h-0', layout.streamClass)}>
 					{showHowTo ? <HowTo player={player} /> : null}
 					{showUnknown && player.resolution.kind === 'unknown' ? (
-						<iframe id="unknownStream" title="Stream" className="absolute inset-0 size-full" src={player.resolution.value} />
+						<iframe key={player.embedNonce} id="unknownStream" title="Stream" className="absolute inset-0 size-full" src={player.resolution.value} />
 					) : null}
 					{showTwitch ? <div id="twitchStream" className="absolute inset-0 size-full" /> : <div id="twitchStream" className="hidden" />}
 					<StreamBar player={player} />

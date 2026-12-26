@@ -7,7 +7,6 @@ export const TWITCH_SCOPE = 'user:read:follows'
 export const LOW_VIEWER_LIMIT = 8
 export const MAX_HELIX_PAGES = 10
 export const VALIDATION_INTERVAL_MS = 60 * 60 * 1000
-export const USER_DENIED_ACCESS = 'The user denied you access'
 
 export const JACKBOX_GAMES = [
 	{ game_name: 'Jackbox Party Packs', game_id: '493174' },
@@ -18,7 +17,29 @@ export const JACKBOX_GAMES = [
 
 export type JackboxGame = (typeof JACKBOX_GAMES)[number]
 
-export const consumeOauthHashScript = `(function(){try{var hash=location.hash.charAt(0)==="#" ? location.hash.slice(1) : location.hash;if(!hash||(hash.indexOf("access_token=")===-1&&hash.indexOf("error=")===-1))return;sessionStorage.setItem(${JSON.stringify(SESSION_KEYS.oauthCallback)},hash);history.replaceState(null,"",location.pathname+location.search);}catch(e){}})();`
+/**
+ * Runs in <head>. Moves the OAuth result out of the address bar into session storage.
+ * Twitch returns a token in the hash, but an error (such as Cancel) in the query string.
+ */
+export const consumeOauthCallbackScript = `(function(){try{
+var key=${JSON.stringify(SESSION_KEYS.oauthCallback)};
+var hash=location.hash.charAt(0)==="#" ? location.hash.slice(1) : location.hash;
+if(hash.indexOf("access_token=")!==-1||hash.indexOf("error=")!==-1){
+sessionStorage.setItem(key,hash);
+history.replaceState(null,"",location.pathname+location.search);
+return;
+}
+var query=new URLSearchParams(location.search);
+if(!query.get("error"))return;
+var result=new URLSearchParams();
+["error","error_description","state"].forEach(function(name){
+if(query.has(name))result.set(name,query.get(name));
+query.delete(name);
+});
+sessionStorage.setItem(key,result.toString());
+var rest=query.toString();
+history.replaceState(null,"",location.pathname+(rest ? "?"+rest : "")+location.hash);
+}catch(e){}})();`
 
 export interface ImplicitGrant {
 	accessToken: string

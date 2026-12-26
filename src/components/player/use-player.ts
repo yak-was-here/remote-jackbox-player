@@ -29,7 +29,6 @@ import {
 	redirectUriForLocation,
 	revokeToken,
 	TWITCH_CLIENT_ID,
-	USER_DENIED_ACCESS,
 	validateToken,
 	VALIDATION_INTERVAL_MS,
 	type FollowedJackboxStream,
@@ -326,15 +325,11 @@ export function usePlayer(search: PlayerSearch) {
 			tokenForValidation = callback.grant.accessToken
 			setAuthed(true)
 			setRevokePhase('ready')
-		} else if (callback?.type === 'error' && oauthStateMatches(expectedState, callback.error.state)) {
-			if (callback.error.errorDescription === USER_DENIED_ACCESS) {
-				if (readAfterAuthAction(local) === 'random') clearAfterAuthAction(local)
-			} else {
-				clearToken(local)
-				sessionRef.current = emptySession()
-				setAuthed(false)
-				startAuth('stream')
-				return
+		} else if (callback?.type === 'error') {
+			// A failed sign-in never starts another one, so a repeating Twitch error cannot loop.
+			if (readAfterAuthAction(local) === 'random') clearAfterAuthAction(local)
+			if (oauthStateMatches(expectedState, callback.error.state) && callback.error.error !== 'access_denied') {
+				setStatusMessage('Twitch sign-in failed. Please try again.')
 			}
 		}
 

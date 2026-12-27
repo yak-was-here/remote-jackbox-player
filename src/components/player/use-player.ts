@@ -24,7 +24,7 @@ import {
 	type Handedness,
 	type ViewId,
 } from '@/lib/storage'
-import { documentTitleForStream, isStreamOpen, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, type StreamResolution } from '@/lib/stream-url'
+import { documentTitleForStream, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, type StreamResolution } from '@/lib/stream-url'
 import {
 	buildAuthorizeUrl,
 	createOauthState,
@@ -64,9 +64,17 @@ interface Session {
 
 const emptySession = (): Session => ({ token: null, expiresAt: null, scopes: [], userId: null })
 
-// Ask before leaving only while there is a stream to lose.
+// jackbox.tv is another site, so the app cannot see into it. It does take focus when it is tapped or clicked.
+// The mark goes on the frame itself, so a reloaded game starts unmarked.
+function noteGameTouch() {
+	const active = document.activeElement
+	if (active instanceof HTMLIFrameElement && active.id === 'gameFrame') active.dataset.touched = 'true'
+}
+
+// Ask before leaving only once the game has been used. The stream comes back from the address bar.
 function confirmUnload(event: BeforeUnloadEvent) {
-	if (!isStreamOpen(new URLSearchParams(window.location.search).get('streamURL') ?? '')) return
+	noteGameTouch()
+	if (!document.querySelector('#gameFrame[data-touched]')) return
 	event.preventDefault()
 	event.returnValue = ''
 }
@@ -366,6 +374,9 @@ export function usePlayer(search: PlayerSearch) {
 		} else openUi()
 
 		if (!isLocalHost(window.location.hostname)) window.addEventListener('beforeunload', confirmUnload)
+		window.addEventListener('blur', noteGameTouch)
+		// Moving from the stream frame to the game frame tells this page nothing, so look now and then too.
+		const touchCheck = window.setInterval(noteGameTouch, 500)
 
 		const onResize = () => {
 			setHeight(window.innerHeight)
@@ -393,6 +404,8 @@ export function usePlayer(search: PlayerSearch) {
 		return () => {
 			window.removeEventListener('beforeunload', confirmUnload)
 			window.removeEventListener('resize', onResize)
+			window.removeEventListener('blur', noteGameTouch)
+			window.clearInterval(touchCheck)
 			phone.removeEventListener('change', applyView)
 			window.clearInterval(interval)
 			document.removeEventListener('visibilitychange', onVisible)

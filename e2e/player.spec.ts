@@ -429,3 +429,19 @@ test.describe('split divider', () => {
 		})
 	}
 })
+
+test('marks the game once it is used, until it is reloaded', async ({ page }) => {
+	await page.route('https://jackbox.tv/**', (route) => route.fulfill({ contentType: 'text/html', body: '<input aria-label="Room code">' }))
+	await openReadyPlayer(page)
+	await openViewMenu(page)
+	await page.locator('#setupSplitViewButton').click()
+	const touched = page.locator('#gameFrame[data-touched]')
+	await expect(touched).toHaveCount(0)
+
+	await page.frameLocator('#gameFrame').getByLabel('Room code').click()
+	await expect(touched).toHaveCount(1)
+
+	await page.locator('#reloadGameButton').click()
+	await page.getByRole('button', { name: 'Reload', exact: true }).click()
+	await expect(touched).toHaveCount(0)
+})

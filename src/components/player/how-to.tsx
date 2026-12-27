@@ -20,7 +20,7 @@ export function HowTo({ player }: { player: PlayerController }) {
 						Watch & play on <strong className="font-medium">one</strong> screen
 					</h2>
 					<p className="mt-4 text-center">
-						Easily find someone streaming Jackbox games and join in all from the same website.
+						Easily find someone streaming Jackbox games and join in all from the same website. Get a real player seat in a stranger's or friend's game, from your phone.
 					</p>
 					<ul className="mx-auto mt-4 flex max-w-fit flex-col gap-4 text-center">
 						<li>
@@ -45,7 +45,7 @@ export function HowTo({ player }: { player: PlayerController }) {
 						</li>
 					</ul>
 					<h2 className="mt-4 rounded bg-secondary p-1 text-center font-bold text-primary">How to play</h2>
-					<p className="text-center">Hit random in the top right to find a game session (requires a Twitch account).</p>
+					<p className="text-center">Hit random in the top right to find a game session (requires a Twitch account). It picks streams with under 8 viewers, where getting in is more likely.</p>
 					<p className="text-center font-bold">OR</p>
 					<p className="text-center">Paste a stream URL in the field above (or select one from the drop-down that appears).</p>
 					<p className="text-center font-bold">THEN</p>

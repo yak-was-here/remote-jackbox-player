@@ -16,9 +16,9 @@
 		"test": "vitest run",
 		"test:e2e": "playwright test"
 	},
-	"author": "Isaac 'yak' L. <i@isaacyakl.com> (https://www.yak-was-here.com/)",
+	"author": "Isaac 'yak' L. <yak@isaacyakl.com> (https://www.yak-was-here.com/)",
 	"license": "MIT",
-	"description": "Play Jackbox games with your friends remotely.",
+	"description": "Easily find someone streaming Jackbox games and join in all from the same website.",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/yak-was-here/remote-jackbox-player.git"

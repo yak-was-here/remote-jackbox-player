@@ -1,7 +1,8 @@
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, Scripts, createRootRoute, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 import appCss from '../input.css?url'
+import { analyticsScripts } from '../lib/analytics'
 import { consumeOauthCallbackScript } from '../lib/twitch'
 
 const description =
@@ -37,24 +38,18 @@ export const Route = createRootRoute({
 			},
 			{ rel: 'stylesheet', href: appCss },
 		],
-		scripts: [
-			{
-				src: 'https://www.googletagmanager.com/gtag/js?id=G-DMM4HL3449',
-				async: true,
-			},
-			{
-				children: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-DMM4HL3449');`,
-			},
-		],
+		// The ID is set only for Production in Vercel, so previews, local runs and CI are not counted.
+		scripts: analyticsScripts(import.meta.env.VITE_GA_MEASUREMENT_ID),
 	}),
 	shellComponent: RootDocument,
 })
 
 function RootDocument({ children }: { children: ReactNode }) {
+	const nonce = useRouter().options.ssr?.nonce
 	return (
 		<html lang="en">
 			<head>
-				<script dangerouslySetInnerHTML={{ __html: consumeOauthCallbackScript }} />
+				<script nonce={nonce} dangerouslySetInnerHTML={{ __html: consumeOauthCallbackScript }} />
 				<HeadContent />
 			</head>
 			<body>

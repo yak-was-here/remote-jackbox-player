@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 async function openReadyPlayer(page: Page) {
 	await page.goto('/')
-	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/)
+	// The first load compiles on the dev server, which can take a while when tests run side by side.
+	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/, { timeout: 15_000 })
 }
 
 test('loads, switches panes, and keeps the saved view', async ({ page }) => {
@@ -52,11 +53,15 @@ test('scroll view stacks both panes inside the player', async ({ page }) => {
 })
 
 test('shows tooltips on load, hides them after the peek, and restores one on hover', async ({ page }) => {
+	// The tooltips close 1.25 seconds after load. Hold the page's clock so a busy machine cannot miss them.
+	await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+	await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
 	await openReadyPlayer(page)
 	const howTo = page.getByRole('tooltip', { name: 'How-To' })
 	const random = page.getByRole('tooltip', { name: 'Random' })
 	await expect(howTo).toBeVisible()
 	await expect(random).toBeVisible()
+	await page.clock.resume()
 	await expect(howTo).toBeHidden()
 	await expect(random).toBeHidden()
 	await page.locator('#howToButton').hover()

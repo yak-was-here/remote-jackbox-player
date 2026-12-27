@@ -9,7 +9,12 @@ test.beforeEach(async ({ page }) => {
 
 async function openReadyPlayer(page: Page, path = '/') {
 	await page.goto(path)
-	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/)
+	await waitUntilReady(page)
+}
+
+async function waitUntilReady(page: Page) {
+	// The first load compiles on the dev server, which can take a while when tests run side by side.
+	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/, { timeout: 15_000 })
 }
 
 /** Sends every Twitch sign-in straight back with an error in the query string, as Twitch does. */
@@ -33,8 +38,12 @@ for (const { error, alerts } of [
 	test(`returns to the player once when Twitch sign-in ends with ${error}`, async ({ page }) => {
 		const attempts = await failSignIn(page, error)
 		await openReadyPlayer(page)
+		// Mark this page so the test can tell when Twitch has sent the browser back to a new one.
+		await page.evaluate(() => document.body.setAttribute('data-before-sign-in', ''))
 		await page.locator('#randomStreamButton').click()
 		await expect.poll(() => attempts.length).toBe(1)
+		await expect(page.locator('body[data-before-sign-in]')).toHaveCount(0)
+		await waitUntilReady(page)
 		await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/)
 		await expect(page.locator('#howTo')).toBeVisible()
 		// Long enough for a second redirect to start if the loop came back.

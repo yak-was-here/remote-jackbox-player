@@ -20,7 +20,7 @@ export function HowTo({ player }: { player: PlayerController }) {
 						Watch & play on <strong className="font-medium">one</strong> screen
 					</h2>
 					<p className="mt-4 text-center">
-						Find and play Jackbox games remotely (even if you don't own any) all on a single screen! This website allows you to simultaneously watch a Jackbox stream and join the fun from one mobile device.
+						Find someone streaming a Jackbox game, then watch and join in on jackbox.tv, all from one screen. You don't even need to own the games.
 					</p>
 					<ul className="mx-auto mt-4 flex max-w-fit flex-col gap-4 text-center">
 						<li>

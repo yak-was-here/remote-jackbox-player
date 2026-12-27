@@ -24,7 +24,7 @@ import {
 	type Handedness,
 	type ViewId,
 } from '@/lib/storage'
-import { documentTitleForStream, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, type StreamResolution } from '@/lib/stream-url'
+import { documentTitleForStream, isStreamOpen, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, type StreamResolution } from '@/lib/stream-url'
 import {
 	buildAuthorizeUrl,
 	createOauthState,
@@ -64,7 +64,9 @@ interface Session {
 
 const emptySession = (): Session => ({ token: null, expiresAt: null, scopes: [], userId: null })
 
+// Ask before leaving only while there is a stream to lose.
 function confirmUnload(event: BeforeUnloadEvent) {
+	if (!isStreamOpen(new URLSearchParams(window.location.search).get('streamURL') ?? '')) return
 	event.preventDefault()
 	event.returnValue = ''
 }

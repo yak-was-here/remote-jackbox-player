@@ -33,6 +33,12 @@ export function resolveStreamInput(raw: string): StreamResolution {
 	return { kind: 'unknown', value }
 }
 
+/** Whether a stream is showing, as opposed to the start screen. */
+export function isStreamOpen(raw: string): boolean {
+	const { kind } = resolveStreamInput(raw)
+	return kind === 'twitch' || kind === 'unknown'
+}
+
 export function streamCommitAction(previous: string, next: string): StreamCommit {
 	if (next !== previous && next.length > 8) return 'set'
 	if (next.length < 9) return 'clear'

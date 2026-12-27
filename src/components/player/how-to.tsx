@@ -12,7 +12,7 @@ export function HowTo({ player }: { player: PlayerController }) {
 			<ScrollArea className="size-full">
 				<div className="mx-auto flex max-w-3xl flex-col gap-4 px-10 pt-14 pb-24">
 					<h1 className="text-center text-3xl font-bold">
-						<Gamepad2 className="mx-auto mb-1 size-9 text-amber-300" aria-hidden="true" />
+						<Gamepad2 className="mx-auto mb-1 size-9" aria-hidden="true" />
 						Remote Jackbox Player
 					</h1>
 					<h2 className="text-center text-sm font-medium uppercase">
@@ -23,23 +23,23 @@ export function HowTo({ player }: { player: PlayerController }) {
 					</p>
 					<ul className="mx-auto mt-4 flex max-w-fit flex-col gap-4 text-center">
 						<li>
-							<Tv className="mx-auto mb-1 size-6 text-amber-300" aria-hidden="true" />
+							<Tv className="mx-auto mb-1 size-6" aria-hidden="true" />
 							Find game sessions on Twitch
 						</li>
 						<li>
-							<Smartphone className="mx-auto mb-1 size-6 text-amber-300" aria-hidden="true" />
+							<Smartphone className="mx-auto mb-1 size-6" aria-hidden="true" />
 							Watch and play on your smartphone or tablet
 						</li>
 						<li>
-							<Handshake className="mx-auto mb-1 size-6 text-amber-300" aria-hidden="true" />
+							<Handshake className="mx-auto mb-1 size-6" aria-hidden="true" />
 							Make new friends
 						</li>
 						<li>
-							<Joystick className="mx-auto mb-1 size-6 text-amber-300" aria-hidden="true" />
+							<Joystick className="mx-auto mb-1 size-6" aria-hidden="true" />
 							Play games even if you don't own any
 						</li>
 					</ul>
-					<h2 className="mt-4 rounded bg-[#5c3c8c] p-1 text-center font-bold text-white">How to play</h2>
+					<h2 className="mt-4 rounded bg-secondary p-1 text-center font-bold text-primary">How to play</h2>
 					<p className="text-center">Hit random in the top right to find a game session (requires a Twitch account).</p>
 					<p className="text-center font-bold">OR</p>
 					<p className="text-center">Paste a stream URL in the field above (or select one from the drop-down that appears).</p>

@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 
 import { SESSION_KEYS } from './storage'
@@ -5,7 +6,7 @@ import {
 	JACKBOX_GAMES,
 	advanceCursor,
 	buildAuthorizeUrl,
-	consumeOauthHashScript,
+	consumeOauthCallbackScript,
 	createOauthState,
 	findSmallJackboxStream,
 	formatViewerCount,
@@ -116,9 +117,29 @@ describe('oauth', () => {
 	})
 
 	it('strips the token hash into session storage before analytics can read it', () => {
-		expect(consumeOauthHashScript).toContain(SESSION_KEYS.oauthCallback)
-		expect(consumeOauthHashScript).toContain('history.replaceState')
-		expect(consumeOauthHashScript).not.toContain('console.log')
+		expect(consumeOauthCallbackScript).toContain(SESSION_KEYS.oauthCallback)
+		expect(consumeOauthCallbackScript).toContain('history.replaceState')
+		expect(consumeOauthCallbackScript).not.toContain('console.log')
+	})
+
+	it('moves a query-string sign-in error out of the address bar and keeps the stream url', () => {
+		const stored = new Map<string, string>()
+		const replaced: string[] = []
+		runInNewContext(consumeOauthCallbackScript, {
+			URLSearchParams,
+			location: {
+				hash: '',
+				pathname: '/',
+				search: '?streamURL=https%3A%2F%2Fexample.com%2Flive&error=access_denied&error_description=The+user+denied+you+access&state=abc',
+			},
+			sessionStorage: { setItem: (key: string, value: string) => stored.set(key, value) },
+			history: { replaceState: (_data: unknown, _title: string, url: string) => replaced.push(url) },
+		})
+		expect(parseOauthCallback(stored.get(SESSION_KEYS.oauthCallback) ?? '')).toEqual({
+			type: 'error',
+			error: { error: 'access_denied', errorDescription: 'The user denied you access', state: 'abc' },
+		})
+		expect(replaced).toEqual(['/?streamURL=https%3A%2F%2Fexample.com%2Flive'])
 	})
 
 	it('creates an opaque state', () => {

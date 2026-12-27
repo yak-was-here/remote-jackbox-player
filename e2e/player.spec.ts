@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 async function openReadyPlayer(page: Page) {
 	await page.goto('/')
-	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/)
+	// The first load compiles on the dev server, which can take a while when tests run side by side.
+	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/, { timeout: 15_000 })
 }
 
 test('loads, switches panes, and keeps the saved view', async ({ page }) => {

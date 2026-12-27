@@ -75,7 +75,6 @@ export function Player({ player }: { player: PlayerController }) {
 				style={player.height === null ? undefined : { height: player.height }}
 			>
 				<section id="streamPane" className={cn('min-h-0', layout.streamClass)}>
-					{showHowTo ? <HowTo player={player} /> : null}
 					{showUnknown && player.resolution.kind === 'unknown' ? (
 						<iframe key={player.embedNonce} id="unknownStream" title="Stream" className="absolute inset-0 size-full" src={player.resolution.value} />
 					) : null}
@@ -83,6 +82,8 @@ export function Player({ player }: { player: PlayerController }) {
 					<StreamBar player={player} />
 					<ViewMenu player={player} />
 					<PaneControls player={player} kind="stream" />
+					{/* After the controls so Tab reaches the URL field first. Their z-index keeps them on top. */}
+					{showHowTo ? <HowTo player={player} /> : null}
 				</section>
 				<section id="gamePane" className={cn('min-h-0', layout.gameClass)}>
 					<iframe id="gameFrame" title="Jackbox" className="z-10 size-full" src={DEFAULT_GAME_URL} key={player.gameNonce} allow="autoplay; fullscreen; screen-wake-lock" />

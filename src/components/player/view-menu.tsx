@@ -59,9 +59,10 @@ export function ViewMenu({ player }: { player: PlayerController }) {
 				size="control"
 				title={player.menuOpen ? 'Close menu' : 'Open menu'}
 				aria-label={player.menuOpen ? 'Close menu' : 'Open menu'}
-				aria-pressed={player.menuOpen}
+				aria-expanded={player.menuOpen}
+				aria-controls="menuItems"
 				className={cn(
-					'player-control pointer-events-auto rounded-none',
+					'player-control pointer-events-auto rounded-none aria-expanded:bg-accent aria-expanded:text-accent-foreground aria-expanded:shadow-inner',
 					player.menuOpen ? 'rounded-br' : 'rounded-r',
 				)}
 				onClick={player.onMenu}

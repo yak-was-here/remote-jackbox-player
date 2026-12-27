@@ -24,9 +24,9 @@ export function HowTo({ player }: { player: PlayerController }) {
 					</p>
 					<ul className="mx-auto mt-4 flex max-w-fit flex-col gap-4 text-center">
 						<li>
-							👾
+							📺
 							<br />
-							Play games even if you don't own any
+							Find game sessions on Twitch
 						</li>
 						<li>
 							📱
@@ -34,14 +34,14 @@ export function HowTo({ player }: { player: PlayerController }) {
 							Watch and play on your smartphone or tablet
 						</li>
 						<li>
-							📺
-							<br />
-							Find game sessions on Twitch
-						</li>
-						<li>
 							🤝🏼
 							<br />
 							Make new friends
+						</li>
+						<li>
+							👾
+							<br />
+							Play games even if you don't own any
 						</li>
 					</ul>
 					<h2 className="mt-4 rounded bg-secondary p-1 text-center font-bold text-primary">How to play</h2>

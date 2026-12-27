@@ -8,7 +8,16 @@ describe('view layouts', () => {
 		expect(layout.playerClass).toContain('overflow-y-auto')
 		expect(layout.streamClass).toContain('h-full')
 		expect(layout.gameClass).toContain('h-full')
-		expect(layout.swapVisibility).toBe('never')
+	})
+
+	it('settles scroll and swipe views on one whole pane, with a button to reach the other', () => {
+		for (const [view, snap] of [['scroll', 'snap-y'], ['swipe', 'snap-x']] as const) {
+			const layout = layoutForView(view, true)
+			expect(layout.playerClass).toContain(snap)
+			expect(layout.streamClass).toContain('snap-start')
+			expect(layout.gameClass).toContain('snap-start')
+			expect(layout.swapVisibility).toBe('always')
+		}
 	})
 
 	it('shows the swap control on small default screens and always in swap view', () => {

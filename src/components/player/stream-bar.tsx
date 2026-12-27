@@ -20,8 +20,6 @@ export function StreamBar({ player }: { player: PlayerController }) {
 			className={cn(
 				'pointer-events-auto absolute top-0 left-0 z-50 flex max-h-full flex-col overflow-hidden text-2xl transition-all duration-1000',
 				player.uiOpen ? 'w-full' : 'w-0',
-				player.uiOpen && player.view === 'default' && 'lg:w-1/2',
-				player.uiOpen && player.view === 'split' && 'md:w-1/2',
 			)}
 			style={{ opacity: player.barOpacity }}
 			onMouseEnter={() => {

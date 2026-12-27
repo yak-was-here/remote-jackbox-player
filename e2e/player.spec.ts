@@ -222,3 +222,53 @@ test('unknown routes return 404 and a relative home link', async ({ page }) => {
 	await home.click()
 	await expect(page.locator('#player')).toBeVisible()
 })
+
+test.describe('phone paging', () => {
+	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+	for (const [view, button] of [['scroll', '#setupScrollViewButton'], ['swipe', '#setupSwipeViewButton']] as const) {
+		test(`${view} view jumps between whole panes and keeps them below the URL bar`, async ({ page }) => {
+			await openReadyPlayer(page)
+			await openViewMenu(page)
+			await page.locator(button).click()
+			await expect(page.locator('#player')).toHaveAttribute('data-view', view)
+
+			const bar = page.locator('#streamURLBarControls')
+			const top = async (selector: string) => Math.round((await page.locator(selector).boundingBox())?.y ?? -1)
+			const left = async (selector: string) => Math.round((await page.locator(selector).boundingBox())?.x ?? -1)
+			const barHeight = Math.round((await bar.boundingBox())?.height ?? 0)
+			await expect.poll(() => top('#streamPane')).toBe(barHeight)
+
+			await expect(page.locator('#gameControls')).toBeHidden()
+			await page.getByRole('button', { name: 'Show game' }).click()
+			await expect.poll(() => top('#gamePane')).toBe(barHeight)
+			await expect.poll(() => left('#gamePane')).toBe(0)
+			await expect(page.locator('#streamControls')).toBeHidden()
+
+			await page.getByRole('button', { name: 'Show stream' }).click()
+			await expect.poll(() => top('#streamPane')).toBe(barHeight)
+			await expect.poll(() => left('#streamPane')).toBe(0)
+		})
+	}
+})
+
+test.describe('phone paging settle', () => {
+	test.use({ viewport: { width: 390, height: 844 } })
+
+	for (const [view, button, side] of [['scroll', '#setupScrollViewButton', 'scrollTop'], ['swipe', '#setupSwipeViewButton', 'scrollLeft']] as const) {
+		test(`${view} view does not rest between panes`, async ({ page }) => {
+			await openReadyPlayer(page)
+			await openViewMenu(page)
+			await page.locator(button).click()
+			const panes = page.locator('#viewPanes')
+			const size = await panes.evaluate((element, side) => (side === 'scrollTop' ? element.clientHeight : element.clientWidth), side)
+
+			// Stops a scroll part way with snapping off, as a swipe inside a cross-origin frame does.
+			await panes.evaluate((element, side) => {
+				element.style.scrollSnapType = 'none'
+				element[side] = Math.round((side === 'scrollTop' ? element.clientHeight : element.clientWidth) * 0.7)
+			}, side)
+			await expect.poll(() => panes.evaluate((element, side) => Math.round(element[side]), side)).toBe(size)
+		})
+	}
+})

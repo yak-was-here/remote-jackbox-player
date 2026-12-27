@@ -79,7 +79,13 @@ export function Player({ player }: { player: PlayerController }) {
 				<ViewMenu player={player} />
 				<PaneControls player={player} kind="stream" />
 				<PaneControls player={player} kind="game" />
-				<div id="viewPanes" className={cn('relative size-full', layout.playerClass)}>
+				{/* Starts below the URL bar while it is open, so the bar hides nothing in either pane. */}
+				<div
+					id="viewPanes"
+					ref={player.panesRef}
+					onScroll={(event) => player.onPanesScroll(event.currentTarget)}
+					className={cn('absolute inset-x-0 bottom-0 transition-[top] duration-1000', player.uiOpen ? 'top-10' : 'top-0', layout.playerClass)}
+				>
 					<section id="streamPane" className={cn('min-h-0', layout.streamClass)}>
 						{showHowTo ? <HowTo player={player} /> : null}
 						{showUnknown && player.resolution.kind === 'unknown' ? (

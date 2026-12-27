@@ -2,6 +2,7 @@ import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 import appCss from '../input.css?url'
+import { analyticsScripts } from '../lib/analytics'
 import { consumeOauthHashScript } from '../lib/twitch'
 
 const description =
@@ -37,15 +38,8 @@ export const Route = createRootRoute({
 			},
 			{ rel: 'stylesheet', href: appCss },
 		],
-		scripts: [
-			{
-				src: 'https://www.googletagmanager.com/gtag/js?id=G-DMM4HL3449',
-				async: true,
-			},
-			{
-				children: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-DMM4HL3449');`,
-			},
-		],
+		// The ID is set only for Production in Vercel, so previews, local runs and CI are not counted.
+		scripts: analyticsScripts(import.meta.env.VITE_GA_MEASUREMENT_ID),
 	}),
 	shellComponent: RootDocument,
 })

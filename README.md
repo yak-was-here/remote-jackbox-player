@@ -35,3 +35,5 @@ npm test
 npm run test:e2e
 npm run build
 ```
+
+`VITE_GA_MEASUREMENT_ID` turns on Google Analytics. It is read at build time and set only for Production in Vercel. Leave it unset and analytics stays off.

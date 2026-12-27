@@ -8,11 +8,19 @@ export const LOW_VIEWER_LIMIT = 8
 export const MAX_HELIX_PAGES = 10
 export const VALIDATION_INTERVAL_MS = 60 * 60 * 1000
 
+/** Twitch categories for Jackbox titles. Each ID comes from its category page on twitch.tv. */
 export const JACKBOX_GAMES = [
 	{ game_name: 'Jackbox Party Packs', game_id: '493174' },
 	{ game_name: 'Drawful 2', game_id: '492935' },
 	{ game_name: 'Quiplash', game_id: '490414' },
 	{ game_name: 'Fibbage', game_id: '476477' },
+	{ game_name: 'Fibbage XL', game_id: '290552641' },
+	{ game_name: 'Fibbage 4', game_id: '216744538' },
+	{ game_name: 'Quiplash 2 InterLASHional', game_id: '70506389' },
+	{ game_name: 'Quiplash 3', game_id: '1387300509' },
+	{ game_name: 'Trivia Murder Party 3', game_id: '1608785203' },
+	{ game_name: "Fakin' It All Night Long", game_id: '18978591' },
+	{ game_name: "You Don't Know Jack", game_id: '4294' },
 ] as const
 
 export type JackboxGame = (typeof JACKBOX_GAMES)[number]
@@ -464,27 +472,23 @@ export async function findSmallJackboxStream(options: {
 	const maxPages = options.maxPages ?? MAX_HELIX_PAGES
 	const pool: TwitchStream[] = []
 
-	for (const game of games) {
-		const collected: TwitchStream[] = []
-		const seen = new Set<string>()
-		let cursor: string | null = null
-		for (let page = 0; page < maxPages && collected.length < 30; page += 1) {
-			const url = new URL('https://api.twitch.tv/helix/streams')
-			url.searchParams.set('language', 'en')
-			url.searchParams.set('first', '30')
-			url.searchParams.set('game_id', game.game_id)
-			if (cursor !== null) url.searchParams.set('after', cursor)
-			const result = await helixGet(url, options.token, clientId, (value) => parseHelixPage(value, parseStream), fetchImpl)
-			if (!result.ok) return result
-			for (const stream of result.data) {
-				if (isLowViewerStream(stream)) collected.push(stream)
-			}
-			const next = advanceCursor(seen, result.cursor)
-			if (next === null) break
-			seen.add(next)
-			cursor = next
-		}
-		pool.push(...collected)
+	const seen = new Set<string>()
+	let cursor: string | null = null
+
+	// Get Streams takes up to 100 game_id values, so one search covers every category.
+	for (let page = 0; page < maxPages; page += 1) {
+		const url = new URL('https://api.twitch.tv/helix/streams')
+		url.searchParams.set('language', 'en')
+		url.searchParams.set('first', '100')
+		for (const game of games) url.searchParams.append('game_id', game.game_id)
+		if (cursor !== null) url.searchParams.set('after', cursor)
+		const result = await helixGet(url, options.token, clientId, (value) => parseHelixPage(value, parseStream), fetchImpl)
+		if (!result.ok) return result
+		pool.push(...result.data.filter((stream) => isLowViewerStream(stream)))
+		const next = advanceCursor(seen, result.cursor)
+		if (next === null) break
+		seen.add(next)
+		cursor = next
 	}
 
 	const stream = pickRandomItem(pool, random)

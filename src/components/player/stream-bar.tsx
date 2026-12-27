@@ -68,15 +68,15 @@ export function StreamBar({ player }: { player: PlayerController }) {
 										<X />
 									</InputGroupButton>
 								) : null}
-								<Hint label="Random" revealed={player.hintsOpen && player.uiOpen} side="left">
+								<Hint label="Find" revealed={player.hintsOpen && player.uiOpen} side="left">
 									<InputGroupButton
-										id="randomStreamButton"
+										id="findStreamButton"
 										type="button"
 										variant="control"
 										size="icon-sm"
 										className="player-control size-10 rounded-none"
-										aria-label="Random stream"
-										onClick={player.onRandom}
+										aria-label="Find a stream"
+										onClick={player.onFind}
 									>
 										<Shuffle data-icon="inline-start" />
 									</InputGroupButton>

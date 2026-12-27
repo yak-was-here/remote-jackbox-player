@@ -20,13 +20,13 @@ export function HowTo({ player }: { player: PlayerController }) {
 						Watch & play on <strong className="font-medium">one</strong> screen
 					</h2>
 					<p className="mt-4 text-center">
-						Find and play Jackbox games remotely (even if you don't own any) all on a single screen! This website allows you to simultaneously watch a Jackbox stream and join the fun from one mobile device.
+						Easily find someone streaming Jackbox games and join in all from the same website. Get into a stream with under 8 viewers, where you are more likely to get a seat.
 					</p>
 					<ul className="mx-auto mt-4 flex max-w-fit flex-col gap-4 text-center">
 						<li>
-							👾
+							📺
 							<br />
-							Play games even if you don't own any
+							Find game sessions on Twitch
 						</li>
 						<li>
 							📱
@@ -34,18 +34,18 @@ export function HowTo({ player }: { player: PlayerController }) {
 							Watch and play on your smartphone or tablet
 						</li>
 						<li>
-							📺
-							<br />
-							Find game sessions on Twitch
-						</li>
-						<li>
 							🤝🏼
 							<br />
 							Make new friends
 						</li>
+						<li>
+							👾
+							<br />
+							Play games even if you don't own any
+						</li>
 					</ul>
 					<h2 className="mt-4 rounded bg-secondary p-1 text-center font-bold text-primary">How to play</h2>
-					<p className="text-center">Hit random in the top right to find a game session (requires a Twitch account).</p>
+					<p className="text-center">Hit Find in the top right to get a game session (requires a Twitch account).</p>
 					<p className="text-center font-bold">OR</p>
 					<p className="text-center">Paste a stream URL in the field above (or select one from the drop-down that appears).</p>
 					<p className="text-center font-bold">THEN</p>

@@ -10,7 +10,6 @@ import {
 	readToken,
 	readView,
 	SESSION_KEYS,
-	STORAGE_KEYS,
 	writeAfterAuthAction,
 	writeToken,
 	writeView,
@@ -33,6 +32,7 @@ import {
 	VALIDATION_INTERVAL_MS,
 	type FollowedJackboxStream,
 } from '@/lib/twitch'
+import { PHONE_QUERY, startingView } from '@/lib/views'
 
 export const PEEK_MS = 1250
 
@@ -86,7 +86,7 @@ async function copyText(value: string): Promise<void> {
 export function usePlayer(search: PlayerSearch) {
 	const navigate = useNavigate()
 	const initialUrl = search.streamURL ?? ''
-	const [view, setViewState] = useState<ViewId>('default')
+	const [view, setViewState] = useState<ViewId>('swap')
 	const [streamInFront, setStreamInFront] = useState(true)
 	const [draft, setDraft] = useState(initialUrl)
 	const [activeUrl, setActiveUrl] = useState(initialUrl)
@@ -108,7 +108,6 @@ export function usePlayer(search: PlayerSearch) {
 	const [barOpacity, setBarOpacity] = useState(1)
 	const [height, setHeight] = useState<number | null>(null)
 	const [hintsOpen, setHintsOpen] = useState(true)
-	const [wide, setWide] = useState(true)
 	// Which pane scroll and swipe views are showing.
 	const [shownPane, setShownPane] = useState<PaneId>('stream')
 
@@ -302,9 +301,11 @@ export function usePlayer(search: PlayerSearch) {
 		const sessionStore = browserSessionStorage()
 		if (!local || !sessionStore) return
 
-		const savedView = readView(local)
-		setViewState(savedView)
-		if (local.getItem(STORAGE_KEYS.activeView) === null) writeView(local, 'default')
+		// A picked view is saved and always wins. Until then the screen decides.
+		const phone = window.matchMedia(PHONE_QUERY)
+		const applyView = () => setViewState(readView(local) ?? startingView(phone.matches))
+		applyView()
+		phone.addEventListener('change', applyView)
 
 		const storedToken = readToken(local)
 		if (storedToken) {
@@ -360,7 +361,6 @@ export function usePlayer(search: PlayerSearch) {
 
 		const onResize = () => {
 			setHeight(window.innerHeight)
-			setWide(window.innerWidth >= 1024)
 		}
 		onResize()
 		window.addEventListener('resize', onResize)
@@ -385,6 +385,7 @@ export function usePlayer(search: PlayerSearch) {
 		return () => {
 			window.removeEventListener('beforeunload', confirmUnload)
 			window.removeEventListener('resize', onResize)
+			phone.removeEventListener('change', applyView)
 			window.clearInterval(interval)
 			document.removeEventListener('visibilitychange', onVisible)
 			stopPeek()
@@ -426,7 +427,6 @@ export function usePlayer(search: PlayerSearch) {
 		uiOpen,
 		menuOpen,
 		hintsOpen,
-		wide,
 		shownPane,
 		panesRef,
 		shareNotice,
@@ -517,10 +517,7 @@ export function usePlayer(search: PlayerSearch) {
 			inputRef.current?.blur()
 		},
 		onSelectView(next: ViewId) {
-			if (next === 'swap' && view === 'swap') {
-				setStreamInFront((value) => !value)
-				return
-			}
+			if (next === 'swap' && view === 'swap') setStreamInFront((value) => !value)
 			chooseView(next)
 		},
 		onPanesScroll(panes: HTMLElement) {
@@ -541,20 +538,11 @@ export function usePlayer(search: PlayerSearch) {
 				showPane(shownPane === 'stream' ? 'game' : 'stream')
 				return
 			}
-			// Coming from another view the stream is what shows, so bring the game forward.
-			if (view !== 'swap') {
-				chooseView('swap')
-				setStreamInFront(false)
-				return
-			}
 			setStreamInFront((value) => !value)
 		},
 		onShowGame() {
 			if (view === 'scroll' || view === 'swipe') showPane('game')
-			else if (view === 'swap' || (view === 'default' && !wide)) {
-				if (view === 'default') chooseView('swap')
-				setStreamInFront(false)
-			}
+			else if (view === 'swap') setStreamInFront(false)
 		},
 		onReloadStream() {
 			setEmbedNonce((value) => value + 1)

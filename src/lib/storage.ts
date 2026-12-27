@@ -10,7 +10,7 @@ export const SESSION_KEYS = {
 	oauthCallback: 'rjp-oauthCallback',
 } as const
 
-export const VIEW_IDS = ['default', 'split', 'swap', 'scroll', 'swipe'] as const
+export const VIEW_IDS = ['split', 'swap', 'scroll', 'swipe'] as const
 
 export type ViewId = (typeof VIEW_IDS)[number]
 
@@ -24,9 +24,10 @@ export function isViewId(value: string | null): value is ViewId {
 	return VIEW_IDS.some((view) => view === value)
 }
 
-export function readView(store: KeyValueStore): ViewId {
+/** The view the person picked, or null if they have not picked one. */
+export function readView(store: KeyValueStore): ViewId | null {
 	const value = store.getItem(STORAGE_KEYS.activeView)
-	return isViewId(value) ? value : 'default'
+	return isViewId(value) ? value : null
 }
 
 export function writeView(store: KeyValueStore, view: ViewId): void {

@@ -1,4 +1,4 @@
-import { Share2, Shuffle } from 'lucide-react'
+import { Share2, Shuffle, X } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -42,7 +42,7 @@ export function StreamBar({ player }: { player: PlayerController }) {
 								id="streamURL"
 								type="url"
 								name="streamURL"
-								placeholder="Tap to browse your streams"
+								placeholder="Browse your streams"
 								pattern="https://.*"
 								title="Enter a stream URL"
 								required
@@ -54,6 +54,20 @@ export function StreamBar({ player }: { player: PlayerController }) {
 								onBlur={player.onDraftBlur}
 							/>
 							<InputGroupAddon align="inline-end" className="gap-0 p-0">
+								{player.draft !== '' && !player.searching ? (
+									<InputGroupButton
+										id="clearStreamButton"
+										type="button"
+										size="icon-sm"
+										className="size-10 rounded-none"
+										aria-label="Clear stream URL"
+										title="Clear"
+										onMouseDown={(event) => event.preventDefault()}
+										onClick={player.onClear}
+									>
+										<X />
+									</InputGroupButton>
+								) : null}
 								<Hint label="Random" revealed={player.hintsOpen && player.uiOpen} side="left">
 									<InputGroupButton
 										id="randomStreamButton"
@@ -88,7 +102,7 @@ export function StreamBar({ player }: { player: PlayerController }) {
 					id="shareText"
 					role="alert"
 					className={cn(
-						'flex h-10 items-center overflow-hidden bg-accent text-base text-accent-foreground transition-all duration-1000',
+						'flex h-10 items-center overflow-hidden whitespace-nowrap bg-accent text-base text-accent-foreground transition-all duration-1000',
 						player.shareNotice ? 'w-40 px-1' : 'w-0',
 					)}
 				>

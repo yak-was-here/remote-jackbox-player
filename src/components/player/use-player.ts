@@ -38,8 +38,6 @@ export const PEEK_MS = 1250
 
 export interface PlayerSearch {
 	streamURL?: string
-	error?: string
-	error_description?: string
 }
 
 interface Session {
@@ -442,7 +440,15 @@ export function usePlayer(search: PlayerSearch) {
 		onSubmit(event: { preventDefault(): void }) {
 			event.preventDefault()
 			commitUrl(draftRef.current, true)
+			window.clearTimeout(followedTimer.current)
+			setFollowedOpen(false)
 			closeUi()
+		},
+		onClear() {
+			stopPeek()
+			setBarOpacity(1)
+			commitUrl('', true)
+			inputRef.current?.focus()
 		},
 		async onShare() {
 			stopPeek()

@@ -6,14 +6,24 @@ async function openReadyPlayer(page: Page) {
 	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/, { timeout: 15_000 })
 }
 
-test('loads, switches panes, and keeps the saved view', async ({ page }) => {
+/** A phone closes the view menu shortly after load, so it has to be opened again. */
+async function openMenuOnPhone(page: Page, isMobile: boolean) {
+	if (!isMobile) return
+	const menu = page.locator('#menuButton')
+	await expect(menu).toHaveAttribute('aria-expanded', 'false')
+	await menu.click()
+}
+
+test('loads, switches panes, and keeps the saved view', async ({ page, isMobile }) => {
 	const pageErrors: string[] = []
 	page.on('pageerror', (error) => pageErrors.push(error.message))
 
 	await openReadyPlayer(page)
 	await expect(page.getByRole('heading', { name: 'Remote Jackbox Player' })).toBeVisible()
-	await expect(page.locator('#gameFrame')).toBeVisible()
+	// The default view shows the game beside the stream only on a wide screen.
+	await expect(page.locator('#gameFrame')).toBeVisible({ visible: !isMobile })
 
+	await openMenuOnPhone(page, isMobile)
 	await page.locator('#setupSplitViewButton').click()
 	await expect(page.locator('#player')).toHaveAttribute('data-view', 'split')
 	await expect(page.locator('#howTo')).toBeVisible()
@@ -40,8 +50,9 @@ test('loads, switches panes, and keeps the saved view', async ({ page }) => {
 	expect(pageErrors).toEqual([])
 })
 
-test('scroll view stacks both panes inside the player', async ({ page }) => {
+test('scroll view stacks both panes inside the player', async ({ page, isMobile }) => {
 	await openReadyPlayer(page)
+	await openMenuOnPhone(page, isMobile)
 	await page.locator('#setupScrollViewButton').click()
 	await expect(page.locator('#player')).toHaveAttribute('data-view', 'scroll')
 	const scrollable = await page.locator('#player').evaluate((element) => element.scrollHeight > element.clientHeight + 40)
@@ -52,7 +63,8 @@ test('scroll view stacks both panes inside the player', async ({ page }) => {
 	await expect(page.locator('#gameFrame')).toBeInViewport()
 })
 
-test('shows tooltips on load, hides them after the peek, and restores one on hover', async ({ page }) => {
+test('shows tooltips on load, hides them after the peek, and restores one on hover', async ({ page, isMobile }) => {
+	test.skip(isMobile, 'Hover needs a mouse')
 	// The tooltips close 1.25 seconds after load. Hold the page's clock so a busy machine cannot miss them.
 	await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
 	await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))

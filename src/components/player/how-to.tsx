@@ -95,7 +95,8 @@ export function HowTo({ player }: { player: PlayerController }) {
 							<br />
 							<a href="https://x.com/yak_was_here" target="_blank" rel="noopener noreferrer">
 								X
-							</a>{' '}
+							</a>
+							<span aria-hidden="true"> · </span>
 							<a href="https://github.com/yak-was-here/" target="_blank" rel="noopener noreferrer">
 								GitHub
 							</a>

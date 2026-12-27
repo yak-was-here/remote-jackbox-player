@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import {
 	documentTitleForStream,
-	isStreamOpen,
 	normalizeStreamInput,
 	resolveStreamInput,
 	shareUrl,
@@ -11,14 +10,6 @@ import {
 import { layoutForView, toggleStreamInFront } from './views'
 
 describe('stream urls', () => {
-	it('counts only a showing stream as open', () => {
-		expect(isStreamOpen('https://twitch.tv/bob')).toBe(true)
-		expect(isStreamOpen('https://example.com/live')).toBe(true)
-		expect(isStreamOpen('')).toBe(false)
-		expect(isStreamOpen('https://')).toBe(false)
-		expect(isStreamOpen('https://remote-jackbox-player.vercel.app')).toBe(false)
-	})
-
 	it('adds https and strips a duplicated protocol', () => {
 		expect(normalizeStreamInput('twitch.tv/bob')).toBe('https://twitch.tv/bob')
 		expect(normalizeStreamInput('http://example.com/watch')).toBe('https://example.com/watch')

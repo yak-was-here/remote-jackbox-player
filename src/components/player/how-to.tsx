@@ -1,4 +1,4 @@
-import { Ban, Bug } from 'lucide-react'
+import { Ban, Bug, Gamepad2, Handshake, Joystick, Smartphone, Tv } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -12,8 +12,7 @@ export function HowTo({ player }: { player: PlayerController }) {
 			<ScrollArea className="size-full">
 				<div className="mx-auto flex max-w-3xl flex-col gap-4 px-10 pt-14 pb-24">
 					<h1 className="text-center text-3xl font-bold">
-						🎮
-						<br />
+						<Gamepad2 className="mx-auto mb-1 size-9" aria-hidden="true" />
 						Remote Jackbox Player
 					</h1>
 					<h2 className="text-center text-sm font-medium uppercase">
@@ -24,23 +23,19 @@ export function HowTo({ player }: { player: PlayerController }) {
 					</p>
 					<ul className="mx-auto mt-4 flex max-w-fit flex-col gap-4 text-center">
 						<li>
-							📺
-							<br />
+							<Tv className="mx-auto mb-1 size-6" aria-hidden="true" />
 							Find game sessions on Twitch
 						</li>
 						<li>
-							📱
-							<br />
+							<Smartphone className="mx-auto mb-1 size-6" aria-hidden="true" />
 							Watch and play on your smartphone or tablet
 						</li>
 						<li>
-							🤝🏼
-							<br />
+							<Handshake className="mx-auto mb-1 size-6" aria-hidden="true" />
 							Make new friends
 						</li>
 						<li>
-							👾
-							<br />
+							<Joystick className="mx-auto mb-1 size-6" aria-hidden="true" />
 							Play games even if you don't own any
 						</li>
 					</ul>

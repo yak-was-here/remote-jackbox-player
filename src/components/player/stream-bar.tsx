@@ -1,4 +1,4 @@
-import { Share2, Shuffle, X } from 'lucide-react'
+import { Search, Share2, X } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -53,7 +53,7 @@ export function StreamBar({ player }: { player: PlayerController }) {
 								onFocus={player.onDraftFocus}
 								onBlur={player.onDraftBlur}
 							/>
-							<InputGroupAddon align="inline-end" className="gap-0 p-0">
+							<InputGroupAddon align="inline-end" className="gap-0 p-0 has-[>button]:mr-0">
 								{player.draft !== '' && !player.searching ? (
 									<InputGroupButton
 										id="clearStreamButton"
@@ -78,7 +78,7 @@ export function StreamBar({ player }: { player: PlayerController }) {
 										aria-label="Find a stream"
 										onClick={player.onFind}
 									>
-										<Shuffle data-icon="inline-start" />
+										<Search data-icon="inline-start" />
 									</InputGroupButton>
 								</Hint>
 								<Hint label="Share" revealed={player.hintsOpen && player.uiOpen} side="right">

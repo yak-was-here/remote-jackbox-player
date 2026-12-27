@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, RotateCw } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BringToFront, RotateCw } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import type { ViewId } from '@/lib/storage'
@@ -40,7 +40,7 @@ export function PaneControls({
 	const offPage = paged && player.shownPane !== kind
 	const swapLabel = !paged ? 'Swap Views' : kind === 'stream' ? 'Show Game' : 'Show Stream'
 	const SwapIcon =
-		player.view === 'scroll' ? (kind === 'stream' ? ArrowDown : ArrowUp) : player.view === 'swipe' ? (kind === 'stream' ? ArrowRight : ArrowLeft) : ArrowLeftRight
+		player.view === 'scroll' ? (kind === 'stream' ? ArrowDown : ArrowUp) : player.view === 'swipe' ? (kind === 'stream' ? ArrowRight : ArrowLeft) : BringToFront
 
 	return (
 		<div

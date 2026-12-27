@@ -289,3 +289,17 @@ test.describe('phone swap', () => {
 		await expect(page.locator('#streamControls')).toBeHidden()
 	})
 })
+
+test.describe('url bar', () => {
+	test.use({ viewport: { width: 320, height: 568 } })
+
+	test('keeps the share button on the screen', async ({ page }) => {
+		await openReadyPlayer(page)
+		await openViewMenu(page)
+
+		await expect.poll(async () => {
+			const box = await page.locator('#shareButton').boundingBox()
+			return box ? Math.round(box.x + box.width) : null
+		}).toBe(320)
+	})
+})

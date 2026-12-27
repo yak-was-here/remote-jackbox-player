@@ -1,6 +1,14 @@
 import type { ViewId } from './storage'
 
-export type SwapVisibility = 'always' | 'small' | 'never'
+export type SwapVisibility = 'always' | 'never'
+
+/** A narrow screen, or a short touch screen (a phone held sideways). */
+export const PHONE_QUERY = '(max-width: 599px), (max-height: 599px) and (pointer: coarse)'
+
+/** The view used until one is picked. */
+export function startingView(phone: boolean): ViewId {
+	return phone ? 'swap' : 'split'
+}
 
 export interface ViewLayout {
 	playerClass: string
@@ -13,9 +21,9 @@ export function layoutForView(view: ViewId, streamInFront: boolean): ViewLayout 
 	switch (view) {
 		case 'split':
 			return {
-				playerClass: 'flex flex-col md:flex-row',
-				streamClass: 'relative h-1/2 w-full md:h-full md:w-1/2',
-				gameClass: 'relative h-1/2 w-full md:h-full md:w-1/2',
+				playerClass: 'flex flex-col landscape:flex-row',
+				streamClass: 'relative h-1/2 w-full landscape:h-full landscape:w-1/2',
+				gameClass: 'relative h-1/2 w-full landscape:h-full landscape:w-1/2',
 				swapVisibility: 'never',
 			}
 		case 'swap':
@@ -38,13 +46,6 @@ export function layoutForView(view: ViewId, streamInFront: boolean): ViewLayout 
 				streamClass: 'relative h-full w-full shrink-0 snap-start snap-always',
 				gameClass: 'relative h-full w-full shrink-0 snap-start snap-always',
 				swapVisibility: 'always',
-			}
-		case 'default':
-			return {
-				playerClass: 'flex overflow-hidden lg:flex-row',
-				streamClass: 'relative h-full w-full lg:w-1/2',
-				gameClass: 'relative hidden h-full w-full lg:block lg:w-1/2',
-				swapVisibility: 'small',
 			}
 	}
 }

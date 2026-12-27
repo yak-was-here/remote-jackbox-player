@@ -11,11 +11,8 @@ import type { PlayerController } from './use-player'
 function controlPlace(kind: 'stream' | 'game', view: ViewId): string {
 	if (view === 'split') {
 		return kind === 'stream'
-			? 'right-0 top-[33%] md:top-[45%] md:right-1/2'
-			: 'right-0 top-[72.5%] md:top-[45%]'
-	}
-	if (view === 'default') {
-		return kind === 'stream' ? 'right-0 top-[45%] lg:right-1/2' : 'right-0 top-[45%]'
+			? 'right-0 top-[33%] landscape:top-[45%] landscape:right-1/2'
+			: 'right-0 top-[72.5%] landscape:top-[45%]'
 	}
 	return 'right-0 top-[45%]'
 }
@@ -28,13 +25,11 @@ export function PaneControls({
 	kind: 'stream' | 'game'
 }) {
 	const layout = layoutForView(player.view, player.streamInFront)
-	const swapClass = layout.swapVisibility === 'never' ? 'hidden' : layout.swapVisibility === 'small' ? 'lg:hidden' : ''
+	const swapClass = layout.swapVisibility === 'never' ? 'hidden' : ''
 	const reloadRound = layout.swapVisibility === 'always' ? 'rounded-bl' : 'rounded-l'
-	const paneShown = kind === 'stream' || player.view !== 'default' || player.wide
-	const swapShown = layout.swapVisibility === 'always' || (layout.swapVisibility === 'small' && !player.wide)
-	const reveal = player.hintsOpen && paneShown
+	const swapShown = layout.swapVisibility === 'always'
+	const reveal = player.hintsOpen
 	const behindSwap = player.view === 'swap' && (kind === 'stream' ? !player.streamInFront : player.streamInFront)
-	const hiddenUntilLarge = kind === 'game' && player.view === 'default'
 	// Scroll and swipe views show one pane at a time, so only its controls, and the swap button moves to the other.
 	const paged = player.view === 'scroll' || player.view === 'swipe'
 	const offPage = paged && player.shownPane !== kind
@@ -49,7 +44,7 @@ export function PaneControls({
 			className={cn(
 				'pane-controls controls pointer-events-auto absolute z-50 w-10 flex-col text-2xl',
 				controlPlace(kind, player.view),
-				behindSwap || offPage ? 'hidden' : hiddenUntilLarge ? 'hidden lg:flex' : 'flex',
+				behindSwap || offPage ? 'hidden' : 'flex',
 			)}
 			role="menubar"
 			onMouseEnter={player.stopPeek}

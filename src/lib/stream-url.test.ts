@@ -70,10 +70,4 @@ describe('views', () => {
 		expect(gameFront.swapVisibility).toBe('always')
 	})
 
-	it('keeps the default mobile game pane hidden until the large breakpoint', () => {
-		const layout = layoutForView('default', true)
-		expect(layout.gameClass).toContain('hidden')
-		expect(layout.gameClass).toContain('lg:block')
-		expect(layout.swapVisibility).toBe('small')
-	})
 })

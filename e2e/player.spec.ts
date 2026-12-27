@@ -20,8 +20,8 @@ test('loads, switches panes, and keeps the saved view', async ({ page, isMobile 
 
 	await openReadyPlayer(page)
 	await expect(page.getByRole('heading', { name: 'Remote Jackbox Player' })).toBeVisible()
-	// The default view shows the game beside the stream only on a wide screen.
-	await expect(page.locator('#gameFrame')).toBeVisible({ visible: !isMobile })
+	// Phones start in swap view, larger screens in split view.
+	await expect(page.locator('#player')).toHaveAttribute('data-view', isMobile ? 'swap' : 'split')
 
 	await openMenuOnPhone(page, isMobile)
 	await page.locator('#setupSplitViewButton').click()
@@ -134,7 +134,7 @@ async function openViewMenu(page: Page) {
 			.catch(() => undefined)
 	}
 	if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click()
-	await expect(page.locator('#setupDefaultViewButton')).toBeVisible()
+	await expect(page.locator('#setupSwapViewButton')).toBeVisible()
 }
 
 async function expectControlOnTop(page: Page, selector: string) {
@@ -168,7 +168,7 @@ test.describe('phone width', () => {
 		await expect(page.locator('#player')).toHaveAttribute('data-view', 'swap')
 		await expectControlOnTop(page, '#menuButton')
 		await page.locator('#menuButton').click()
-		await expect(page.locator('#setupDefaultViewButton')).toBeVisible()
+		await expect(page.locator('#setupSwipeViewButton')).toBeVisible()
 
 		await page.locator('#setupSwipeViewButton').click()
 		await expect(page.locator('#player')).toHaveAttribute('data-view', 'swipe')
@@ -177,7 +177,7 @@ test.describe('phone width', () => {
 		})
 		await expectControlOnTop(page, '#menuButton')
 		await expect(page.locator('#streamURL')).toBeVisible()
-		await expect(page.locator('#setupDefaultViewButton')).toBeVisible()
+		await expect(page.locator('#setupSwipeViewButton')).toBeVisible()
 	})
 
 	test('split view fits a phone and every view mode can be selected', async ({ page }) => {
@@ -203,7 +203,6 @@ test.describe('phone width', () => {
 			['setupScrollViewButton', 'scroll'],
 			['setupSwipeViewButton', 'swipe'],
 			['setupSplitViewButton', 'split'],
-			['setupDefaultViewButton', 'default'],
 		] as const
 		for (const [id, view] of modes) {
 			await openViewMenu(page)
@@ -273,20 +272,49 @@ test.describe('phone paging settle', () => {
 	}
 })
 
-test.describe('phone swap', () => {
-	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+test.describe('starting view', () => {
+	const screens = [
+		{ name: 'a phone held upright', viewport: { width: 390, height: 844 }, view: 'swap', sideBySide: false },
+		{ name: 'a phone held sideways', viewport: { width: 844, height: 390 }, view: 'swap', sideBySide: false },
+		{ name: 'a tablet held upright', viewport: { width: 820, height: 1180 }, view: 'split', sideBySide: false },
+		{ name: 'a tablet held sideways', viewport: { width: 1180, height: 820 }, view: 'split', sideBySide: true },
+	]
 
-	test('the swap button from the default view brings the game forward on the first tap', async ({ page }) => {
-		await openReadyPlayer(page)
-		await openViewMenu(page)
-		await page.locator('#setupSwapViewButton').click()
-		await page.locator('#streamControls .swapViewButton').click()
-		await page.locator('#setupDefaultViewButton').click()
-		await page.locator('#streamControls .swapViewButton').click()
+	for (const screen of screens) {
+		test.describe(screen.name, () => {
+			test.use({ viewport: screen.viewport, hasTouch: true, isMobile: true })
 
-		await expect(page.locator('#player')).toHaveAttribute('data-view', 'swap')
-		await expect(page.locator('#gameControls')).toBeVisible()
-		await expect(page.locator('#streamControls')).toBeHidden()
+			test(`starts in ${screen.view} view without saving it`, async ({ page }) => {
+				// A visit from before the default view was removed left this behind.
+				await page.addInitScript(() => localStorage.setItem('rjp-activeView', 'default'))
+				await openReadyPlayer(page)
+				await expect(page.locator('#player')).toHaveAttribute('data-view', screen.view)
+				expect(await page.evaluate(() => localStorage.getItem('rjp-activeView'))).toBe('default')
+
+				if (screen.view !== 'split') return
+				const stream = await page.locator('#streamPane').boundingBox()
+				const game = await page.locator('#gamePane').boundingBox()
+				expect(stream).not.toBeNull()
+				expect(game).not.toBeNull()
+				if (!stream || !game) return
+				expect(game.x > stream.x).toBe(screen.sideBySide)
+				expect(game.y > stream.y).toBe(!screen.sideBySide)
+			})
+		})
+	}
+
+	test.describe('on a phone', () => {
+		test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+		test('saves swap view when it is picked, even though it is already showing', async ({ page }) => {
+			await openReadyPlayer(page)
+			await expect(page.locator('#player')).toHaveAttribute('data-view', 'swap')
+			expect(await page.evaluate(() => localStorage.getItem('rjp-activeView'))).toBeNull()
+
+			await openViewMenu(page)
+			await page.locator('#setupSwapViewButton').click()
+			await expect.poll(() => page.evaluate(() => localStorage.getItem('rjp-activeView'))).toBe('swap')
+		})
 	})
 })
 

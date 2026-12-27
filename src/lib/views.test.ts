@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { layoutForView } from './views'
+import { layoutForView, startingView } from './views'
 
 describe('view layouts', () => {
 	it('lets scroll view move between two full-height panes', () => {
@@ -20,21 +20,25 @@ describe('view layouts', () => {
 		}
 	})
 
-	it('shows the swap control on small default screens and always in swap view', () => {
-		expect(layoutForView('default', true).swapVisibility).toBe('small')
+	it('starts phones in swap view and larger screens in split view', () => {
+		expect(startingView(true)).toBe('swap')
+		expect(startingView(false)).toBe('split')
+	})
+
+	it('shows the swap control in swap view and not in split view', () => {
 		expect(layoutForView('swap', true).swapVisibility).toBe('always')
 		expect(layoutForView('split', true).swapVisibility).toBe('never')
 	})
 
-	it('stacks split view on a phone and sits side by side from the md breakpoint', () => {
+	it('stacks split view on an upright screen and sits side by side on a wide one', () => {
 		const layout = layoutForView('split', true)
 		expect(layout.playerClass).toContain('flex-col')
-		expect(layout.playerClass).toContain('md:flex-row')
+		expect(layout.playerClass).toContain('landscape:flex-row')
 		expect(layout.streamClass).toContain('h-1/2')
 		expect(layout.streamClass).toContain('w-full')
-		expect(layout.streamClass).toContain('md:w-1/2')
-		expect(layout.gameClass).toContain('md:h-full')
-		expect(layout.gameClass).toContain('md:w-1/2')
+		expect(layout.streamClass).toContain('landscape:w-1/2')
+		expect(layout.gameClass).toContain('landscape:h-full')
+		expect(layout.gameClass).toContain('landscape:w-1/2')
 	})
 
 	it('puts the stream pane in front until the panes swap', () => {

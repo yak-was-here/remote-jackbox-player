@@ -22,7 +22,12 @@ describe('local settings', () => {
 		const store = memoryStore({ [STORAGE_KEYS.activeView]: 'swipe' })
 		expect(readView(store)).toBe('swipe')
 		store.setItem(STORAGE_KEYS.activeView, 'sideways')
-		expect(readView(store)).toBe('default')
+		expect(readView(store)).toBeNull()
+	})
+
+	it('reports no view until one is picked, including for the removed default view', () => {
+		expect(readView(memoryStore())).toBeNull()
+		expect(readView(memoryStore({ [STORAGE_KEYS.activeView]: 'default' }))).toBeNull()
 	})
 
 	it('writes the view back to the same key', () => {

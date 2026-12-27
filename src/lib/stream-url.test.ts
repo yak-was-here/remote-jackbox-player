@@ -56,8 +56,6 @@ describe('views', () => {
 	it('shows both panes side by side in split view and hides swap controls', () => {
 		const layout = layoutForView('split', true)
 		expect(layout.playerClass).toContain('flex-row')
-		expect(layout.streamClass).toContain('w-1/2')
-		expect(layout.gameClass).toContain('w-1/2')
 		expect(layout.swapVisibility).toBe('never')
 	})
 

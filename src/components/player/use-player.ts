@@ -8,11 +8,20 @@ import {
 	clearToken,
 	readAfterAuthAction,
 	readToken,
+	readHandedness,
+	readIncludeNaughty,
+	readPreferSmall,
+	readSplitRatio,
 	readView,
 	SESSION_KEYS,
 	writeAfterAuthAction,
+	writeHandedness,
+	writeIncludeNaughty,
+	writePreferSmall,
+	writeSplitRatio,
 	writeToken,
 	writeView,
+	type Handedness,
 	type ViewId,
 } from '@/lib/storage'
 import { documentTitleForStream, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, type StreamResolution } from '@/lib/stream-url'
@@ -20,7 +29,8 @@ import {
 	buildAuthorizeUrl,
 	createOauthState,
 	expiresAtFromSeconds,
-	findSmallJackboxStream,
+	findJackboxStream,
+	gamesFor,
 	hasFollowScope,
 	listFollowedJackboxStreams,
 	oauthStateMatches,
@@ -90,7 +100,12 @@ export function usePlayer(search: PlayerSearch) {
 	const [streamInFront, setStreamInFront] = useState(true)
 	const [draft, setDraft] = useState(initialUrl)
 	const [activeUrl, setActiveUrl] = useState(initialUrl)
-	const [forceHowTo, setForceHowTo] = useState(false)
+	const [howToOpen, setHowToOpen] = useState(false)
+	const [settingsOpen, setSettingsOpen] = useState(false)
+	const [preferSmall, setPreferSmall] = useState(true)
+	const [includeNaughty, setIncludeNaughty] = useState(false)
+	const [handedness, setHandedness] = useState<Handedness>('right')
+	const [splitRatio, setSplitRatio] = useState(0.5)
 	const [uiOpen, setUiOpen] = useState(true)
 	const [menuOpen, setMenuOpen] = useState(true)
 	const [shareNotice, setShareNotice] = useState(false)
@@ -101,13 +116,10 @@ export function usePlayer(search: PlayerSearch) {
 	const [embedNonce, setEmbedNonce] = useState(0)
 	const [reloadOpen, setReloadOpen] = useState(false)
 	const [authed, setAuthed] = useState(false)
-	const [revokePhase, setRevokePhase] = useState<'hidden' | 'ready' | 'done'>('hidden')
 	const [followedStatus, setFollowedStatus] = useState<string | null>(null)
 	const [followedStreams, setFollowedStreams] = useState<FollowedJackboxStream[]>([])
 	const [followedNeedsAuth, setFollowedNeedsAuth] = useState(false)
-	const [barOpacity, setBarOpacity] = useState(1)
 	const [height, setHeight] = useState<number | null>(null)
-	const [hintsOpen, setHintsOpen] = useState(true)
 	// Which pane scroll and swipe views are showing.
 	const [shownPane, setShownPane] = useState<PaneId>('stream')
 
@@ -127,7 +139,6 @@ export function usePlayer(search: PlayerSearch) {
 		const store = browserLocalStorage()
 		if (store && next.token) writeToken(store, next.token, next.expiresAt)
 		setAuthed(next.token !== null)
-		setRevokePhase(next.token ? 'ready' : 'hidden')
 	}
 
 	function forgetSession() {
@@ -165,7 +176,6 @@ export function usePlayer(search: PlayerSearch) {
 		if (action === 'set') {
 			activeUrlRef.current = normalized
 			setActiveUrl(normalized)
-			setForceHowTo(false)
 			document.title = documentTitleForStream(normalized)
 			if (reloadGame) setGameNonce((value) => value + 1)
 			pushStream(normalized)
@@ -229,7 +239,7 @@ export function usePlayer(search: PlayerSearch) {
 		}
 		setFollowedNeedsAuth(false)
 		setFollowedStatus(followedCountRef.current === 0 ? 'Generating list...' : 'Updating list...')
-		const result = await listFollowedJackboxStreams({ token, userId })
+		const result = await listFollowedJackboxStreams({ token, userId, games: gamesFor(readIncludeNaughty(browserLocalStorage()!)) })
 		setFollowedStatus(null)
 		if (!result.ok) {
 			if (result.reason === 'unauthorized') {
@@ -264,7 +274,7 @@ export function usePlayer(search: PlayerSearch) {
 		setSearching(true)
 		setDraft('Searching...')
 		setStatusMessage(null)
-		const result = await findSmallJackboxStream({ token })
+		const result = await findJackboxStream({ token, preferSmall: readPreferSmall(browserLocalStorage()!), games: gamesFor(readIncludeNaughty(browserLocalStorage()!)) })
 		setSearching(false)
 		if (!result.ok) {
 			setDraft(activeUrlRef.current)
@@ -281,18 +291,12 @@ export function usePlayer(search: PlayerSearch) {
 	}
 
 	useEffect(() => {
-		const timeout = window.setTimeout(() => setHintsOpen(false), PEEK_MS)
-		return () => window.clearTimeout(timeout)
-	}, [])
-
-	useEffect(() => {
 		const next = search.streamURL ?? ''
 		if (next === activeUrlRef.current) return
 		activeUrlRef.current = next
 		draftRef.current = next
 		setActiveUrl(next)
 		setDraft(next)
-		setForceHowTo(false)
 		document.title = documentTitleForStream(next.length > 8 ? next : '')
 	}, [search.streamURL])
 
@@ -305,13 +309,16 @@ export function usePlayer(search: PlayerSearch) {
 		const phone = window.matchMedia(PHONE_QUERY)
 		const applyView = () => setViewState(readView(local) ?? startingView(phone.matches))
 		applyView()
+		setPreferSmall(readPreferSmall(local))
+		setIncludeNaughty(readIncludeNaughty(local))
+		setHandedness(readHandedness(local))
+		setSplitRatio(readSplitRatio(local))
 		phone.addEventListener('change', applyView)
 
 		const storedToken = readToken(local)
 		if (storedToken) {
 			sessionRef.current = { ...emptySession(), token: storedToken, expiresAt: null }
 			setAuthed(true)
-			setRevokePhase('ready')
 		}
 
 		const callbackRaw = sessionStore.getItem(SESSION_KEYS.oauthCallback)
@@ -332,7 +339,6 @@ export function usePlayer(search: PlayerSearch) {
 			}
 			tokenForValidation = callback.grant.accessToken
 			setAuthed(true)
-			setRevokePhase('ready')
 		} else if (callback?.type === 'error') {
 			// A failed sign-in never starts another one, so a repeating Twitch error cannot loop.
 			if (readAfterAuthAction(local) === 'random') clearAfterAuthAction(local)
@@ -350,7 +356,7 @@ export function usePlayer(search: PlayerSearch) {
 
 		if (tokenForValidation) void refreshValidation(tokenForValidation)
 
-		const hasStream = (search.streamURL ?? '') !== '' || (action !== null && action !== 'random')
+		const hasStream = (search.streamURL ?? '') !== '' || (action !== null && action !== '' && action !== 'random')
 		if (hasStream) peekUi()
 		else if (window.innerWidth < 768) {
 			openUi()
@@ -392,7 +398,9 @@ export function usePlayer(search: PlayerSearch) {
 		}
 	}, [])
 
-	const resolution: StreamResolution = forceHowTo ? { kind: 'howto', value: activeUrl } : resolveStreamInput(activeUrl)
+	const resolution: StreamResolution = resolveStreamInput(activeUrl)
+	// Every control is labelled while the menu is open, unless something is in front of them.
+	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !reloadOpen
 
 	function showPane(pane: PaneId) {
 		const panes = panesRef.current
@@ -427,6 +435,12 @@ export function usePlayer(search: PlayerSearch) {
 		uiOpen,
 		menuOpen,
 		hintsOpen,
+		howToOpen,
+		settingsOpen,
+		preferSmall,
+		includeNaughty,
+		handedness,
+		splitRatio,
 		shownPane,
 		panesRef,
 		shareNotice,
@@ -436,23 +450,21 @@ export function usePlayer(search: PlayerSearch) {
 		embedNonce,
 		reloadOpen,
 		authed,
-		revokePhase,
 		followedStatus,
 		followedStreams,
 		followedNeedsAuth,
-		barOpacity,
 		height,
 		resolution,
 		inputRef,
 		setReloadOpen,
-		setBarOpacity,
+		setHowToOpen,
+		setSettingsOpen,
 		stopPeek,
 		onDraftChange(value: string) {
 			commitUrl(value, true)
 		},
 		onDraftFocus() {
 			stopPeek()
-			setBarOpacity(1)
 			setFollowedOpen(true)
 			commitUrl(draftRef.current, true)
 			const session = sessionRef.current
@@ -476,7 +488,6 @@ export function usePlayer(search: PlayerSearch) {
 		},
 		onClear() {
 			stopPeek()
-			setBarOpacity(1)
 			commitUrl('', true)
 			inputRef.current?.focus()
 		},
@@ -495,15 +506,25 @@ export function usePlayer(search: PlayerSearch) {
 			void findStream()
 		},
 		onHowTo() {
-			const current = resolveStreamInput(activeUrlRef.current)
-			const showingHowTo = forceHowTo || current.kind === 'empty' || current.kind === 'howto' || current.kind === 'protocol'
-			if (!showingHowTo) {
-				setMenuOpen(false)
-				setForceHowTo(true)
-				return
-			}
-			setForceHowTo(false)
-			commitUrl(draftRef.current, false)
+			setHowToOpen(true)
+		},
+		onSettings() {
+			setSettingsOpen(true)
+		},
+		onPreferSmall(value: boolean) {
+			setPreferSmall(value)
+			const store = browserLocalStorage()
+			if (store) writePreferSmall(store, value)
+		},
+		onIncludeNaughty(value: boolean) {
+			setIncludeNaughty(value)
+			const store = browserLocalStorage()
+			if (store) writeIncludeNaughty(store, value)
+		},
+		onHandedness(value: Handedness) {
+			setHandedness(value)
+			const store = browserLocalStorage()
+			if (store) writeHandedness(store, value)
 		},
 		onMenu() {
 			if (!menuOpen) {
@@ -540,13 +561,19 @@ export function usePlayer(search: PlayerSearch) {
 			}
 			setStreamInFront((value) => !value)
 		},
+		/** Saved once the divider is let go. */
+		onSplit(ratio: number, done: boolean) {
+			setSplitRatio(ratio)
+			const store = browserLocalStorage()
+			if (done && store) writeSplitRatio(store, ratio)
+		},
 		onShowGame() {
+			setHowToOpen(false)
 			if (view === 'scroll' || view === 'swipe') showPane('game')
 			else if (view === 'swap') setStreamInFront(false)
 		},
 		onReloadStream() {
 			setEmbedNonce((value) => value + 1)
-			setForceHowTo(false)
 		},
 		onConfirmReloadGame() {
 			setGameNonce((value) => value + 1)
@@ -556,17 +583,18 @@ export function usePlayer(search: PlayerSearch) {
 			commitUrl(`https://twitch.tv/${login}`, true)
 			setFollowedOpen(false)
 		},
+		onConnect() {
+			startAuth('stream')
+		},
 		onAuthorize() {
 			startAuth('stream', authed && !hasFollowScope(sessionRef.current.scopes))
 		},
 		async onRevoke() {
 			const token = sessionRef.current.token
-			setRevokePhase('done')
 			if (token) await revokeToken(TWITCH_CLIENT_ID, token)
 			forgetSession()
 			setFollowedNeedsAuth(true)
 			setFollowedStreams([])
-			window.setTimeout(() => setRevokePhase('hidden'), 3000)
 		},
 	}
 }

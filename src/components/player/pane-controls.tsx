@@ -8,13 +8,12 @@ import { layoutForView } from '@/lib/views'
 import { Hint } from './hint'
 import type { PlayerController } from './use-player'
 
-function controlPlace(kind: 'stream' | 'game', view: ViewId): string {
+function controlPlace(kind: 'stream' | 'game', view: ViewId, onLeft: boolean): string {
 	if (view === 'split') {
-		return kind === 'stream'
-			? 'right-0 top-[33%] landscape:top-[45%] landscape:right-1/2'
-			: 'right-0 top-[72.5%] landscape:top-[45%]'
+		if (kind === 'stream') return onLeft ? 'left-0 top-[33%] landscape:top-[45%]' : 'right-0 top-[33%] landscape:top-[45%] landscape:right-1/2'
+		return onLeft ? 'left-0 top-[72.5%] landscape:top-[45%] landscape:left-1/2' : 'right-0 top-[72.5%] landscape:top-[45%]'
 	}
-	return 'right-0 top-[45%]'
+	return onLeft ? 'left-0 top-[45%]' : 'right-0 top-[45%]'
 }
 
 export function PaneControls({
@@ -25,8 +24,11 @@ export function PaneControls({
 	kind: 'stream' | 'game'
 }) {
 	const layout = layoutForView(player.view, player.streamInFront)
+	const onLeft = player.handedness === 'left'
+	const tooltipSide = onLeft ? 'right' : 'left'
+	const row = cn('flex flex-row', onLeft ? 'justify-start' : 'justify-end')
 	const swapClass = layout.swapVisibility === 'never' ? 'hidden' : ''
-	const reloadRound = layout.swapVisibility === 'always' ? 'rounded-bl' : 'rounded-l'
+	const reloadRound = layout.swapVisibility === 'always' ? (onLeft ? 'rounded-br' : 'rounded-bl') : onLeft ? 'rounded-r' : 'rounded-l'
 	const swapShown = layout.swapVisibility === 'always'
 	const reveal = player.hintsOpen
 	const behindSwap = player.view === 'swap' && (kind === 'stream' ? !player.streamInFront : player.streamInFront)
@@ -43,19 +45,19 @@ export function PaneControls({
 			id={kind === 'stream' ? 'streamControls' : 'gameControls'}
 			className={cn(
 				'pane-controls controls pointer-events-auto absolute z-50 w-10 flex-col text-2xl',
-				controlPlace(kind, player.view),
+				controlPlace(kind, player.view, onLeft),
 				behindSwap || offPage ? 'hidden' : 'flex',
 			)}
 			role="menubar"
 			onMouseEnter={player.stopPeek}
 		>
-			<div className={cn('swapViewButtonWrapper flex flex-row justify-end', swapClass)}>
-				<Hint label={swapLabel} revealed={reveal && swapShown && !offPage} side="left">
+			<div className={cn('swapViewButtonWrapper', row, swapClass)}>
+				<Hint label={swapLabel} revealed={reveal && swapShown && !offPage && !behindSwap} side={tooltipSide}>
 					<Button
 						type="button"
 						variant="control"
 						size="control"
-						className="swapViewButton player-control rounded-none rounded-tl"
+						className={cn('swapViewButton player-control rounded-none', onLeft ? 'rounded-tr' : 'rounded-tl')}
 						aria-label={paged ? swapLabel : 'Swap views'}
 						onClick={player.onSwapPanes}
 					>
@@ -63,8 +65,8 @@ export function PaneControls({
 					</Button>
 				</Hint>
 			</div>
-			<div className="flex flex-row justify-end">
-				<Hint label={kind === 'stream' ? 'Reload Stream' : 'Reload Game'} revealed={reveal && !offPage} side="left">
+			<div className={row}>
+				<Hint label={kind === 'stream' ? 'Reload Stream' : 'Reload Game'} revealed={reveal && !offPage && !behindSwap} side={tooltipSide}>
 					<Button
 						id={kind === 'stream' ? 'reloadStreamButton' : 'reloadGameButton'}
 						type="button"

@@ -5,6 +5,8 @@ export const TWITCH_CLIENT_ID = '0h2wo7u731sh7c2r3st47cf6dtpnn9'
 
 export const TWITCH_SCOPE = 'user:read:follows'
 export const LOW_VIEWER_LIMIT = 8
+
+export const NAUGHTY_PACK_ID = '1723362790'
 export const MAX_HELIX_PAGES = 10
 export const VALIDATION_INTERVAL_MS = 60 * 60 * 1000
 
@@ -342,7 +344,7 @@ export function parseHelixPage<T>(value: unknown, parseItem: (item: unknown) => 
 }
 
 export function isLowViewerStream(stream: TwitchStream, limit = LOW_VIEWER_LIMIT): boolean {
-	return stream.viewer_count < limit
+	return stream.viewer_count <= limit
 }
 
 export function advanceCursor(seen: ReadonlySet<string>, cursor: string | null): string | null {
@@ -370,6 +372,11 @@ export function formatViewerTitle(count: number): string {
 	if (count === 1) return '1 viewer'
 	if (count === 0) return 'no one.'
 	return `${count.toLocaleString()} viewers.`
+}
+
+/** The categories to search. The adult pack is left out unless it is asked for. */
+export function gamesFor(includeNaughty: boolean, games: readonly JackboxGame[] = JACKBOX_GAMES): readonly JackboxGame[] {
+	return includeNaughty ? games : games.filter((game) => game.game_id !== NAUGHTY_PACK_ID)
 }
 
 export function jackboxGameIds(games: readonly JackboxGame[] = JACKBOX_GAMES): Set<string> {
@@ -458,8 +465,10 @@ export async function revokeToken(clientId: string, token: string, fetchImpl: ty
 	}
 }
 
-export async function findSmallJackboxStream(options: {
+export async function findJackboxStream(options: {
 	token: string
+	/** Pick from streams with few viewers when any are live. */
+	preferSmall?: boolean
 	clientId?: string
 	games?: readonly JackboxGame[]
 	fetchImpl?: typeof fetch
@@ -485,16 +494,17 @@ export async function findSmallJackboxStream(options: {
 		if (cursor !== null) url.searchParams.set('after', cursor)
 		const result = await helixGet(url, options.token, clientId, (value) => parseHelixPage(value, parseStream), fetchImpl)
 		if (!result.ok) return result
-		pool.push(...result.data.filter((stream) => isLowViewerStream(stream)))
+		pool.push(...result.data)
 		const next = advanceCursor(seen, result.cursor)
 		if (next === null) break
 		seen.add(next)
 		cursor = next
 	}
 
-	const stream = pickRandomItem(pool, random)
+	const small = (options.preferSmall ?? true) ? pool.filter((candidate) => isLowViewerStream(candidate)) : []
+	const stream = pickRandomItem(small.length > 0 ? small : pool, random)
 	if (stream === null) {
-		return { ok: false, status: 0, reason: 'empty', message: 'No small Jackbox streams are live right now.' }
+		return { ok: false, status: 0, reason: 'empty', message: 'No Jackbox streams are live right now.' }
 	}
 	const login = stream.user_login || stream.user_name
 	return { ok: true, url: `https://twitch.tv/${login}`, stream }

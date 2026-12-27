@@ -45,7 +45,7 @@ for (const { error, alerts } of [
 		await expect(page.locator('body[data-before-sign-in]')).toHaveCount(0)
 		await waitUntilReady(page)
 		await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/)
-		await expect(page.locator('#howTo')).toBeVisible()
+		await expect(page.locator('#startPane')).toBeVisible()
 		// Long enough for a second redirect to start if the loop came back.
 		await page.waitForTimeout(1500)
 		expect(attempts).toHaveLength(1)
@@ -54,7 +54,7 @@ for (const { error, alerts } of [
 	})
 }
 
-test('removes the Twitch player for How-To and for a cleared url', async ({ page }) => {
+test('keeps the Twitch player behind How-To and removes it for a cleared url', async ({ page }) => {
 	await openReadyPlayer(page, `/?streamURL=${encodeURIComponent('https://twitch.tv/somechannel')}`)
 	const embed = page.locator('#twitchStream iframe')
 	await expect(embed).toHaveCount(1)
@@ -64,14 +64,13 @@ test('removes the Twitch player for How-To and for a cleared url', async ({ page
 	await page.locator('#menuButton').click()
 	await page.locator('#howToButton').click()
 	await expect(page.locator('#howTo')).toBeVisible()
-	await expect(embed).toHaveCount(0)
-
-	await page.locator('#menuButton').click()
-	await page.locator('#howToButton').click()
 	await expect(embed).toHaveCount(1)
 
+	await page.keyboard.press('Escape')
+	await expect(page.locator('#howTo')).toHaveCount(0)
 	await page.locator('#streamURL').fill('')
 	await expect(embed).toHaveCount(0)
+	await expect(page.locator('#startPane')).toBeVisible()
 })
 
 test('reloads a stream that is not on Twitch', async ({ page }) => {

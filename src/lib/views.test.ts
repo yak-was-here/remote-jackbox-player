@@ -34,11 +34,8 @@ describe('view layouts', () => {
 		const layout = layoutForView('split', true)
 		expect(layout.playerClass).toContain('flex-col')
 		expect(layout.playerClass).toContain('landscape:flex-row')
-		expect(layout.streamClass).toContain('h-1/2')
 		expect(layout.streamClass).toContain('w-full')
-		expect(layout.streamClass).toContain('landscape:w-1/2')
-		expect(layout.gameClass).toContain('landscape:h-full')
-		expect(layout.gameClass).toContain('landscape:w-1/2')
+		expect(layout.gameClass).toContain('w-full')
 	})
 
 	it('puts the stream pane in front until the panes swap', () => {

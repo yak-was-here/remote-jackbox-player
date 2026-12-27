@@ -1,4 +1,4 @@
-import { Search, Share2, X } from 'lucide-react'
+import { Link, Search, X } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -21,14 +21,7 @@ export function StreamBar({ player }: { player: PlayerController }) {
 				'pointer-events-auto absolute top-0 left-0 z-50 flex max-h-full flex-col overflow-hidden text-2xl transition-all duration-1000',
 				player.uiOpen ? 'w-full' : 'w-0',
 			)}
-			style={{ opacity: player.barOpacity }}
-			onMouseEnter={() => {
-				player.stopPeek()
-				player.setBarOpacity(1)
-			}}
-			onMouseLeave={() => {
-				if (player.draft !== '') player.setBarOpacity(0.5)
-			}}
+			onMouseEnter={player.stopPeek}
 		>
 			<div id="streamURLBarControls" className="flex min-h-10 w-full items-stretch shadow-lg" role="navigation">
 				<form id="streamURLForm" className="min-w-0 flex-1" autoComplete="off" onSubmit={player.onSubmit}>
@@ -68,7 +61,7 @@ export function StreamBar({ player }: { player: PlayerController }) {
 										<X />
 									</InputGroupButton>
 								) : null}
-								<Hint label="Find" revealed={player.hintsOpen && player.uiOpen} side="left">
+								<Hint label="Find" revealed={player.hintsOpen && player.uiOpen} side="bottom" align="end" alignOffset={20}>
 									<InputGroupButton
 										id="findStreamButton"
 										type="button"
@@ -78,10 +71,10 @@ export function StreamBar({ player }: { player: PlayerController }) {
 										aria-label="Find a stream"
 										onClick={player.onFind}
 									>
-										<Search data-icon="inline-start" />
+										<Search />
 									</InputGroupButton>
 								</Hint>
-								<Hint label="Share" revealed={player.hintsOpen && player.uiOpen} side="right">
+								<Hint label="Share" revealed={player.hintsOpen && player.uiOpen} side="bottom" align="end">
 									<InputGroupButton
 										id="shareButton"
 										type="button"
@@ -91,7 +84,7 @@ export function StreamBar({ player }: { player: PlayerController }) {
 										aria-label="Share"
 										onClick={() => void player.onShare()}
 									>
-										<Share2 data-icon="inline-start" />
+										<Link />
 									</InputGroupButton>
 								</Hint>
 							</InputGroupAddon>
@@ -103,7 +96,8 @@ export function StreamBar({ player }: { player: PlayerController }) {
 					role="alert"
 					className={cn(
 						'flex h-10 items-center overflow-hidden whitespace-nowrap bg-accent text-base text-accent-foreground transition-all duration-1000',
-						player.shareNotice ? 'w-40 px-1' : 'w-0',
+						// As wide as the message, up to a limit the change can animate to.
+						player.shareNotice ? 'max-w-48 px-3' : 'max-w-0',
 					)}
 				>
 					URL Copied

@@ -71,11 +71,10 @@ describe('usePlayer views', () => {
 		expect(result.current.streamInFront).toBe(false)
 	})
 
-	it('shows How-To over a stream and goes back to it', () => {
+	it('opens How-To without leaving the stream', () => {
 		const { result } = renderPlayer({ streamURL: 'https://twitch.tv/somechannel' })
 		act(() => result.current.onHowTo())
-		expect(result.current.resolution.kind).toBe('howto')
-		act(() => result.current.onHowTo())
+		expect(result.current.howToOpen).toBe(true)
 		expect(result.current.resolution.kind).toBe('twitch')
 	})
 })

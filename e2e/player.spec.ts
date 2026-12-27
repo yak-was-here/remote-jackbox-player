@@ -26,7 +26,7 @@ test('loads, switches panes, and keeps the saved view', async ({ page, isMobile 
 	await openMenuOnPhone(page, isMobile)
 	await page.locator('#setupSplitViewButton').click()
 	await expect(page.locator('#player')).toHaveAttribute('data-view', 'split')
-	await expect(page.locator('#howTo')).toBeVisible()
+	await expect(page.locator('#startPane')).toBeVisible()
 	await expect(page.locator('#gameFrame')).toBeVisible()
 
 	await page.locator('#setupSwapViewButton').click()
@@ -63,31 +63,35 @@ test('scroll view stacks both panes inside the player', async ({ page, isMobile 
 	await expect(page.locator('#gameFrame')).toBeInViewport()
 })
 
-test('shows tooltips on load, hides them after the peek, and restores one on hover', async ({ page, isMobile }) => {
-	test.skip(isMobile, 'Hover needs a mouse')
-	// The tooltips close 1.25 seconds after load. Hold the page's clock so a busy machine cannot miss them.
-	await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
-	await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
+test('labels every control while the menu is open', async ({ page, isMobile }) => {
 	await openReadyPlayer(page)
-	const howTo = page.getByRole('tooltip', { name: 'How-To' })
-	const find = page.getByRole('tooltip', { name: 'Find' })
-	await expect(howTo).toBeVisible()
-	await expect(find).toBeVisible()
-	await page.clock.resume()
-	await expect(howTo).toBeHidden()
-	await expect(find).toBeHidden()
-	await page.locator('#howToButton').hover()
-	await expect(howTo).toBeVisible()
-	await page.mouse.move(480, 360, { steps: 8 })
-	await expect(howTo).toBeHidden()
-	await page.locator('#findStreamButton').hover()
-	await expect(find).toBeVisible()
+	await openViewMenu(page)
+	const names = ['Settings', 'How-To', 'Swap View', 'Split View', 'Scroll View', 'Swipe View', 'Find', 'Share']
+	const tooltip = (name: string) => page.getByRole('tooltip', { name, exact: true })
+	for (const name of names) await expect(tooltip(name)).toBeVisible()
+
+	// The two URL bar labels sit side by side.
+	const label = (name: string) => page.locator('[data-slot="tooltip-content"]').filter({ hasText: name }).first()
+	await expect.poll(async () => {
+		const find = await label('Find').boundingBox()
+		const share = await label('Share').boundingBox()
+		return find && share ? find.x + find.width <= share.x : false
+	}).toBe(true)
+
+	await page.locator('#menuButton').click()
+	for (const name of names) await expect(tooltip(name)).toBeHidden()
+
+	if (isMobile) return
+	await page.locator('#menuButton').click()
+	await expect(tooltip('Find')).toBeVisible()
 })
 
 test('keeps internal navigation on this host', async ({ page }) => {
 	await openReadyPlayer(page)
 	const host = new URL(page.url()).host
+	await page.getByRole('button', { name: 'How to play' }).click()
 	await page.getByRole('link', { name: 'game pane' }).click()
+	await expect(page.locator('#howTo')).toHaveCount(0)
 	expect(new URL(page.url()).host).toBe(host)
 	expect(page.url()).not.toContain('yak-was-here.com')
 	expect(page.url()).not.toContain('isaacyakl.com')
@@ -195,7 +199,7 @@ test.describe('phone width', () => {
 		expect(game.width).toBeGreaterThan(360)
 		expect(game.y).toBeGreaterThan(stream.y)
 
-		const clipped = await page.locator('#howTo p').first().evaluate((element) => element.scrollWidth > element.clientWidth + 1)
+		const clipped = await page.locator('#startPane p').first().evaluate((element) => element.scrollWidth > element.clientWidth + 1)
 		expect(clipped).toBe(false)
 
 		const modes = [
@@ -330,4 +334,98 @@ test.describe('url bar', () => {
 			return box ? Math.round(box.x + box.width) : null
 		}).toBe(320)
 	})
+})
+
+test.describe('settings', () => {
+	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+	async function openSettings(page: Page) {
+		await openViewMenu(page)
+		await page.locator('#settingsButton').click()
+		await expect(page.locator('#settings')).toBeVisible()
+	}
+
+	test('are saved and survive a reload', async ({ page }) => {
+		await openReadyPlayer(page)
+		await openSettings(page)
+		const preferSmall = page.getByRole('switch', { name: 'Prefer streams with 8 or fewer viewers' })
+		await expect(preferSmall).toBeChecked()
+		await preferSmall.click()
+		const naughty = page.getByRole('switch', { name: 'Include The Jackbox Naughty Pack' })
+		await expect(naughty).not.toBeChecked()
+		await naughty.click()
+		await page.getByRole('button', { name: 'Left-handed' }).click()
+
+		await page.reload()
+		await openReadyPlayer(page)
+		await openSettings(page)
+		await expect(preferSmall).not.toBeChecked()
+		await expect(page.getByRole('switch', { name: 'Include The Jackbox Naughty Pack' })).toBeChecked()
+		await expect(page.getByRole('button', { name: 'Left-handed' })).toHaveAttribute('aria-pressed', 'true')
+	})
+
+	test('left-handed mode moves the menu right and the pane buttons left', async ({ page }) => {
+		await openReadyPlayer(page)
+		const left = async (selector: string) => Math.round((await page.locator(selector).boundingBox())?.x ?? -1)
+		await expect.poll(() => left('#menuButton')).toBe(0)
+		await expect.poll(() => left('#streamControls')).toBe(350)
+
+		await openSettings(page)
+		await page.getByRole('button', { name: 'Left-handed' }).click()
+		await page.keyboard.press('Escape')
+		await expect.poll(() => left('#menuButton')).toBe(350)
+		await expect.poll(() => left('#streamControls')).toBe(0)
+	})
+
+	test('offers to connect Twitch', async ({ page }) => {
+		await openReadyPlayer(page)
+		await openSettings(page)
+		await expect(page.locator('#connectTwitchButton')).toBeVisible()
+	})
+
+	test('keeps each pane opaque in swap view', async ({ page }) => {
+		await openReadyPlayer(page)
+		for (const pane of ['#streamPane', '#gamePane']) {
+			await expect(page.locator(pane)).toHaveCSS('background-image', /linear-gradient/)
+		}
+	})
+})
+
+test.describe('split divider', () => {
+	for (const screen of [
+		{ name: 'stacked', viewport: { width: 390, height: 844 }, size: 'height' as const, axis: 'y' as const },
+		{ name: 'side by side', viewport: { width: 1180, height: 820 }, size: 'width' as const, axis: 'x' as const },
+	]) {
+		test.describe(screen.name, () => {
+			test.use({ viewport: screen.viewport })
+
+			test('resizes the panes, stops at 200px, and is remembered', async ({ page }) => {
+				await openReadyPlayer(page)
+				await openViewMenu(page)
+				await page.locator('#setupSplitViewButton').click()
+				const sizeOf = async (selector: string) => Math.round((await page.locator(selector).boundingBox())?.[screen.size] ?? -1)
+				const drag = async (to: number) => {
+					const box = (await page.locator('#splitDivider').boundingBox())!
+					const x = box.x + box.width / 2
+					const y = box.y + box.height / 2
+					await page.mouse.move(x, y)
+					await page.mouse.down()
+					await page.mouse.move(screen.axis === 'x' ? to : x, screen.axis === 'y' ? to : y, { steps: 5 })
+					await page.mouse.up()
+				}
+
+				await drag(0)
+				await expect.poll(() => sizeOf('#streamPane')).toBe(200)
+				await drag(2000)
+				await expect.poll(() => sizeOf('#gamePane')).toBe(200)
+
+				await drag(350)
+				const chosen = await sizeOf('#streamPane')
+				await page.reload()
+				await openReadyPlayer(page)
+				await expect(page.locator('#player')).toHaveAttribute('data-view', 'split')
+				await expect.poll(async () => Math.abs((await sizeOf('#streamPane')) - chosen)).toBeLessThanOrEqual(2)
+			})
+		})
+	}
 })

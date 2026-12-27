@@ -1,21 +1,30 @@
-import { Ban, Bug } from 'lucide-react'
+import { Bug } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
 import type { PlayerController } from './use-player'
-import { TwitchGlyph } from './twitch-glyph'
 
-export function HowTo({ player }: { player: PlayerController }) {
+export function HowToDialog({ player }: { player: PlayerController }) {
 	return (
-		<div id="howTo" className="how-to-pane absolute inset-0 overflow-hidden text-lg">
-			<ScrollArea className="size-full">
-				<div className="mx-auto flex max-w-3xl flex-col gap-4 px-10 pt-14 pb-24">
-					<h1 className="text-center text-3xl font-bold">
+		<Dialog open={player.howToOpen} onOpenChange={player.setHowToOpen}>
+			<DialogContent
+				id="howTo"
+				tabIndex={-1}
+				className="pane-background max-h-[85dvh] overflow-y-auto text-lg sm:max-w-xl"
+				// Focusing the first link would scroll past the top.
+				onOpenAutoFocus={(event) => {
+					event.preventDefault()
+					;(event.currentTarget as HTMLElement).focus()
+				}}
+			>
+				<div className="flex flex-col gap-4 px-4 pt-8 pb-4">
+					<DialogTitle className="text-center text-3xl leading-tight font-bold">
 						🎮
 						<br />
 						Remote Jackbox Player
-					</h1>
+					</DialogTitle>
+					<DialogDescription className="sr-only">How to play</DialogDescription>
 					<h2 className="text-center text-sm font-medium uppercase">
 						Watch & play on <strong className="font-medium">one</strong> screen
 					</h2>
@@ -64,24 +73,6 @@ export function HowTo({ player }: { player: PlayerController }) {
 					</p>
 					<p className="text-center">Game on!</p>
 					<div className="mt-8 flex flex-col items-center gap-4">
-						{player.revokePhase !== 'hidden' ? (
-							<Button
-								id="revokeTwitchBtn"
-								type="button"
-								variant="secondary"
-								className="rounded-full"
-								disabled={player.revokePhase === 'done'}
-								onClick={() => void player.onRevoke()}
-							>
-								{player.revokePhase === 'done' ? (
-									'Done'
-								) : (
-									<>
-										<Ban data-icon="inline-start" /> Revoke <TwitchGlyph data-icon="inline-start" /> access
-									</>
-								)}
-							</Button>
-						) : null}
 						<Button asChild variant="secondary" className="rounded-full">
 							<a href="https://github.com/yak-was-here/remote-jackbox-player/issues/new/choose" target="_blank" rel="noopener noreferrer">
 								Report a <Bug data-icon="inline-end" />
@@ -103,7 +94,7 @@ export function HowTo({ player }: { player: PlayerController }) {
 						</p>
 					</div>
 				</div>
-			</ScrollArea>
-		</div>
+			</DialogContent>
+		</Dialog>
 	)
 }

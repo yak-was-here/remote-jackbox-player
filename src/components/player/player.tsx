@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type CSSProperties } from 'react'
 
 import {
 	AlertDialog,
@@ -16,8 +16,11 @@ import { loadTwitchEmbed } from '@/lib/twitch-embed'
 import { cn } from '@/lib/utils'
 import { layoutForView } from '@/lib/views'
 
-import { HowTo } from './how-to'
+import { HowToDialog } from './how-to'
 import { PaneControls } from './pane-controls'
+import { SettingsDialog } from './settings-dialog'
+import { SplitDivider } from './split-divider'
+import { StartPane } from './start-pane'
 import { StreamBar } from './stream-bar'
 import type { PlayerController } from './use-player'
 import { ViewMenu } from './view-menu'
@@ -62,7 +65,7 @@ export function Player({ player }: { player: PlayerController }) {
 		}
 	}, [channel, player.embedNonce])
 
-	const showHowTo = player.resolution.kind === 'howto' || player.resolution.kind === 'empty' || player.resolution.kind === 'protocol'
+	const showStart = player.resolution.kind === 'howto' || player.resolution.kind === 'empty' || player.resolution.kind === 'protocol'
 	const showUnknown = player.resolution.kind === 'unknown'
 	const showTwitch = player.resolution.kind === 'twitch'
 
@@ -71,8 +74,16 @@ export function Player({ player }: { player: PlayerController }) {
 			<main
 				id="player"
 				data-view={player.view}
+				data-hand={player.handedness}
 				className={cn('relative w-screen overflow-hidden', player.height === null && 'h-dvh')}
-				style={player.height === null ? undefined : { height: player.height }}
+				style={
+					{
+						height: player.height ?? undefined,
+						'--split': player.splitRatio,
+						// The URL bar's height, while it is open.
+						'--panes-top': player.uiOpen ? '2.5rem' : '0px',
+					} as CSSProperties
+				}
 			>
 				{/* The controls sit above both panes so no frame can cover them, and come first so Tab reaches the URL field first. */}
 				<StreamBar player={player} />
@@ -87,17 +98,20 @@ export function Player({ player }: { player: PlayerController }) {
 					onScrollEnd={(event) => player.onPanesScrollEnd(event.currentTarget)}
 					className={cn('absolute inset-x-0 bottom-0 transition-[top] duration-1000', player.uiOpen ? 'top-10' : 'top-0', layout.playerClass)}
 				>
-					<section id="streamPane" className={cn('min-h-0', layout.streamClass)}>
-						{showHowTo ? <HowTo player={player} /> : null}
+					<section id="streamPane" className={cn('pane-background min-h-0', layout.streamClass)}>
+						{showStart ? <StartPane player={player} /> : null}
 						{showUnknown && player.resolution.kind === 'unknown' ? (
 							<iframe key={player.embedNonce} id="unknownStream" title="Stream" className="absolute inset-0 size-full" src={player.resolution.value} />
 						) : null}
 						{showTwitch ? <div id="twitchStream" className="absolute inset-0 size-full" /> : <div id="twitchStream" className="hidden" />}
 					</section>
-					<section id="gamePane" className={cn('min-h-0', layout.gameClass)}>
+					{player.view === 'split' ? <SplitDivider player={player} /> : null}
+					<section id="gamePane" className={cn('pane-background min-h-0', layout.gameClass)}>
 						<iframe id="gameFrame" title="Jackbox" className="z-10 size-full" src={DEFAULT_GAME_URL} key={player.gameNonce} allow="autoplay; fullscreen; screen-wake-lock" />
 					</section>
 				</div>
+				<HowToDialog player={player} />
+				<SettingsDialog player={player} />
 				<AlertDialog open={player.reloadOpen} onOpenChange={player.setReloadOpen}>
 					<AlertDialogContent>
 						<AlertDialogHeader>

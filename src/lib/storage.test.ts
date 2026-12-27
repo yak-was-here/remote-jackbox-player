@@ -6,7 +6,15 @@ import {
 	clearToken,
 	isTokenExpired,
 	readToken,
+	readHandedness,
+	readIncludeNaughty,
+	readPreferSmall,
+	readSplitRatio,
 	readView,
+	writeHandedness,
+	writeIncludeNaughty,
+	writePreferSmall,
+	writeSplitRatio,
 	writeToken,
 	writeView,
 } from './storage'
@@ -28,6 +36,33 @@ describe('local settings', () => {
 	it('reports no view until one is picked, including for the removed default view', () => {
 		expect(readView(memoryStore())).toBeNull()
 		expect(readView(memoryStore({ [STORAGE_KEYS.activeView]: 'default' }))).toBeNull()
+	})
+
+	it('prefers small streams and right-handed controls until changed', () => {
+		const store = memoryStore()
+		expect(readPreferSmall(store)).toBe(true)
+		expect(readHandedness(store)).toBe('right')
+
+		writePreferSmall(store, false)
+		writeHandedness(store, 'left')
+		expect(readPreferSmall(store)).toBe(false)
+		expect(readHandedness(store)).toBe('left')
+	})
+
+	it('remembers where the split divider was left', () => {
+		const store = memoryStore()
+		expect(readSplitRatio(store)).toBe(0.5)
+		writeSplitRatio(store, 0.3)
+		expect(readSplitRatio(store)).toBe(0.3)
+		store.setItem(STORAGE_KEYS.splitRatio, 'wide')
+		expect(readSplitRatio(store)).toBe(0.5)
+	})
+
+	it('leaves the naughty pack off until it is turned on', () => {
+		const store = memoryStore()
+		expect(readIncludeNaughty(store)).toBe(false)
+		writeIncludeNaughty(store, true)
+		expect(readIncludeNaughty(store)).toBe(true)
 	})
 
 	it('writes the view back to the same key', () => {

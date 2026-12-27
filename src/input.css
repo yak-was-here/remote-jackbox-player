@@ -105,7 +105,7 @@
 	}
 }
 
-.how-to-pane {
+.pane-background {
 	background: linear-gradient(to bottom, #134e4a 0%, #0f766e 33%, #0f766e 66%, #134e4a 100%);
 	color: white;
 }
@@ -114,5 +114,95 @@
 	.player-control:hover {
 		background-color: var(--accent);
 		box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.06);
+	}
+}
+
+/*
+ * Split view. --split is the stream pane's share, and each pane stays at least 200px.
+ * The divider is 12px, so the largest stream pane leaves 212px for the rest. See lib/split.ts.
+ */
+#player[data-view='split'] #streamPane {
+	flex: none;
+	height: clamp(200px, calc(100% * var(--split)), calc(100% - 212px));
+}
+
+#player[data-view='split'] #gamePane {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+#splitDivider {
+	position: relative;
+	z-index: 30;
+	display: flex;
+	flex: none;
+	height: 12px;
+	align-items: center;
+	justify-content: center;
+	background: #134e4a;
+	cursor: row-resize;
+	touch-action: none;
+}
+
+/* A wider area to grab than what shows. */
+#splitDivider::before {
+	content: '';
+	position: absolute;
+	inset: -8px 0;
+}
+
+#splitDivider span {
+	width: 48px;
+	height: 4px;
+	border-radius: 2px;
+	background: #99f6e4;
+}
+
+/* Frames would swallow the drag. */
+#viewPanes:has(#splitDivider[data-dragging]) iframe {
+	pointer-events: none;
+}
+
+/* The pane buttons follow the divider. */
+#player[data-view='split'] #streamControls {
+	top: calc(var(--panes-top) + clamp(200px, calc((100% - var(--panes-top)) * var(--split)), calc(100% - var(--panes-top) - 212px)) * 0.6);
+}
+
+#player[data-view='split'] #gameControls {
+	top: calc(var(--panes-top) + clamp(200px, calc((100% - var(--panes-top)) * var(--split)), calc(100% - var(--panes-top) - 212px)) * 0.55 + (100% - var(--panes-top)) * 0.45 + 7px);
+}
+
+@media (orientation: landscape) {
+	#player[data-view='split'] #streamPane {
+		width: clamp(200px, calc(100% * var(--split)), calc(100% - 212px));
+		height: 100%;
+	}
+
+	#splitDivider {
+		width: 12px;
+		height: 100%;
+		cursor: col-resize;
+	}
+
+	#splitDivider::before {
+		inset: 0 -8px;
+	}
+
+	#splitDivider span {
+		width: 4px;
+		height: 48px;
+	}
+
+	#player[data-view='split'] #streamControls,
+	#player[data-view='split'] #gameControls {
+		top: 45%;
+	}
+
+	#player[data-view='split'][data-hand='right'] #streamControls {
+		right: calc(100% - clamp(200px, calc(100% * var(--split)), calc(100% - 212px)));
+	}
+
+	#player[data-view='split'][data-hand='left'] #gameControls {
+		left: calc(clamp(200px, calc(100% * var(--split)), calc(100% - 212px)) + 12px);
 	}
 }

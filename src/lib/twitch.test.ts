@@ -8,7 +8,9 @@ import {
 	buildAuthorizeUrl,
 	consumeOauthCallbackScript,
 	createOauthState,
-	findSmallJackboxStream,
+	findJackboxStream,
+	gamesFor,
+	NAUGHTY_PACK_ID,
 	formatViewerCount,
 	hasFollowScope,
 	isLowViewerStream,
@@ -167,8 +169,8 @@ describe('helix parsing', () => {
 	it('drops malformed streams instead of trusting them', () => {
 		expect(parseStream(stream())?.user_login).toBe('coolname')
 		expect(parseStream({ id: '1' })).toBeNull()
-		expect(isLowViewerStream(stream({ viewer_count: 7 }))).toBe(true)
-		expect(isLowViewerStream(stream({ viewer_count: 8 }))).toBe(false)
+		expect(isLowViewerStream(stream({ viewer_count: 8 }))).toBe(true)
+		expect(isLowViewerStream(stream({ viewer_count: 9 }))).toBe(false)
 	})
 
 	it('stops pagination when the cursor repeats', () => {
@@ -210,7 +212,7 @@ describe('twitch requests', () => {
 
 	it('stops a random search on 401 instead of looping', async () => {
 		let calls = 0
-		const result = await findSmallJackboxStream({
+		const result = await findJackboxStream({
 			token: 'token',
 			games: [JACKBOX_GAMES[0]],
 			fetchImpl: async () => {
@@ -224,7 +226,7 @@ describe('twitch requests', () => {
 
 	it('stops a random search on 429', async () => {
 		let calls = 0
-		const result = await findSmallJackboxStream({
+		const result = await findJackboxStream({
 			token: 'token',
 			games: JACKBOX_GAMES,
 			fetchImpl: async () => {
@@ -237,7 +239,7 @@ describe('twitch requests', () => {
 	})
 
 	it('picks a low-viewer stream and skips crowded ones', async () => {
-		const result = await findSmallJackboxStream({
+		const result = await findJackboxStream({
 			token: 'token',
 			games: [JACKBOX_GAMES[0]],
 			random: () => 0,
@@ -252,7 +254,7 @@ describe('twitch requests', () => {
 
 	it('searches every category in one request and follows the pages', async () => {
 		const urls: URL[] = []
-		const result = await findSmallJackboxStream({
+		const result = await findJackboxStream({
 			token: 'token',
 			random: () => 0.99,
 			fetchImpl: async (input) => {
@@ -273,13 +275,34 @@ describe('twitch requests', () => {
 		expect(JACKBOX_GAMES.length).toBeLessThanOrEqual(100)
 	})
 
-	it('says when no small stream is live', async () => {
-		const result = await findSmallJackboxStream({
+	const found = (viewers: number[], preferSmall?: boolean) =>
+		findJackboxStream({
 			token: 'token',
 			games: [JACKBOX_GAMES[0]],
-			fetchImpl: async () => jsonResponse({ data: [stream({ viewer_count: 80 })], pagination: {} }),
+			preferSmall,
+			random: () => 0,
+			fetchImpl: async () =>
+				jsonResponse({ data: viewers.map((count) => stream({ id: String(count), viewer_count: count, user_login: `viewers${count}` })), pagination: {} }),
 		})
-		expect(result).toMatchObject({ ok: false, reason: 'empty' })
+
+	it('falls back to a crowded stream when no small one is live', async () => {
+		expect(await found([80])).toMatchObject({ ok: true, url: 'https://twitch.tv/viewers80' })
+	})
+
+	it('picks from every stream when small ones are not preferred', async () => {
+		expect(await found([80, 2], false)).toMatchObject({ ok: true, url: 'https://twitch.tv/viewers80' })
+		expect(await found([80, 2], true)).toMatchObject({ ok: true, url: 'https://twitch.tv/viewers2' })
+	})
+
+	it('leaves the naughty pack out unless it is asked for', () => {
+		const ids = (include: boolean) => gamesFor(include).map((game) => game.game_id)
+		expect(ids(false)).not.toContain(NAUGHTY_PACK_ID)
+		expect(ids(true)).toContain(NAUGHTY_PACK_ID)
+		expect(ids(true)).toHaveLength(ids(false).length + 1)
+	})
+
+	it('says when nothing is live', async () => {
+		expect(await found([])).toMatchObject({ ok: false, reason: 'empty' })
 	})
 
 	it('lists followed jackbox streams from the current followed-streams endpoint', async () => {

@@ -1,5 +1,9 @@
 export const STORAGE_KEYS = {
 	activeView: 'rjp-activeView',
+	preferSmallStreams: 'rjp-preferSmallStreams',
+	handedness: 'rjp-handedness',
+	splitRatio: 'rjp-splitRatio',
+	includeNaughty: 'rjp-includeNaughtyPack',
 	twitchAuthToken: 'rjp-twitchAuthToken',
 	afterAuthAction: 'rjp-afterAuthAction',
 	tokenExpiresAt: 'rjp-twitchTokenExpiresAt',
@@ -32,6 +36,44 @@ export function readView(store: KeyValueStore): ViewId | null {
 
 export function writeView(store: KeyValueStore, view: ViewId): void {
 	store.setItem(STORAGE_KEYS.activeView, view)
+}
+
+export type Handedness = 'left' | 'right'
+
+/** On unless it has been turned off. */
+export function readPreferSmall(store: KeyValueStore): boolean {
+	return store.getItem(STORAGE_KEYS.preferSmallStreams) !== 'false'
+}
+
+export function writePreferSmall(store: KeyValueStore, preferSmall: boolean): void {
+	store.setItem(STORAGE_KEYS.preferSmallStreams, String(preferSmall))
+}
+
+export function readHandedness(store: KeyValueStore): Handedness {
+	return store.getItem(STORAGE_KEYS.handedness) === 'left' ? 'left' : 'right'
+}
+
+export function writeHandedness(store: KeyValueStore, handedness: Handedness): void {
+	store.setItem(STORAGE_KEYS.handedness, handedness)
+}
+
+/** The stream pane's share of split view. Halves until the divider is moved. */
+export function readSplitRatio(store: KeyValueStore): number {
+	const value = Number(store.getItem(STORAGE_KEYS.splitRatio))
+	return value > 0 && value < 1 ? value : 0.5
+}
+
+export function writeSplitRatio(store: KeyValueStore, ratio: number): void {
+	store.setItem(STORAGE_KEYS.splitRatio, ratio.toFixed(4))
+}
+
+/** Off unless it has been turned on. */
+export function readIncludeNaughty(store: KeyValueStore): boolean {
+	return store.getItem(STORAGE_KEYS.includeNaughty) === 'true'
+}
+
+export function writeIncludeNaughty(store: KeyValueStore, include: boolean): void {
+	store.setItem(STORAGE_KEYS.includeNaughty, String(include))
 }
 
 export function readExpiresAt(store: KeyValueStore): number | null {

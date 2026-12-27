@@ -22,8 +22,9 @@ export function layoutForView(view: ViewId, streamInFront: boolean): ViewLayout 
 		case 'split':
 			return {
 				playerClass: 'flex flex-col landscape:flex-row',
-				streamClass: 'relative h-1/2 w-full landscape:h-full landscape:w-1/2',
-				gameClass: 'relative h-1/2 w-full landscape:h-full landscape:w-1/2',
+				// input.css sizes these from the divider.
+				streamClass: 'relative w-full',
+				gameClass: 'relative w-full',
 				swapVisibility: 'never',
 			}
 		case 'swap':

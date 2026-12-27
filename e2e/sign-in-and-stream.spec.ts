@@ -40,7 +40,7 @@ for (const { error, alerts } of [
 		await openReadyPlayer(page)
 		// Mark this page so the test can tell when Twitch has sent the browser back to a new one.
 		await page.evaluate(() => document.body.setAttribute('data-before-sign-in', ''))
-		await page.locator('#randomStreamButton').click()
+		await page.locator('#findStreamButton').click()
 		await expect.poll(() => attempts.length).toBe(1)
 		await expect(page.locator('body[data-before-sign-in]')).toHaveCount(0)
 		await waitUntilReady(page)

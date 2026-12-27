@@ -249,7 +249,7 @@ export function usePlayer(search: PlayerSearch) {
 		setFollowedStreams(result.streams)
 	}
 
-	async function findRandom() {
+	async function findStream() {
 		const token = sessionRef.current.token
 		if (!token) {
 			startAuth('random')
@@ -336,7 +336,7 @@ export function usePlayer(search: PlayerSearch) {
 		const action = readAfterAuthAction(local)
 		if (action !== null) {
 			clearAfterAuthAction(local)
-			if (action === 'random') void findRandom()
+			if (action === 'random') void findStream()
 			else commitUrl(action, false)
 		}
 
@@ -455,8 +455,8 @@ export function usePlayer(search: PlayerSearch) {
 				closeUi()
 			}, 3000)
 		},
-		onRandom() {
-			void findRandom()
+		onFind() {
+			void findStream()
 		},
 		onHowTo() {
 			const current = resolveStreamInput(activeUrlRef.current)

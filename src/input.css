@@ -110,10 +110,6 @@
 	color: white;
 }
 
-.pane-controls {
-	top: 45%;
-}
-
 @media (hover: hover) {
 	.player-control:hover {
 		background-color: var(--accent);

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, ArrowUpDown, CircleHelp, Columns2, Menu, MoveHorizontal, X, type LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, ArrowUpDown, CircleHelp, Columns2, Menu, MoveHorizontal, PanelLeft, X, type LucideIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import type { ViewId } from '@/lib/storage'
@@ -9,6 +9,7 @@ import type { PlayerController } from './use-player'
 
 const items: Array<{ id: string; label: string; view: ViewId | 'howto'; icon: LucideIcon }> = [
 	{ id: 'howToButton', label: 'How-To', view: 'howto', icon: CircleHelp },
+	{ id: 'setupDefaultViewButton', label: 'Default View', view: 'default', icon: PanelLeft },
 	{ id: 'setupSwapViewButton', label: 'Swap View', view: 'swap', icon: ArrowLeftRight },
 	{ id: 'setupSplitViewButton', label: 'Split View', view: 'split', icon: Columns2 },
 	{ id: 'setupScrollViewButton', label: 'Scroll View', view: 'scroll', icon: ArrowUpDown },
@@ -19,7 +20,7 @@ export function ViewMenu({ player }: { player: PlayerController }) {
 	return (
 		<div
 			id="menu"
-			className="pointer-events-none absolute bottom-0 left-0 z-40 overflow-hidden text-2xl portrait:mb-36 landscape:mb-4"
+			className="pointer-events-none absolute bottom-0 left-0 z-50 overflow-hidden text-2xl portrait:mb-36 landscape:mb-4"
 			onMouseEnter={player.stopPeek}
 		>
 			<div id="menuItems" className={cn('flex flex-col overflow-hidden transition-all', player.menuOpen ? 'h-auto' : 'h-0')}>

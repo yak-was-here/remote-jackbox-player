@@ -55,9 +55,9 @@ test('scroll view stacks both panes inside the player', async ({ page, isMobile 
 	await openMenuOnPhone(page, isMobile)
 	await page.locator('#setupScrollViewButton').click()
 	await expect(page.locator('#player')).toHaveAttribute('data-view', 'scroll')
-	const scrollable = await page.locator('#player').evaluate((element) => element.scrollHeight > element.clientHeight + 40)
+	const scrollable = await page.locator('#viewPanes').evaluate((element) => element.scrollHeight > element.clientHeight + 40)
 	expect(scrollable).toBe(true)
-	await page.locator('#player').evaluate((element) => {
+	await page.locator('#viewPanes').evaluate((element) => {
 		element.scrollTop = element.scrollHeight
 	})
 	await expect(page.locator('#gameFrame')).toBeInViewport()
@@ -122,4 +122,170 @@ test('keeps a stream url in the address bar and the field', async ({ page }) => 
 	await page.reload()
 	await expect(page.locator('#streamURL')).toHaveValue('https://example.com/live')
 	await expect(page.locator('#unknownStream')).toHaveAttribute('src', 'https://example.com/live')
+})
+
+async function openViewMenu(page: Page) {
+	const button = page.locator('#menuButton')
+	await expect(button).toBeVisible()
+	// Narrow layouts close the menu once after the opening peek. Wait that out so a later open stays open.
+	if ((await button.getAttribute('aria-expanded')) === 'true') {
+		await expect(button)
+			.toHaveAttribute('aria-expanded', 'false', { timeout: 2000 })
+			.catch(() => undefined)
+	}
+	if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click()
+	await expect(page.locator('#setupDefaultViewButton')).toBeVisible()
+}
+
+async function expectControlOnTop(page: Page, selector: string) {
+	const box = await page.locator(selector).boundingBox()
+	expect(box).not.toBeNull()
+	if (!box) return
+	const hit = await page.evaluate(
+		({ x, y }) => {
+			const el = document.elementFromPoint(x, y)
+			if (el?.closest('#gameFrame')) return 'gameFrame'
+			if (el?.closest('#menuButton')) return 'menuButton'
+			return el?.id || el?.tagName || 'none'
+		},
+		{ x: box.x + box.width / 2, y: box.y + box.height / 2 },
+	)
+	expect(hit).toBe('menuButton')
+}
+
+test.describe('phone width', () => {
+	test.use({ viewport: { width: 390, height: 844 } })
+
+	test('menu button stays clickable over the game pane and in swipe view', async ({ page }) => {
+		await openReadyPlayer(page)
+		await expect(page.locator('#menuButton')).toHaveAttribute('aria-expanded', 'false')
+		await expect(page.locator('#menu')).toHaveJSProperty('parentElement.id', 'player')
+		await expect(page.locator('#streamURLBar')).toHaveJSProperty('parentElement.id', 'player')
+		await expect(page.locator('#streamControls')).toHaveJSProperty('parentElement.id', 'player')
+		await expect(page.locator('#gameControls')).toHaveJSProperty('parentElement.id', 'player')
+
+		await page.locator('#streamControls .swapViewButton').click()
+		await expect(page.locator('#player')).toHaveAttribute('data-view', 'swap')
+		await expectControlOnTop(page, '#menuButton')
+		await page.locator('#menuButton').click()
+		await expect(page.locator('#setupDefaultViewButton')).toBeVisible()
+
+		await page.locator('#setupSwipeViewButton').click()
+		await expect(page.locator('#player')).toHaveAttribute('data-view', 'swipe')
+		await page.locator('#viewPanes').evaluate((element) => {
+			element.scrollLeft = element.scrollWidth
+		})
+		await expectControlOnTop(page, '#menuButton')
+		await expect(page.locator('#streamURL')).toBeVisible()
+		await expect(page.locator('#setupDefaultViewButton')).toBeVisible()
+	})
+
+	test('split view fits a phone and every view mode can be selected', async ({ page }) => {
+		await openReadyPlayer(page)
+		await openViewMenu(page)
+		await page.locator('#setupSplitViewButton').click()
+		await expect(page.locator('#player')).toHaveAttribute('data-view', 'split')
+
+		const stream = await page.locator('#streamPane').boundingBox()
+		const game = await page.locator('#gameFrame').boundingBox()
+		expect(stream).not.toBeNull()
+		expect(game).not.toBeNull()
+		if (!stream || !game) return
+		expect(stream.width).toBeGreaterThan(360)
+		expect(game.width).toBeGreaterThan(360)
+		expect(game.y).toBeGreaterThan(stream.y)
+
+		const clipped = await page.locator('#howTo p').first().evaluate((element) => element.scrollWidth > element.clientWidth + 1)
+		expect(clipped).toBe(false)
+
+		const modes = [
+			['setupSwapViewButton', 'swap'],
+			['setupScrollViewButton', 'scroll'],
+			['setupSwipeViewButton', 'swipe'],
+			['setupSplitViewButton', 'split'],
+			['setupDefaultViewButton', 'default'],
+		] as const
+		for (const [id, view] of modes) {
+			await openViewMenu(page)
+			await page.locator(`#${id}`).click()
+			await expect(page.locator('#player')).toHaveAttribute('data-view', view)
+		}
+	})
+})
+
+test('unknown routes return 404 and a relative home link', async ({ page }) => {
+	const response = await page.goto('/does-not-exist')
+	expect(response?.status()).toBe(404)
+	const home = page.getByRole('link', { name: 'Back home' })
+	await expect(home).toBeVisible()
+	await expect(home).toHaveAttribute('href', '/')
+	await home.click()
+	await expect(page.locator('#player')).toBeVisible()
+})
+
+test.describe('phone paging', () => {
+	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+	for (const [view, button] of [['scroll', '#setupScrollViewButton'], ['swipe', '#setupSwipeViewButton']] as const) {
+		test(`${view} view jumps between whole panes and keeps them below the URL bar`, async ({ page }) => {
+			await openReadyPlayer(page)
+			await openViewMenu(page)
+			await page.locator(button).click()
+			await expect(page.locator('#player')).toHaveAttribute('data-view', view)
+
+			const bar = page.locator('#streamURLBarControls')
+			const top = async (selector: string) => Math.round((await page.locator(selector).boundingBox())?.y ?? -1)
+			const left = async (selector: string) => Math.round((await page.locator(selector).boundingBox())?.x ?? -1)
+			const barHeight = Math.round((await bar.boundingBox())?.height ?? 0)
+			await expect.poll(() => top('#streamPane')).toBe(barHeight)
+
+			await expect(page.locator('#gameControls')).toBeHidden()
+			await page.getByRole('button', { name: 'Show game' }).click()
+			await expect.poll(() => top('#gamePane')).toBe(barHeight)
+			await expect.poll(() => left('#gamePane')).toBe(0)
+			await expect(page.locator('#streamControls')).toBeHidden()
+
+			await page.getByRole('button', { name: 'Show stream' }).click()
+			await expect.poll(() => top('#streamPane')).toBe(barHeight)
+			await expect.poll(() => left('#streamPane')).toBe(0)
+		})
+	}
+})
+
+test.describe('phone paging settle', () => {
+	test.use({ viewport: { width: 390, height: 844 } })
+
+	for (const [view, button, side] of [['scroll', '#setupScrollViewButton', 'scrollTop'], ['swipe', '#setupSwipeViewButton', 'scrollLeft']] as const) {
+		test(`${view} view does not rest between panes`, async ({ page }) => {
+			await openReadyPlayer(page)
+			await openViewMenu(page)
+			await page.locator(button).click()
+			const panes = page.locator('#viewPanes')
+			const size = await panes.evaluate((element, side) => (side === 'scrollTop' ? element.clientHeight : element.clientWidth), side)
+
+			// Stops a scroll part way with snapping off, as a swipe inside a cross-origin frame does.
+			await panes.evaluate((element, side) => {
+				element.style.scrollSnapType = 'none'
+				element[side] = Math.round((side === 'scrollTop' ? element.clientHeight : element.clientWidth) * 0.7)
+			}, side)
+			await expect.poll(() => panes.evaluate((element, side) => Math.round(element[side]), side)).toBe(size)
+		})
+	}
+})
+
+test.describe('phone swap', () => {
+	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+	test('the swap button from the default view brings the game forward on the first tap', async ({ page }) => {
+		await openReadyPlayer(page)
+		await openViewMenu(page)
+		await page.locator('#setupSwapViewButton').click()
+		await page.locator('#streamControls .swapViewButton').click()
+		await page.locator('#setupDefaultViewButton').click()
+		await page.locator('#streamControls .swapViewButton').click()
+
+		await expect(page.locator('#player')).toHaveAttribute('data-view', 'swap')
+		await expect(page.locator('#gameControls')).toBeVisible()
+		await expect(page.locator('#streamControls')).toBeHidden()
+	})
 })

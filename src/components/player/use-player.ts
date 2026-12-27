@@ -36,6 +36,11 @@ import {
 
 export const PEEK_MS = 1250
 
+export type PaneId = 'stream' | 'game'
+
+// Backup for scrollend. A timer cannot see a finger held still in a frame, so it waits longer than a short pause.
+export const SETTLE_MS = 800
+
 export interface PlayerSearch {
 	streamURL?: string
 }
@@ -104,6 +109,8 @@ export function usePlayer(search: PlayerSearch) {
 	const [height, setHeight] = useState<number | null>(null)
 	const [hintsOpen, setHintsOpen] = useState(true)
 	const [wide, setWide] = useState(true)
+	// Which pane scroll and swipe views are showing.
+	const [shownPane, setShownPane] = useState<PaneId>('stream')
 
 	const sessionRef = useRef<Session>(emptySession())
 	const activeUrlRef = useRef(initialUrl)
@@ -113,6 +120,8 @@ export function usePlayer(search: PlayerSearch) {
 	const shareTimer = useRef<number | undefined>(undefined)
 	const followedTimer = useRef<number | undefined>(undefined)
 	const inputRef = useRef<HTMLInputElement>(null)
+	const panesRef = useRef<HTMLDivElement>(null)
+	const settleTimer = useRef<number | undefined>(undefined)
 
 	function rememberSession(next: Session) {
 		sessionRef.current = next
@@ -384,7 +393,26 @@ export function usePlayer(search: PlayerSearch) {
 
 	const resolution: StreamResolution = forceHowTo ? { kind: 'howto', value: activeUrl } : resolveStreamInput(activeUrl)
 
+	function showPane(pane: PaneId) {
+		const panes = panesRef.current
+		const target = panes?.querySelector<HTMLElement>(pane === 'game' ? '#gamePane' : '#streamPane')
+		if (panes && target) panes.scrollTo({ left: target.offsetLeft, top: target.offsetTop, behavior: 'smooth' })
+	}
+
+	// CSS scroll snapping does not run when a swipe starts inside the Twitch or Jackbox frame, so finish the move here.
+	function settlePanes(panes: HTMLElement, vertical: boolean) {
+		const size = vertical ? panes.clientHeight : panes.clientWidth
+		const position = vertical ? panes.scrollTop : panes.scrollLeft
+		const target = Math.round(position / size) * size
+		if (size > 0 && Math.abs(position - target) > 1) panes.scrollTo({ [vertical ? 'top' : 'left']: target, behavior: 'smooth' })
+	}
+
 	function chooseView(next: ViewId) {
+		window.clearTimeout(settleTimer.current)
+		if (next !== view) {
+			panesRef.current?.scrollTo(0, 0)
+			setShownPane('stream')
+		}
 		setViewState(next)
 		const store = browserLocalStorage()
 		if (store) writeView(store, next)
@@ -399,6 +427,8 @@ export function usePlayer(search: PlayerSearch) {
 		menuOpen,
 		hintsOpen,
 		wide,
+		shownPane,
+		panesRef,
 		shareNotice,
 		followedOpen,
 		statusMessage,
@@ -493,12 +523,38 @@ export function usePlayer(search: PlayerSearch) {
 			}
 			chooseView(next)
 		},
+		onPanesScroll(panes: HTMLElement) {
+			if (view !== 'scroll' && view !== 'swipe') return
+			const past = view === 'scroll' ? panes.scrollTop > panes.clientHeight / 2 : panes.scrollLeft > panes.clientWidth / 2
+			setShownPane(past ? 'game' : 'stream')
+			window.clearTimeout(settleTimer.current)
+			settleTimer.current = window.setTimeout(() => settlePanes(panes, view === 'scroll'), SETTLE_MS)
+		},
+		// Fires once the finger has lifted and momentum has stopped, but not after every swipe that starts in a frame.
+		onPanesScrollEnd(panes: HTMLElement) {
+			if (view !== 'scroll' && view !== 'swipe') return
+			window.clearTimeout(settleTimer.current)
+			settlePanes(panes, view === 'scroll')
+		},
 		onSwapPanes() {
-			if (view !== 'swap') chooseView('swap')
+			if (view === 'scroll' || view === 'swipe') {
+				showPane(shownPane === 'stream' ? 'game' : 'stream')
+				return
+			}
+			// Coming from another view the stream is what shows, so bring the game forward.
+			if (view !== 'swap') {
+				chooseView('swap')
+				setStreamInFront(false)
+				return
+			}
 			setStreamInFront((value) => !value)
 		},
 		onShowGame() {
-			if (view === 'swap') setStreamInFront(false)
+			if (view === 'scroll' || view === 'swipe') showPane('game')
+			else if (view === 'swap' || (view === 'default' && !wide)) {
+				if (view === 'default') chooseView('swap')
+				setStreamInFront(false)
+			}
 		},
 		onReloadStream() {
 			setEmbedNonce((value) => value + 1)

@@ -71,24 +71,26 @@ export function Player({ player }: { player: PlayerController }) {
 			<main
 				id="player"
 				data-view={player.view}
-				className={cn(layout.playerClass, player.height === null && 'h-dvh')}
+				className={cn('relative w-screen overflow-hidden', player.height === null && 'h-dvh')}
 				style={player.height === null ? undefined : { height: player.height }}
 			>
-				<section id="streamPane" className={cn('min-h-0', layout.streamClass)}>
-					{showUnknown && player.resolution.kind === 'unknown' ? (
-						<iframe key={player.embedNonce} id="unknownStream" title="Stream" className="absolute inset-0 size-full" src={player.resolution.value} />
-					) : null}
-					{showTwitch ? <div id="twitchStream" className="absolute inset-0 size-full" /> : <div id="twitchStream" className="hidden" />}
-					<StreamBar player={player} />
-					<ViewMenu player={player} />
-					<PaneControls player={player} kind="stream" />
-					{/* After the controls so Tab reaches the URL field first. Their z-index keeps them on top. */}
-					{showHowTo ? <HowTo player={player} /> : null}
-				</section>
-				<section id="gamePane" className={cn('min-h-0', layout.gameClass)}>
-					<iframe id="gameFrame" title="Jackbox" className="z-10 size-full" src={DEFAULT_GAME_URL} key={player.gameNonce} allow="autoplay; fullscreen; screen-wake-lock" />
-					<PaneControls player={player} kind="game" />
-				</section>
+				{/* The controls sit above both panes so no frame can cover them, and come first so Tab reaches the URL field first. */}
+				<StreamBar player={player} />
+				<ViewMenu player={player} />
+				<PaneControls player={player} kind="stream" />
+				<PaneControls player={player} kind="game" />
+				<div id="viewPanes" className={cn('relative size-full', layout.playerClass)}>
+					<section id="streamPane" className={cn('min-h-0', layout.streamClass)}>
+						{showHowTo ? <HowTo player={player} /> : null}
+						{showUnknown && player.resolution.kind === 'unknown' ? (
+							<iframe key={player.embedNonce} id="unknownStream" title="Stream" className="absolute inset-0 size-full" src={player.resolution.value} />
+						) : null}
+						{showTwitch ? <div id="twitchStream" className="absolute inset-0 size-full" /> : <div id="twitchStream" className="hidden" />}
+					</section>
+					<section id="gamePane" className={cn('min-h-0', layout.gameClass)}>
+						<iframe id="gameFrame" title="Jackbox" className="z-10 size-full" src={DEFAULT_GAME_URL} key={player.gameNonce} allow="autoplay; fullscreen; screen-wake-lock" />
+					</section>
+				</div>
 				<AlertDialog open={player.reloadOpen} onOpenChange={player.setReloadOpen}>
 					<AlertDialogContent>
 						<AlertDialogHeader>

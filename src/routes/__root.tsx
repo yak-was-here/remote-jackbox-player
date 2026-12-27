@@ -1,6 +1,8 @@
 import { HeadContent, Scripts, createRootRoute, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { Button } from '@/components/ui/button'
+
 import appCss from '../input.css?url'
 import { analyticsScripts } from '../lib/analytics'
 import { consumeOauthCallbackScript } from '../lib/twitch'
@@ -42,7 +44,20 @@ export const Route = createRootRoute({
 		scripts: analyticsScripts(import.meta.env.VITE_GA_MEASUREMENT_ID),
 	}),
 	shellComponent: RootDocument,
+	notFoundComponent: NotFound,
 })
+
+function NotFound() {
+	return (
+		<main className="how-to-pane flex h-dvh w-screen flex-col items-center justify-center gap-4 px-6 text-center text-lg">
+			<h1 className="text-3xl font-bold">Page not found</h1>
+			<p>That page is not part of Remote Jackbox Player.</p>
+			<Button asChild variant="secondary" className="rounded-full">
+				<a href="/">Back home</a>
+			</Button>
+		</main>
+	)
+}
 
 function RootDocument({ children }: { children: ReactNode }) {
 	const nonce = useRouter().options.ssr?.nonce

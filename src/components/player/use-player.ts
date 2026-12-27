@@ -38,7 +38,8 @@ export const PEEK_MS = 1250
 
 export type PaneId = 'stream' | 'game'
 
-export const SETTLE_MS = 200
+// Backup for scrollend. A timer cannot see a finger held still in a frame, so it waits longer than a short pause.
+export const SETTLE_MS = 800
 
 export interface PlayerSearch {
 	streamURL?: string
@@ -529,12 +530,23 @@ export function usePlayer(search: PlayerSearch) {
 			window.clearTimeout(settleTimer.current)
 			settleTimer.current = window.setTimeout(() => settlePanes(panes, view === 'scroll'), SETTLE_MS)
 		},
+		// Fires once the finger has lifted and momentum has stopped, but not after every swipe that starts in a frame.
+		onPanesScrollEnd(panes: HTMLElement) {
+			if (view !== 'scroll' && view !== 'swipe') return
+			window.clearTimeout(settleTimer.current)
+			settlePanes(panes, view === 'scroll')
+		},
 		onSwapPanes() {
 			if (view === 'scroll' || view === 'swipe') {
 				showPane(shownPane === 'stream' ? 'game' : 'stream')
 				return
 			}
-			if (view !== 'swap') chooseView('swap')
+			// Coming from another view the stream is what shows, so bring the game forward.
+			if (view !== 'swap') {
+				chooseView('swap')
+				setStreamInFront(false)
+				return
+			}
 			setStreamInFront((value) => !value)
 		},
 		onShowGame() {

@@ -20,7 +20,7 @@ export function ViewMenu({ player }: { player: PlayerController }) {
 	return (
 		<div
 			id="menu"
-			className="pointer-events-none absolute bottom-0 left-0 z-40 overflow-hidden text-2xl portrait:mb-36 landscape:mb-4"
+			className="pointer-events-none absolute bottom-0 left-0 z-50 overflow-hidden text-2xl portrait:mb-36 landscape:mb-4"
 			onMouseEnter={player.stopPeek}
 		>
 			<div id="menuItems" className={cn('flex flex-col overflow-hidden transition-all', player.menuOpen ? 'h-auto' : 'h-0')}>

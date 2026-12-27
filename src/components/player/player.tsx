@@ -84,6 +84,7 @@ export function Player({ player }: { player: PlayerController }) {
 					id="viewPanes"
 					ref={player.panesRef}
 					onScroll={(event) => player.onPanesScroll(event.currentTarget)}
+					onScrollEnd={(event) => player.onPanesScrollEnd(event.currentTarget)}
 					className={cn('absolute inset-x-0 bottom-0 transition-[top] duration-1000', player.uiOpen ? 'top-10' : 'top-0', layout.playerClass)}
 				>
 					<section id="streamPane" className={cn('min-h-0', layout.streamClass)}>

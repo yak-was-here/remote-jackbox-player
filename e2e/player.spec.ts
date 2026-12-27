@@ -272,3 +272,20 @@ test.describe('phone paging settle', () => {
 		})
 	}
 })
+
+test.describe('phone swap', () => {
+	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+	test('the swap button from the default view brings the game forward on the first tap', async ({ page }) => {
+		await openReadyPlayer(page)
+		await openViewMenu(page)
+		await page.locator('#setupSwapViewButton').click()
+		await page.locator('#streamControls .swapViewButton').click()
+		await page.locator('#setupDefaultViewButton').click()
+		await page.locator('#streamControls .swapViewButton').click()
+
+		await expect(page.locator('#player')).toHaveAttribute('data-view', 'swap')
+		await expect(page.locator('#gameControls')).toBeVisible()
+		await expect(page.locator('#streamControls')).toBeHidden()
+	})
+})

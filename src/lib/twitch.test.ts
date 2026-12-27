@@ -250,6 +250,29 @@ describe('twitch requests', () => {
 		expect(result).toMatchObject({ ok: true, url: 'https://twitch.tv/small' })
 	})
 
+	it('searches every category in one request and follows the pages', async () => {
+		const urls: URL[] = []
+		const result = await findSmallJackboxStream({
+			token: 'token',
+			random: () => 0.99,
+			fetchImpl: async (input) => {
+				urls.push(new URL(String(input)))
+				return urls.length === 1
+					? jsonResponse({ data: [stream({ viewer_count: 3, user_login: 'first' })], pagination: { cursor: 'next' } })
+					: jsonResponse({ data: [stream({ id: '2', viewer_count: 1, user_login: 'second' })], pagination: {} })
+			},
+		})
+		expect(result).toMatchObject({ ok: true, url: 'https://twitch.tv/second' })
+		expect(urls).toHaveLength(2)
+		expect(urls[0].searchParams.getAll('game_id')).toEqual(JACKBOX_GAMES.map((game) => game.game_id))
+		expect(urls[1].searchParams.get('after')).toBe('next')
+	})
+
+	it('has no repeated category and fits in one request', () => {
+		expect(new Set(JACKBOX_GAMES.map((game) => game.game_id)).size).toBe(JACKBOX_GAMES.length)
+		expect(JACKBOX_GAMES.length).toBeLessThanOrEqual(100)
+	})
+
 	it('says when no small stream is live', async () => {
 		const result = await findSmallJackboxStream({
 			token: 'token',

@@ -11,6 +11,7 @@ export const VALIDATION_INTERVAL_MS = 60 * 60 * 1000
 /** Twitch categories for Jackbox titles. Each ID comes from its category page on twitch.tv. */
 export const JACKBOX_GAMES = [
 	{ game_name: 'Jackbox Party Packs', game_id: '493174' },
+	{ game_name: 'The Jackbox Naughty Pack', game_id: '1723362790' },
 	{ game_name: 'Drawful 2', game_id: '492935' },
 	{ game_name: 'Quiplash', game_id: '490414' },
 	{ game_name: 'Fibbage', game_id: '476477' },

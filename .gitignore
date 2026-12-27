@@ -8,5 +8,7 @@ test-results
 blob-report
 *.tsbuildinfo
 .vercel
+.env
+.env*.local
 .nitro
 coverage

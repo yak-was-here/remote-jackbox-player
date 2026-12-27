@@ -83,7 +83,7 @@ export function Player({ player }: { player: PlayerController }) {
 					<PaneControls player={player} kind="stream" />
 				</section>
 				<section id="gamePane" className={cn('min-h-0', layout.gameClass)}>
-					<iframe id="gameFrame" title="Jackbox" className="z-10 size-full" src={DEFAULT_GAME_URL} key={player.gameNonce} />
+					<iframe id="gameFrame" title="Jackbox" className="z-10 size-full" src={DEFAULT_GAME_URL} key={player.gameNonce} allow="autoplay; fullscreen; screen-wake-lock" />
 					<PaneControls player={player} kind="game" />
 				</section>
 				<AlertDialog open={player.reloadOpen} onOpenChange={player.setReloadOpen}>

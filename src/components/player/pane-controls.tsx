@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BringToFront, RotateCw } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCw } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import type { ViewId } from '@/lib/storage'
@@ -39,8 +39,9 @@ export function PaneControls({
 	const paged = player.view === 'scroll' || player.view === 'swipe'
 	const offPage = paged && player.shownPane !== kind
 	const swapLabel = !paged ? 'Swap Views' : kind === 'stream' ? 'Show Game' : 'Show Stream'
+	// Always points at the other pane: below in scroll view, otherwise the game is to the right of the stream.
 	const SwapIcon =
-		player.view === 'scroll' ? (kind === 'stream' ? ArrowDown : ArrowUp) : player.view === 'swipe' ? (kind === 'stream' ? ArrowRight : ArrowLeft) : BringToFront
+		player.view === 'scroll' ? (kind === 'stream' ? ArrowDown : ArrowUp) : kind === 'stream' ? ArrowRight : ArrowLeft
 
 	return (
 		<div

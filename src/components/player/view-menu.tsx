@@ -1,4 +1,4 @@
-import { ArrowUpDown, CircleHelp, Columns2, Layers2, Menu, MoveHorizontal, PanelLeft, X, type LucideIcon } from 'lucide-react'
+import { ArrowUpDown, CircleHelp, Columns2, Menu, MoveHorizontal, PanelLeft, Shuffle, X, type LucideIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import type { ViewId } from '@/lib/storage'
@@ -10,7 +10,7 @@ import type { PlayerController } from './use-player'
 const items: Array<{ id: string; label: string; view: ViewId | 'howto'; icon: LucideIcon }> = [
 	{ id: 'howToButton', label: 'How-To', view: 'howto', icon: CircleHelp },
 	{ id: 'setupDefaultViewButton', label: 'Default View', view: 'default', icon: PanelLeft },
-	{ id: 'setupSwapViewButton', label: 'Swap View', view: 'swap', icon: Layers2 },
+	{ id: 'setupSwapViewButton', label: 'Swap View', view: 'swap', icon: Shuffle },
 	{ id: 'setupSplitViewButton', label: 'Split View', view: 'split', icon: Columns2 },
 	{ id: 'setupScrollViewButton', label: 'Scroll View', view: 'scroll', icon: ArrowUpDown },
 	{ id: 'setupSwipeViewButton', label: 'Swipe View', view: 'swipe', icon: MoveHorizontal },

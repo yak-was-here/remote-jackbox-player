@@ -18,7 +18,7 @@
 	},
 	"author": "Isaac 'yak' L. <i@isaacyakl.com> (https://www.yak-was-here.com/)",
 	"license": "MIT",
-	"description": "Find someone streaming a Jackbox game, then watch and join in on jackbox.tv, all from one screen. You don't even need to own the games.",
+	"description": "Easily find someone streaming Jackbox games and join in all from the same website.",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/yak-was-here/remote-jackbox-player.git"

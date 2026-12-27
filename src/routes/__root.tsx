@@ -6,7 +6,7 @@ import { analyticsScripts } from '../lib/analytics'
 import { consumeOauthCallbackScript } from '../lib/twitch'
 
 const description =
-	"Find someone streaming a Jackbox game, then watch and join in on jackbox.tv, all from one screen. You don't even need to own the games."
+	"Easily find someone streaming Jackbox games and join in all from the same website."
 
 // SEO only. The player never navigates here. In-app links, copied share URLs, and the Twitch redirect use the current origin.
 const PRODUCTION_ORIGIN = 'https://remote-jackbox-player.yak-was-here.com'

@@ -18,7 +18,7 @@
 	},
 	"author": "Isaac 'yak' L. <yak@isaacyakl.com> (https://www.yak-was-here.com/)",
 	"license": "MIT",
-	"description": "Easily find someone streaming Jackbox games and join in all from the same website. Get a real player seat in a stranger's or friend's game, from your phone. Random picks streams with under 8 viewers, where getting in is more likely.",
+	"description": "Easily find someone streaming Jackbox games and join in all from the same website. Get into a stream with under 8 viewers, where you are more likely to get a seat.",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/yak-was-here/remote-jackbox-player.git"

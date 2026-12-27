@@ -2,7 +2,7 @@
 
 ![GitHub last commit (branch)](https://img.shields.io/github/last-commit/yak-was-here/remote-jackbox-player/master?label=last%20update) ![GitHub deployments](https://img.shields.io/github/deployments/yak-was-here/remote-jackbox-player/production?label=status) ![GitHub](https://img.shields.io/github/license/yak-was-here/remote-jackbox-player)
 
-Easily find someone streaming Jackbox games and join in all from the same website. You can find random game sessions hosted on Twitch and join or directly enter a stream URL (if your friend or family member is streaming their game)!
+Easily find someone streaming Jackbox games and join in all from the same website. Log in to Twitch. Click to find a random stream playing Jackbox games, or join your favorite streamer by URL or from the dropdown list.
 
 Try it on your phone 📲
 

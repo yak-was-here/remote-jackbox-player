@@ -2,13 +2,14 @@ import { HeadContent, Scripts, createRootRoute, useRouter } from '@tanstack/reac
 import type { ReactNode } from 'react'
 
 import appCss from '../input.css?url'
+import { analyticsScripts } from '../lib/analytics'
 import { consumeOauthHashScript } from '../lib/twitch'
 
 const description =
 	"Find and play Jackbox games remotely on a single screen/device (even if you don't own any)! This website allows you to simultaneously watch a Jackbox stream and join the fun from one mobile device."
 
 // SEO only. The player never navigates here. In-app links, copied share URLs, and the Twitch redirect use the current origin.
-const PRODUCTION_ORIGIN = 'https://remote-jackbox-player.isaacyakl.com'
+const PRODUCTION_ORIGIN = 'https://remote-jackbox-player.yak-was-here.com'
 
 export const Route = createRootRoute({
 	head: () => ({
@@ -23,7 +24,7 @@ export const Route = createRootRoute({
 			{ property: 'og:description', content: description },
 			{ property: 'og:image', content: '/remote-jackbox-player-screencap.jpg' },
 			{ name: 'twitter:card', content: 'summary_large_image' },
-			{ property: 'twitter:domain', content: 'remote-jackbox-player.isaacyakl.com' },
+			{ property: 'twitter:domain', content: 'remote-jackbox-player.yak-was-here.com' },
 			{ property: 'twitter:url', content: PRODUCTION_ORIGIN },
 			{ name: 'twitter:title', content: 'Remote Jackbox Player' },
 			{ name: 'twitter:description', content: description },
@@ -37,15 +38,8 @@ export const Route = createRootRoute({
 			},
 			{ rel: 'stylesheet', href: appCss },
 		],
-		scripts: [
-			{
-				src: 'https://www.googletagmanager.com/gtag/js?id=G-DMM4HL3449',
-				async: true,
-			},
-			{
-				children: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-DMM4HL3449');`,
-			},
-		],
+		// The ID is set only for Production in Vercel, so previews, local runs and CI are not counted.
+		scripts: analyticsScripts(import.meta.env.VITE_GA_MEASUREMENT_ID),
 	}),
 	shellComponent: RootDocument,
 })

@@ -72,6 +72,7 @@ test('keeps internal navigation on this host', async ({ page }) => {
 	const host = new URL(page.url()).host
 	await page.getByRole('link', { name: 'game pane' }).click()
 	expect(new URL(page.url()).host).toBe(host)
+	expect(page.url()).not.toContain('yak-was-here.com')
 	expect(page.url()).not.toContain('isaacyakl.com')
 	expect(page.url()).not.toContain('remote-jackbox-player.vercel.app')
 
@@ -91,6 +92,7 @@ test('keeps internal navigation on this host', async ({ page }) => {
 	const shared = new URL(copied)
 	expect(shared.host).toBe(host)
 	expect(shared.searchParams.get('streamURL')).toBe('https://example.com/live')
+	expect(shared.protocol + '//' + shared.host).not.toBe('https://remote-jackbox-player.yak-was-here.com')
 	expect(shared.protocol + '//' + shared.host).not.toBe('https://remote-jackbox-player.isaacyakl.com')
 })
 

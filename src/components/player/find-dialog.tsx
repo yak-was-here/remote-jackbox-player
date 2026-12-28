@@ -97,8 +97,8 @@ function RefreshButton({ player }: { player: PlayerController }) {
 		<Button
 			id="refreshStreamsButton"
 			type="button"
-			className="self-end"
-			size="icon-sm"
+			className="w-full sm:w-7 sm:self-end"
+			size="sm"
 			variant="outline"
 			aria-label="Refresh streams"
 			// Not tied to the turning, which never ends where reduced motion turns the animation off.
@@ -114,6 +114,7 @@ function RefreshButton({ player }: { player: PlayerController }) {
 					if (!player.refreshing) setTurning(false)
 				}}
 			/>
+			<span className="sm:hidden">Refresh</span>
 		</Button>
 	)
 }
@@ -215,13 +216,14 @@ export function FindDialog({ player }: { player: PlayerController }) {
 								</p>
 							</div>
 							<div className="flex flex-col gap-2">
-								<div className="flex flex-wrap items-center justify-between gap-2">
+								<div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 									<div role="group" aria-label="Group streams" className="flex gap-2">
 										{groupings.map((option) => (
 											<Button
 												key={option.value}
 												type="button"
 												size="sm"
+												className="flex-1 sm:flex-none"
 												variant={player.findGrouping === option.value ? 'default' : 'outline'}
 												aria-pressed={player.findGrouping === option.value}
 												onClick={() => player.onFindGrouping(option.value)}
@@ -231,7 +233,7 @@ export function FindDialog({ player }: { player: PlayerController }) {
 										))}
 									</div>
 									<Select value={player.findSort} onValueChange={(value) => player.onFindSort(STREAM_SORTS.find((sort) => sort === value) ?? 'viewers')}>
-										<SelectTrigger id="sortSelect" aria-label="Sort streams" className="ml-auto shrink-0">
+										<SelectTrigger id="sortSelect" aria-label="Sort streams" className="w-full shrink-0 sm:ml-auto sm:w-fit">
 											<SelectValue />
 										</SelectTrigger>
 										<SelectContent position="popper" align="end">

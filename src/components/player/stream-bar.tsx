@@ -18,8 +18,8 @@ export function StreamBar({ player }: { player: PlayerController }) {
 		<div
 			id="streamURLBar"
 			className={cn(
-				'pointer-events-auto absolute top-0 left-0 z-50 flex max-h-full flex-col overflow-hidden text-2xl transition-all duration-1000',
-				player.uiOpen ? 'w-full' : 'w-0',
+				'pointer-events-auto absolute top-0 left-0 z-50 w-full text-2xl transition-transform duration-1000',
+				player.uiOpen ? 'translate-y-0' : '-translate-y-full',
 			)}
 			onMouseEnter={player.stopPeek}
 		>
@@ -103,62 +103,65 @@ export function StreamBar({ player }: { player: PlayerController }) {
 					URL Copied
 				</div>
 			</div>
-			{player.statusMessage ? (
-				<Alert>
-					<AlertDescription>{player.statusMessage}</AlertDescription>
-				</Alert>
-			) : null}
-			<div
-				id="followedStreamsListWrapper"
-				className={cn(
-					'origin-top overflow-hidden bg-popover text-base text-popover-foreground shadow-md transition-transform',
-					player.followedOpen ? 'scale-y-100' : 'scale-y-0',
-				)}
-				onMouseDown={(event) => event.preventDefault()}
-			>
-				<ScrollArea className="max-h-64">
-					<div id="followedStreamsList">
-						{player.followedNeedsAuth ? (
-							<div className="p-2 text-center">
-								Want to see which of your followed Twitch streams are playing Jackbox games?
-								<br />
-								<Button id="authorizeTwitchAccessButton" type="button" className="mt-1" onClick={player.onAuthorize}>
-									Authorize <TwitchGlyph data-icon="inline-end" /> access
-								</Button>
-							</div>
-						) : null}
-						{!player.followedNeedsAuth && player.followedStreams.length === 0 && player.followedStatus === null && player.followedOpen ? (
-							<div className="p-2 text-center">Sorry, none of your followed streams are playing a Jackbox game.</div>
-						) : null}
-						{player.followedStreams.map((stream) => (
-							<button
-								key={stream.userLogin}
-								type="button"
-								className="followedStream flex w-full cursor-pointer items-center gap-2 border-b border-border p-2 text-left hover:bg-accent"
-								title={stream.title}
-								data-stream-name={stream.userLogin}
-								onClick={() => player.onPickStream(stream.userLogin)}
-							>
-								<span className="flex w-4/12 items-center gap-2 truncate text-left">
-									<Avatar className="size-6">
-										{stream.profileImageUrl ? <AvatarImage src={stream.profileImageUrl} alt="" /> : null}
-										<AvatarFallback>{stream.userName.slice(0, 1)}</AvatarFallback>
-									</Avatar>
-									<span className="truncate font-bold">{stream.userName}</span>
-								</span>
-								<span className="min-w-0 flex-1 truncate text-left underline">{stream.gameName}</span>
-								<span className="w-3/12 text-right">{formatViewerCount(stream.viewerCount)}</span>
-							</button>
-						))}
-					</div>
-				</ScrollArea>
-				{player.followedStatus ? (
-					<div id="followedStreamsListStatus" className="bg-accent p-2 text-center text-accent-foreground">
-						{player.followedStatus}
-					</div>
-				) : (
-					<div id="followedStreamsListStatus" className="hidden" />
-				)}
+			{/* Hangs below the bar without adding to its height, so it slides exactly as far as the panes move. */}
+			<div className={cn('absolute inset-x-0 top-full', !player.uiOpen && 'invisible')}>
+				{player.statusMessage ? (
+					<Alert>
+						<AlertDescription>{player.statusMessage}</AlertDescription>
+					</Alert>
+				) : null}
+				<div
+					id="followedStreamsListWrapper"
+					className={cn(
+						'origin-top overflow-hidden bg-popover text-base text-popover-foreground shadow-md transition-transform',
+						player.followedOpen ? 'scale-y-100' : 'scale-y-0',
+					)}
+					onMouseDown={(event) => event.preventDefault()}
+				>
+					<ScrollArea className="max-h-64">
+						<div id="followedStreamsList">
+							{player.followedNeedsAuth ? (
+								<div className="p-2 text-center">
+									Want to see which of your followed Twitch streams are playing Jackbox games?
+									<br />
+									<Button id="authorizeTwitchAccessButton" type="button" className="mt-1" onClick={player.onAuthorize}>
+										Authorize <TwitchGlyph data-icon="inline-end" /> access
+									</Button>
+								</div>
+							) : null}
+							{!player.followedNeedsAuth && player.followedStreams.length === 0 && player.followedStatus === null && player.followedOpen ? (
+								<div className="p-2 text-center">Sorry, none of your followed streams are playing a Jackbox game.</div>
+							) : null}
+							{player.followedStreams.map((stream) => (
+								<button
+									key={stream.userLogin}
+									type="button"
+									className="followedStream flex w-full cursor-pointer items-center gap-2 border-b border-border p-2 text-left hover:bg-accent"
+									title={stream.title}
+									data-stream-name={stream.userLogin}
+									onClick={() => player.onPickStream(stream.userLogin)}
+								>
+									<span className="flex w-4/12 items-center gap-2 truncate text-left">
+										<Avatar className="size-6">
+											{stream.profileImageUrl ? <AvatarImage src={stream.profileImageUrl} alt="" /> : null}
+											<AvatarFallback>{stream.userName.slice(0, 1)}</AvatarFallback>
+										</Avatar>
+										<span className="truncate font-bold">{stream.userName}</span>
+									</span>
+									<span className="min-w-0 flex-1 truncate text-left underline">{stream.gameName}</span>
+									<span className="w-3/12 text-right">{formatViewerCount(stream.viewerCount)}</span>
+								</button>
+							))}
+						</div>
+					</ScrollArea>
+					{player.followedStatus ? (
+						<div id="followedStreamsListStatus" className="bg-accent p-2 text-center text-accent-foreground">
+							{player.followedStatus}
+						</div>
+					) : (
+						<div id="followedStreamsListStatus" className="hidden" />
+					)}
+				</div>
 			</div>
 		</div>
 	)

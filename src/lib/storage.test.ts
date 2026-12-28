@@ -7,11 +7,13 @@ import {
 	isTokenExpired,
 	readToken,
 	readInvertUi,
+	readAskFullscreen,
 	readIncludeNaughty,
 	readViewerLimit,
 	readSplitRatio,
 	readView,
 	writeInvertUi,
+	writeAskFullscreen,
 	writeIncludeNaughty,
 	writeViewerLimit,
 	writeSplitRatio,
@@ -65,6 +67,13 @@ describe('local settings', () => {
 		expect(readIncludeNaughty(store)).toBe(false)
 		writeIncludeNaughty(store, true)
 		expect(readIncludeNaughty(store)).toBe(true)
+	})
+
+	it('asks for full screen until it is turned off', () => {
+		const store = memoryStore()
+		expect(readAskFullscreen(store)).toBe(true)
+		writeAskFullscreen(store, false)
+		expect(readAskFullscreen(store)).toBe(false)
 	})
 
 	it('writes the view back to the same key', () => {

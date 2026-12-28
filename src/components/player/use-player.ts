@@ -8,6 +8,7 @@ import {
 	clearSettings,
 	clearToken,
 	readAfterAuthAction,
+	readAskFullscreen,
 	readDisconnected,
 	readToken,
 	readInvertUi,
@@ -17,6 +18,7 @@ import {
 	readView,
 	SESSION_KEYS,
 	writeAfterAuthAction,
+	writeAskFullscreen,
 	writeDisconnected,
 	writeInvertUi,
 	writeIncludeNaughty,
@@ -146,6 +148,7 @@ export function usePlayer(search: PlayerSearch) {
 	const [authed, setAuthed] = useState(false)
 	const [height, setHeight] = useState<number | null>(null)
 	const [fullscreenPrompt, setFullscreenPrompt] = useState(false)
+	const [askFullscreen, setAskFullscreen] = useState(true)
 	const [canFullscreen, setCanFullscreen] = useState(false)
 	const [fullscreen, setFullscreen] = useState(false)
 	// Which pane scroll and swipe views are showing.
@@ -351,14 +354,15 @@ export function usePlayer(search: PlayerSearch) {
 		setIncludeNaughty(readIncludeNaughty(local))
 		setInvertUi(readInvertUi(local))
 		setSplitRatio(readSplitRatio(local))
+		setAskFullscreen(readAskFullscreen(local))
 		phone.addEventListener('change', applyView)
 
 		// Offered on phones and tablets. An iPhone cannot do it, and a computer has its own key.
 		const offerFullscreen = Boolean(document.fullscreenEnabled) && window.matchMedia('(pointer: coarse)').matches
 		setCanFullscreen(offerFullscreen)
-		// Browsers only go full screen from a tap, so ask on every load, unless it was opened from a home screen.
+		// Browsers only go full screen from a tap, so ask on every load, unless told not to or opened from a home screen.
 		const installed = offerFullscreen && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
-		if (offerFullscreen && !installed) setFullscreenPrompt(true)
+		if (offerFullscreen && !installed && readAskFullscreen(local)) setFullscreenPrompt(true)
 		const onFullscreenChange = () => setFullscreen(document.fullscreenElement !== null)
 		document.addEventListener('fullscreenchange', onFullscreenChange)
 
@@ -537,6 +541,7 @@ export function usePlayer(search: PlayerSearch) {
 		authed,
 		height,
 		fullscreenPrompt,
+		askFullscreen,
 		canFullscreen,
 		fullscreen,
 		resolution,
@@ -625,7 +630,13 @@ export function usePlayer(search: PlayerSearch) {
 			setIncludeNaughty(readIncludeNaughty(store))
 			setInvertUi(readInvertUi(store))
 			setSplitRatio(readSplitRatio(store))
+			setAskFullscreen(readAskFullscreen(store))
 			showView(startingView(window.matchMedia(PHONE_QUERY).matches))
+		},
+		onAskFullscreen(value: boolean) {
+			setAskFullscreen(value)
+			const store = browserLocalStorage()
+			if (store) writeAskFullscreen(store, value)
 		},
 		onViewerLimit(value: ViewerLimit) {
 			setViewerLimit(value)

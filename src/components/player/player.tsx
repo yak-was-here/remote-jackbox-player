@@ -74,7 +74,6 @@ export function Player({ player }: { player: PlayerController }) {
 			<main
 				id="player"
 				data-view={player.view}
-				data-side-by-side={player.sideBySide || undefined}
 				className={cn('relative w-screen overflow-hidden', player.height === null && 'h-dvh')}
 				style={
 					{

@@ -95,9 +95,7 @@
 	}
 
 	body {
-		@apply font-sans text-foreground;
-		/* The edge of the panes. A phone can show the page past the app, around its keyboard and gesture bar. */
-		background: #134e4a;
+		@apply bg-background font-sans text-foreground;
 		overflow: hidden;
 	}
 
@@ -165,27 +163,24 @@
 	pointer-events: none;
 }
 
-/* Set from the screen, not by a media query, so that a soft keyboard cannot turn the panes. */
-#player[data-side-by-side][data-view='split'] #viewPanes {
-	flex-direction: row;
-}
+@media (orientation: landscape) {
+	#player[data-view='split'] #streamPane {
+		width: clamp(200px, calc(100% * var(--split)), calc(100% - 212px));
+		height: 100%;
+	}
 
-#player[data-side-by-side][data-view='split'] #streamPane {
-	width: clamp(200px, calc(100% * var(--split)), calc(100% - 212px));
-	height: 100%;
-}
+	#splitDivider {
+		width: 12px;
+		height: 100%;
+		cursor: col-resize;
+	}
 
-#player[data-side-by-side] #splitDivider {
-	width: 12px;
-	height: 100%;
-	cursor: col-resize;
-}
+	#splitDivider::before {
+		inset: 0 -8px;
+	}
 
-#player[data-side-by-side] #splitDivider::before {
-	inset: 0 -8px;
-}
-
-#player[data-side-by-side] #splitDivider span {
-	width: 4px;
-	height: 48px;
+	#splitDivider span {
+		width: 4px;
+		height: 48px;
+	}
 }

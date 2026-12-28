@@ -21,8 +21,7 @@ export function layoutForView(view: ViewId, streamInFront: boolean): ViewLayout 
 	switch (view) {
 		case 'split':
 			return {
-				// input.css turns this to a row when the screen is wider than tall.
-				playerClass: 'flex flex-col',
+				playerClass: 'flex flex-col landscape:flex-row',
 				// input.css sizes these from the divider.
 				streamClass: 'relative w-full',
 				gameClass: 'relative w-full',

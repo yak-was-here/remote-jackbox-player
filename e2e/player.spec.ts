@@ -310,6 +310,14 @@ test.describe('starting view', () => {
 	test.describe('on a phone', () => {
 		test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
+		test('names the swap button after the pane it shows', async ({ page }) => {
+			await openReadyPlayer(page)
+			await page.getByRole('button', { name: 'Show game' }).click()
+			await expect(page.locator('#gameControls')).toBeVisible()
+			await page.getByRole('button', { name: 'Show stream' }).click()
+			await expect(page.locator('#streamControls')).toBeVisible()
+		})
+
 		test('saves swap view when it is picked, even though it is already showing', async ({ page }) => {
 			await openReadyPlayer(page)
 			await expect(page.locator('#player')).toHaveAttribute('data-view', 'swap')

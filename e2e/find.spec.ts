@@ -197,3 +197,13 @@ test('brings the lists up to date on Refresh', async ({ page }) => {
 	expect(await names(page, '#followedStreams')).toEqual(['newcomer'])
 	await expect(refresh).toBeEnabled()
 })
+
+test('picks from what is live at the time, not from the lists on screen', async ({ page }) => {
+	await signIn(page)
+	await openFind(page)
+	await expect(page.locator('#allStreams .findStream').first()).toHaveAttribute('data-stream-name', 'quiet')
+
+	await page.route('https://api.twitch.tv/helix/streams**', (route) => route.fulfill({ json: { data: [live('newcomer', 2)], pagination: {} } }))
+	await page.getByRole('button', { name: 'Pick one for me' }).click()
+	await expect(page).toHaveURL(/twitch\.tv%2Fnewcomer/)
+})

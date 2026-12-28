@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 import { layoutForView } from '@/lib/views'
 
 import { HowToDialog } from './how-to'
+import { Loading } from './loading'
 import { PaneControls } from './pane-controls'
 import { SettingsDialog } from './settings-dialog'
 import { SplitDivider } from './split-divider'
@@ -97,6 +98,7 @@ export function Player({ player }: { player: PlayerController }) {
 				>
 					<section id="streamPane" className={cn('pane-background min-h-0', layout.streamClass)}>
 						{showStart ? <StartPane player={player} /> : null}
+						{showTwitch || showUnknown ? <Loading /> : null}
 						{showUnknown && player.resolution.kind === 'unknown' ? (
 							<iframe key={player.embedNonce} id="unknownStream" title="Stream" className="absolute inset-0 size-full" src={player.resolution.value} />
 						) : null}
@@ -104,7 +106,9 @@ export function Player({ player }: { player: PlayerController }) {
 					</section>
 					{player.view === 'split' ? <SplitDivider player={player} /> : null}
 					<section id="gamePane" className={cn('pane-background min-h-0', layout.gameClass)}>
-						<iframe id="gameFrame" title="Jackbox" className="z-10 size-full" src={DEFAULT_GAME_URL} key={player.gameNonce} allow="autoplay; fullscreen; screen-wake-lock" />
+						<Loading />
+						{/* Positioned, so it paints over the loading notice. */}
+						<iframe id="gameFrame" title="Jackbox" className="relative z-10 size-full" src={DEFAULT_GAME_URL} key={player.gameNonce} allow="autoplay; fullscreen; screen-wake-lock" />
 					</section>
 				</div>
 				<HowToDialog player={player} />

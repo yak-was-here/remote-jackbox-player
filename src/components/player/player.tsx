@@ -16,6 +16,7 @@ import { loadTwitchEmbed, twitchFrames, type TwitchEmbedPlayer } from '@/lib/twi
 import { cn } from '@/lib/utils'
 import { layoutForView } from '@/lib/views'
 
+import { BlockerWarning } from './blocker-warning'
 import { FindDialog } from './find-dialog'
 import { HowToDialog } from './how-to'
 import { Loading } from './loading'
@@ -36,6 +37,7 @@ export function Player({ player }: { player: PlayerController }) {
 	// covers it for sure; the menu does only on a small screen.
 	const paged = player.view === 'scroll' || player.view === 'swipe'
 	const hidden =
+		player.blockerPrompt ||
 		player.settingsOpen ||
 		player.howToOpen ||
 		player.findOpen ||
@@ -150,6 +152,7 @@ export function Player({ player }: { player: PlayerController }) {
 						<iframe id="gameFrame" title="Jackbox" className="relative z-10 size-full" src={DEFAULT_GAME_URL} key={player.gameNonce} allow="autoplay; fullscreen; screen-wake-lock" />
 					</section>
 				</div>
+				<BlockerWarning player={player} />
 				<HowToDialog player={player} />
 				<FindDialog player={player} />
 				<SettingsDialog player={player} />

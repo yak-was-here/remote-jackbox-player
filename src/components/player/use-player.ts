@@ -9,6 +9,7 @@ import {
 	clearToken,
 	readAfterAuthAction,
 	readAskFullscreen,
+	readBlockerWarning,
 	readFindGrouping,
 	readFindSort,
 	readDisconnected,
@@ -28,6 +29,7 @@ import {
 	writeSplitRatio,
 	writeFindGrouping,
 	writeFindSort,
+	writeBlockerWarning,
 	type StreamGrouping,
 	type StreamSort,
 	writeToken,
@@ -35,6 +37,7 @@ import {
 	type ViewerLimit,
 	type ViewId,
 } from '@/lib/storage'
+import { detectBlocker } from '@/lib/blocker'
 import { DEFAULT_SPLIT } from '@/lib/split'
 import { documentTitleForStream, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, type StreamResolution } from '@/lib/stream-url'
 import {
@@ -158,6 +161,7 @@ export function usePlayer(search: PlayerSearch) {
 	const [height, setHeight] = useState<number | null>(null)
 	const [fullscreenPrompt, setFullscreenPrompt] = useState(false)
 	const [askFullscreen, setAskFullscreen] = useState(true)
+	const [blocked, setBlocked] = useState(false)
 	const [canFullscreen, setCanFullscreen] = useState(false)
 	const [fullscreen, setFullscreen] = useState(false)
 	// Which pane scroll and swipe views are showing.
@@ -361,6 +365,7 @@ export function usePlayer(search: PlayerSearch) {
 		// Browsers only go full screen from a tap, so ask on every load, unless told not to or opened from a home screen.
 		const installed = offerFullscreen && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
 		if (offerFullscreen && !installed && readAskFullscreen(local)) setFullscreenPrompt(true)
+		if (readBlockerWarning(local)) void detectBlocker().then(setBlocked)
 		const onFullscreenChange = () => setFullscreen(document.fullscreenElement !== null)
 		document.addEventListener('fullscreenchange', onFullscreenChange)
 
@@ -475,8 +480,10 @@ export function usePlayer(search: PlayerSearch) {
 	}, [findOpen, authed, includeNaughty])
 
 	const resolution: StreamResolution = resolveStreamInput(activeUrl)
+	// Waits its turn after the full screen question.
+	const blockerPrompt = blocked && !fullscreenPrompt
 	// Every control is labelled while the menu is open, unless something is in front of them.
-	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt
+	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt && !blockerPrompt
 
 	function showPane(pane: PaneId) {
 		const panes = panesRef.current
@@ -540,6 +547,7 @@ export function usePlayer(search: PlayerSearch) {
 		authed,
 		height,
 		fullscreenPrompt,
+		blockerPrompt,
 		askFullscreen,
 		canFullscreen,
 		fullscreen,
@@ -586,6 +594,14 @@ export function usePlayer(search: PlayerSearch) {
 		},
 		onAcceptFullscreen() {
 			toggleFullscreen()
+		},
+		onBlockerPrompt(open: boolean) {
+			setBlocked(open)
+		},
+		onNeverWarnOfBlocker() {
+			setBlocked(false)
+			const store = browserLocalStorage()
+			if (store) writeBlockerWarning(store, false)
 		},
 		onFullscreenPrompt(open: boolean) {
 			setFullscreenPrompt(open)

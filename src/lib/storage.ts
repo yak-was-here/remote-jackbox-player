@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
 	askFullscreen: 'rjp-askFullscreen',
 	findGrouping: 'rjp-findGrouping',
 	findSort: 'rjp-findSort',
+	blockerWarning: 'rjp-blockerWarning',
 	twitchDisconnected: 'rjp-twitchDisconnected',
 	twitchAuthToken: 'rjp-twitchAuthToken',
 	afterAuthAction: 'rjp-afterAuthAction',
@@ -122,10 +123,19 @@ export function writeFindSort(store: KeyValueStore, sort: StreamSort): void {
 	store.setItem(STORAGE_KEYS.findSort, sort)
 }
 
+/** On unless it has been turned off: say so on load when a blocker may get in the way. */
+export function readBlockerWarning(store: KeyValueStore): boolean {
+	return store.getItem(STORAGE_KEYS.blockerWarning) !== 'false'
+}
+
+export function writeBlockerWarning(store: KeyValueStore, warn: boolean): void {
+	store.setItem(STORAGE_KEYS.blockerWarning, String(warn))
+}
+
 /** Forgets every choice in Settings and the find dialog, so each reads as its default again. The Twitch connection is not a setting. */
 export function clearSettings(store: KeyValueStore): void {
-	const { activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort } = STORAGE_KEYS
-	for (const key of [activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort]) store.removeItem(key)
+	const { activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, blockerWarning } = STORAGE_KEYS
+	for (const key of [activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, blockerWarning]) store.removeItem(key)
 }
 
 // Twitch signs a returning person straight back in unless it is told to ask, so remember that they disconnected.

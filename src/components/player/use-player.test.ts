@@ -131,7 +131,7 @@ describe('usePlayer layouts', () => {
 		expect(localStorage.getItem(STORAGE_KEYS.twitchAuthToken)).toBe('token')
 	})
 
-	it('opens How-To without leaving the stream', () => {
+	it('opens How-to without leaving the stream', () => {
 		const { result } = renderPlayer({ streamURL: 'https://twitch.tv/somechannel' })
 		act(() => result.current.onHowTo())
 		expect(result.current.howToOpen).toBe(true)

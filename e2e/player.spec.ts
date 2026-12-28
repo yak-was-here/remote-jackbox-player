@@ -681,3 +681,16 @@ test('keeps the close button in place while a dialog scrolls', async ({ page }) 
 		await expect(page.locator(dialog)).toHaveCount(0)
 	}
 })
+
+test('flashes the layout setting, without a sideways scroll', async ({ page }) => {
+	await openReadyPlayer(page)
+	await openViewMenu(page)
+	await page.locator('#changeLayoutButton').click()
+	await expect(page.locator('#layoutSetting')).toHaveAttribute('data-highlighted', 'true')
+	// Let the dialog finish opening.
+	await page.waitForTimeout(300)
+	await expect(page.locator('#layoutSetting')).toHaveCSS('animation-name', 'highlight-flash')
+	await expect(page.locator('#layoutSetting')).toHaveCSS('box-shadow', 'none')
+	// A switch's tap area reaches past it, which must not make the settings scroll sideways.
+	expect(await page.locator('#settingsBody').evaluate((body) => body.scrollWidth - body.clientWidth)).toBe(0)
+})

@@ -50,12 +50,12 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 					<DialogTitle>Settings</DialogTitle>
 					<DialogDescription className="sr-only">Saved on this device.</DialogDescription>
 				</DialogHeader>
-				{/* Only this scrolls, so the title and close button stay. The padding leaves room for focus rings. */}
-				<div id="settingsBody" className="-m-2 flex min-h-0 flex-col gap-4 overflow-y-auto p-2">
+				{/* Only this scrolls, so the title and close button stay. The padding leaves room for focus rings and the switches' wider tap area. */}
+				<div id="settingsBody" className="-mx-4 -my-2 flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-2">
 					<div
 						id="layoutSetting"
 						data-highlighted={player.layoutHighlighted || undefined}
-						className={cn('-m-2 flex items-start justify-between gap-4 rounded-lg p-2', player.layoutHighlighted && 'bg-secondary ring-2 ring-ring')}
+						className={cn('-m-2 flex items-start justify-between gap-4 rounded-lg p-2', player.layoutHighlighted && 'highlight-flash')}
 					>
 						<div className="flex flex-col gap-1">
 							<Label htmlFor="layoutSelect">Layout</Label>

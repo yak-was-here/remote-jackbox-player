@@ -83,6 +83,22 @@
 	--sidebar-ring: oklch(0.708 0 0);
 }
 
+/* Points out a setting: two soft flashes, or a steady tint for people who turn motion off. */
+@keyframes highlight-flash {
+	50% {
+		background-color: color-mix(in oklab, var(--accent) 55%, transparent);
+	}
+}
+
+@utility highlight-flash {
+	animation: highlight-flash 0.9s ease-in-out 0.2s 2;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+		background-color: var(--secondary);
+	}
+}
+
 @layer base {
 	* {
 		@apply border-border outline-ring/50;
@@ -112,7 +128,7 @@
 
 @media (hover: hover) {
 	.player-control:hover {
-		background-color: var(--accent);
+		background-color: color-mix(in oklab, var(--accent) 55%, transparent);
 		box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.06);
 	}
 }

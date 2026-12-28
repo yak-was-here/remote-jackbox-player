@@ -97,7 +97,7 @@ function RefreshButton({ player }: { player: PlayerController }) {
 		<Button
 			id="refreshStreamsButton"
 			type="button"
-			className="w-full sm:w-7 sm:self-end"
+			className="w-full sm:w-auto sm:self-end"
 			size="sm"
 			variant="outline"
 			aria-label="Refresh streams"
@@ -114,7 +114,7 @@ function RefreshButton({ player }: { player: PlayerController }) {
 					if (!player.refreshing) setTurning(false)
 				}}
 			/>
-			<span className="sm:hidden">Refresh</span>
+			Refresh
 		</Button>
 	)
 }

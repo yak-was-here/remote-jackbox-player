@@ -1,4 +1,4 @@
-import { Bug } from 'lucide-react'
+import { Bug, SquareText } from 'lucide-react'
 import { useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -76,16 +76,17 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 					</p>
 					<p className="text-center">Game on!</p>
 					<div className="mt-8 flex flex-col items-center gap-4">
-						<Button asChild variant="secondary" className="rounded-full">
+						<Button asChild variant="secondary" className="rounded-full no-underline">
 							<a href="https://github.com/yak-was-here/remote-jackbox-player/issues/new/choose" target="_blank" rel="noopener noreferrer">
 								Report a <Bug data-icon="inline-end" />
 							</a>
 						</Button>
-						<p className="text-center">
+						<Button asChild variant="outline" className="rounded-full text-foreground no-underline">
 							<a href="https://www.yak-was-here.com/work/remote-jackbox-player" target="_blank" rel="noopener noreferrer">
-								About this project
+								About this project <SquareText data-icon="inline-end" />
 							</a>
-							<br />
+						</Button>
+						<p className="text-center">
 							Created by{' '}
 							<a href="https://www.yak-was-here.com/" target="_blank" rel="noopener noreferrer">
 								yak

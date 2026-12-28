@@ -45,9 +45,12 @@ export function twitchFrames(channel: string, parent: string): HTMLDivElement {
 	chat.title = 'Stream chat'
 	chat.className = 'twitch-chat'
 	chat.src = `https://www.twitch.tv/embed/${encodeURIComponent(channel)}/chat?parent=${encodeURIComponent(parent)}&darkpopout`
+	// The app puts its resize handle in here.
+	const divider = document.createElement('div')
+	divider.className = 'chat-divider-slot'
 	const frames = document.createElement('div')
 	frames.className = 'twitch-frames'
-	frames.append(video, chat)
+	frames.append(video, divider, chat)
 	return frames
 }
 

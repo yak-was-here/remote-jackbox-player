@@ -12,7 +12,7 @@ import {
 	readToken,
 	readInvertUi,
 	readIncludeNaughty,
-	readPreferSmall,
+	readViewerLimit,
 	readSplitRatio,
 	readView,
 	SESSION_KEYS,
@@ -20,10 +20,11 @@ import {
 	writeDisconnected,
 	writeInvertUi,
 	writeIncludeNaughty,
-	writePreferSmall,
+	writeViewerLimit,
 	writeSplitRatio,
 	writeToken,
 	writeView,
+	type ViewerLimit,
 	type ViewId,
 } from '@/lib/storage'
 import { DEFAULT_SPLIT } from '@/lib/split'
@@ -116,7 +117,7 @@ export function usePlayer(search: PlayerSearch) {
 	const [howToOpen, setHowToOpen] = useState(false)
 	const [settingsOpen, setSettingsOpen] = useState(false)
 	const [layoutHighlighted, setLayoutHighlighted] = useState(false)
-	const [preferSmall, setPreferSmall] = useState(true)
+	const [viewerLimit, setViewerLimit] = useState<ViewerLimit>(8)
 	const [includeNaughty, setIncludeNaughty] = useState(false)
 	const [invertUi, setInvertUi] = useState(false)
 	const [splitRatio, setSplitRatio] = useState(DEFAULT_SPLIT)
@@ -298,7 +299,7 @@ export function usePlayer(search: PlayerSearch) {
 		setSearching(true)
 		setDraft('Searching...')
 		setStatusMessage(null)
-		const result = await findJackboxStream({ token, preferSmall: readPreferSmall(browserLocalStorage()!), games: gamesFor(readIncludeNaughty(browserLocalStorage()!)) })
+		const result = await findJackboxStream({ token, viewerLimit: readViewerLimit(browserLocalStorage()!), games: gamesFor(readIncludeNaughty(browserLocalStorage()!)) })
 		setSearching(false)
 		if (!result.ok) {
 			setDraft(activeUrlRef.current)
@@ -333,7 +334,7 @@ export function usePlayer(search: PlayerSearch) {
 		const phone = window.matchMedia(PHONE_QUERY)
 		const applyView = () => setViewState(readView(local) ?? startingView(phone.matches))
 		applyView()
-		setPreferSmall(readPreferSmall(local))
+		setViewerLimit(readViewerLimit(local))
 		setIncludeNaughty(readIncludeNaughty(local))
 		setInvertUi(readInvertUi(local))
 		setSplitRatio(readSplitRatio(local))
@@ -485,7 +486,7 @@ export function usePlayer(search: PlayerSearch) {
 		settingsOpen,
 		layoutHighlighted,
 		frontPane,
-		preferSmall,
+		viewerLimit,
 		includeNaughty,
 		invertUi,
 		splitRatio,
@@ -568,16 +569,16 @@ export function usePlayer(search: PlayerSearch) {
 			const store = browserLocalStorage()
 			if (!store) return
 			clearSettings(store)
-			setPreferSmall(readPreferSmall(store))
+			setViewerLimit(readViewerLimit(store))
 			setIncludeNaughty(readIncludeNaughty(store))
 			setInvertUi(readInvertUi(store))
 			setSplitRatio(readSplitRatio(store))
 			showView(startingView(window.matchMedia(PHONE_QUERY).matches))
 		},
-		onPreferSmall(value: boolean) {
-			setPreferSmall(value)
+		onViewerLimit(value: ViewerLimit) {
+			setViewerLimit(value)
 			const store = browserLocalStorage()
-			if (store) writePreferSmall(store, value)
+			if (store) writeViewerLimit(store, value)
 		},
 		onIncludeNaughty(value: boolean) {
 			setIncludeNaughty(value)

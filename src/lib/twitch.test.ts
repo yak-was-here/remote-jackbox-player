@@ -275,11 +275,11 @@ describe('twitch requests', () => {
 		expect(JACKBOX_GAMES.length).toBeLessThanOrEqual(100)
 	})
 
-	const found = (viewers: number[], preferSmall?: boolean) =>
+	const found = (viewers: number[], viewerLimit?: number | null) =>
 		findJackboxStream({
 			token: 'token',
 			games: [JACKBOX_GAMES[0]],
-			preferSmall,
+			viewerLimit,
 			random: () => 0,
 			fetchImpl: async () =>
 				jsonResponse({ data: viewers.map((count) => stream({ id: String(count), viewer_count: count, user_login: `viewers${count}` })), pagination: {} }),
@@ -290,8 +290,15 @@ describe('twitch requests', () => {
 	})
 
 	it('picks from every stream when small ones are not preferred', async () => {
-		expect(await found([80, 2], false)).toMatchObject({ ok: true, url: 'https://twitch.tv/viewers80' })
-		expect(await found([80, 2], true)).toMatchObject({ ok: true, url: 'https://twitch.tv/viewers2' })
+		expect(await found([80, 2], null)).toMatchObject({ ok: true, url: 'https://twitch.tv/viewers80' })
+		expect(await found([80, 2])).toMatchObject({ ok: true, url: 'https://twitch.tv/viewers2' })
+	})
+
+	it('keeps to the chosen viewer limit', async () => {
+		expect(await found([80, 6, 3], 4)).toMatchObject({ ok: true, url: 'https://twitch.tv/viewers3' })
+		expect(await found([80, 6], 8)).toMatchObject({ ok: true, url: 'https://twitch.tv/viewers6' })
+		// Nothing is small enough, so any stream will do.
+		expect(await found([80, 6], 4)).toMatchObject({ ok: true, url: 'https://twitch.tv/viewers80' })
 	})
 
 	it('leaves the naughty pack out unless it is asked for', () => {

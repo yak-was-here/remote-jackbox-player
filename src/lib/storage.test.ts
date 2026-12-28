@@ -8,12 +8,12 @@ import {
 	readToken,
 	readInvertUi,
 	readIncludeNaughty,
-	readPreferSmall,
+	readViewerLimit,
 	readSplitRatio,
 	readView,
 	writeInvertUi,
 	writeIncludeNaughty,
-	writePreferSmall,
+	writeViewerLimit,
 	writeSplitRatio,
 	writeToken,
 	writeView,
@@ -38,14 +38,16 @@ describe('local settings', () => {
 		expect(readView(memoryStore({ [STORAGE_KEYS.activeView]: 'default' }))).toBeNull()
 	})
 
-	it('prefers small streams and uninverted controls until changed', () => {
+	it('prefers streams with 8 or fewer viewers and uninverted controls until changed', () => {
 		const store = memoryStore()
-		expect(readPreferSmall(store)).toBe(true)
+		expect(readViewerLimit(store)).toBe(8)
 		expect(readInvertUi(store)).toBe(false)
 
-		writePreferSmall(store, false)
+		writeViewerLimit(store, null)
 		writeInvertUi(store, true)
-		expect(readPreferSmall(store)).toBe(false)
+		expect(readViewerLimit(store)).toBeNull()
+		writeViewerLimit(store, 4)
+		expect(readViewerLimit(store)).toBe(4)
 		expect(readInvertUi(store)).toBe(true)
 	})
 

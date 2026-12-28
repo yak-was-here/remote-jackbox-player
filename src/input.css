@@ -95,7 +95,9 @@
 	}
 
 	body {
-		@apply bg-background font-sans text-foreground;
+		@apply font-sans text-foreground;
+		/* The edge of the panes. A phone can show the page past the app, around its keyboard and gesture bar. */
+		background: #134e4a;
 		overflow: hidden;
 	}
 

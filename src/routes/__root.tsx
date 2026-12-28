@@ -56,7 +56,7 @@ export const Route = createRootRoute({
 
 function NotFound() {
 	return (
-		<main className="how-to-pane flex h-dvh w-screen flex-col items-center justify-center gap-4 px-6 text-center text-lg">
+		<main className="pane-background flex h-dvh w-screen flex-col items-center justify-center gap-4 px-6 text-center text-lg">
 			<h1 className="text-3xl font-bold">Page not found</h1>
 			<p>That page is not part of Remote Jackbox Player.</p>
 			<Button asChild variant="secondary" className="rounded-full">
@@ -76,14 +76,16 @@ function RootDocument({ children }: { children: ReactNode }) {
 			</head>
 			<body>
 				<noscript>
-					<h1 className="pt-4 text-center text-3xl font-bold">Uhhhhh...</h1>
-					<p className="m-4 text-center">
-						...yeah you're gonna need JavaScript to enjoy this. Please{' '}
-						<a href="https://www.whatismybrowser.com/guides/how-to-enable-javascript/" target="_blank" rel="noopener noreferrer">
-							enable JavaScript
-						</a>{' '}
-						so you don't miss out!
-					</p>
+					<div className="bg-background pb-1">
+						<h1 className="pt-4 text-center text-3xl font-bold">Uhhhhh...</h1>
+						<p className="m-4 text-center">
+							...yeah you're gonna need JavaScript to enjoy this. Please{' '}
+							<a href="https://www.whatismybrowser.com/guides/how-to-enable-javascript/" target="_blank" rel="noopener noreferrer">
+								enable JavaScript
+							</a>{' '}
+							so you don't miss out!
+						</p>
+					</div>
 				</noscript>
 				{children}
 				<Scripts />

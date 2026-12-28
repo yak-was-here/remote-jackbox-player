@@ -649,3 +649,8 @@ test('can be added to a home screen without the browser bar', async ({ page, req
 		expect(icon.headers()['content-type']).toBe('image/png')
 	}
 })
+
+test('never shows a white page past the app', async ({ page }) => {
+	await openReadyPlayer(page)
+	await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(19, 78, 74)')
+})

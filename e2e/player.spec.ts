@@ -694,3 +694,19 @@ test('flashes the layout setting, without a sideways scroll', async ({ page }) =
 	// A switch's tap area reaches past it, which must not make the settings scroll sideways.
 	expect(await page.locator('#settingsBody').evaluate((body) => body.scrollWidth - body.clientWidth)).toBe(0)
 })
+
+test('shows Loading behind a pane until its frame has something to show', async ({ page }) => {
+	// The game page never answers, so its frame stays empty.
+	await page.route('https://jackbox.tv/**', () => new Promise(() => undefined))
+	// The page's load event waits for the frame, so do not wait for it.
+	await page.goto('/', { waitUntil: 'domcontentloaded' })
+	await expect(page.locator('#gamePane .pane-loading')).toHaveText('Loading')
+	// Nothing to wait for while there is no stream.
+	await expect(page.locator('#streamPane .pane-loading')).toHaveCount(0)
+	// The frame is painted over the notice.
+	const onTop = await page.locator('#gamePane').evaluate((pane) => {
+		const frame = pane.querySelector('iframe')!
+		return getComputedStyle(frame).position === 'relative' && Boolean(pane.querySelector('.pane-loading')!.compareDocumentPosition(frame) & Node.DOCUMENT_POSITION_FOLLOWING)
+	})
+	expect(onTop).toBe(true)
+})

@@ -81,6 +81,9 @@ test('reloads a stream that is not on Twitch', async ({ page }) => {
 	})
 	await openReadyPlayer(page, `/?streamURL=${encodeURIComponent('https://example.com/live')}`)
 	await expect.poll(() => loads).toBe(1)
+	// A stream in the address closes the menu shortly after load.
+	await expect(page.locator('#menuButton')).toHaveAttribute('aria-expanded', 'false')
+	await page.locator('#menuButton').click()
 	await page.locator('#reloadStreamButton').click()
 	await expect.poll(() => loads).toBe(2)
 })

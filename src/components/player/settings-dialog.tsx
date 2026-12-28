@@ -29,8 +29,8 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 					<Switch id="includeNaughtySwitch" checked={player.includeNaughty} onCheckedChange={player.onIncludeNaughty} />
 				</div>
 				<div className="flex items-center justify-between gap-4">
-					<Label htmlFor="swapUiSwitch">Swap UI</Label>
-					<Switch id="swapUiSwitch" checked={player.handedness === 'left'} onCheckedChange={(swapped) => player.onHandedness(swapped ? 'left' : 'right')} />
+					<Label htmlFor="invertUiSwitch">Invert UI</Label>
+					<Switch id="invertUiSwitch" checked={player.handedness === 'left'} onCheckedChange={(swapped) => player.onHandedness(swapped ? 'left' : 'right')} />
 				</div>
 				<div className="flex items-center justify-between gap-4">
 					<div className="flex flex-col gap-1">

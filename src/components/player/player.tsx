@@ -74,14 +74,11 @@ export function Player({ player }: { player: PlayerController }) {
 			<main
 				id="player"
 				data-view={player.view}
-				data-hand={player.handedness}
 				className={cn('relative w-screen overflow-hidden', player.height === null && 'h-dvh')}
 				style={
 					{
 						height: player.height ?? undefined,
 						'--split': player.splitRatio,
-						// The URL bar's height, while it is open.
-						'--panes-top': player.uiOpen ? '2.5rem' : '0px',
 					} as CSSProperties
 				}
 			>

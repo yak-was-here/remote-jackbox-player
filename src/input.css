@@ -163,15 +163,6 @@
 	pointer-events: none;
 }
 
-/* The pane buttons follow the divider. */
-#player[data-view='split'] #streamControls {
-	top: calc(var(--panes-top) + clamp(200px, calc((100% - var(--panes-top)) * var(--split)), calc(100% - var(--panes-top) - 212px)) * 0.6);
-}
-
-#player[data-view='split'] #gameControls {
-	top: calc(var(--panes-top) + clamp(200px, calc((100% - var(--panes-top)) * var(--split)), calc(100% - var(--panes-top) - 212px)) * 0.55 + (100% - var(--panes-top)) * 0.45 + 7px);
-}
-
 @media (orientation: landscape) {
 	#player[data-view='split'] #streamPane {
 		width: clamp(200px, calc(100% * var(--split)), calc(100% - 212px));
@@ -191,18 +182,5 @@
 	#splitDivider span {
 		width: 4px;
 		height: 48px;
-	}
-
-	#player[data-view='split'] #streamControls,
-	#player[data-view='split'] #gameControls {
-		top: 45%;
-	}
-
-	#player[data-view='split'][data-hand='right'] #streamControls {
-		right: calc(100% - clamp(200px, calc(100% * var(--split)), calc(100% - 212px)));
-	}
-
-	#player[data-view='split'][data-hand='left'] #gameControls {
-		left: calc(clamp(200px, calc(100% * var(--split)), calc(100% - 212px)) + 12px);
 	}
 }

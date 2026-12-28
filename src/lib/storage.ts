@@ -5,6 +5,8 @@ export const STORAGE_KEYS = {
 	viewerLimit: 'rjp-viewerLimit',
 	invertUi: 'rjp-invertUI',
 	splitRatio: 'rjp-splitRatio',
+	chatWidth: 'rjp-chatWidth',
+	chatHeight: 'rjp-chatHeight',
 	includeNaughty: 'rjp-includeNaughtyPack',
 	askFullscreen: 'rjp-askFullscreen',
 	findGrouping: 'rjp-findGrouping',
@@ -79,6 +81,21 @@ export function writeSplitRatio(store: KeyValueStore, ratio: number): void {
 	store.setItem(STORAGE_KEYS.splitRatio, ratio.toFixed(4))
 }
 
+/**
+ * The chat's share of the room it splits with the video, kept apart for chat beside the video and
+ * chat below it. Null until the divider is moved, when the style sheet decides.
+ */
+export function readChatShare(store: KeyValueStore, sideBySide: boolean): number | null {
+	const value = Number(store.getItem(sideBySide ? STORAGE_KEYS.chatWidth : STORAGE_KEYS.chatHeight))
+	return value > 0 && value < 1 ? value : null
+}
+
+export function writeChatShare(store: KeyValueStore, sideBySide: boolean, share: number | null): void {
+	const key = sideBySide ? STORAGE_KEYS.chatWidth : STORAGE_KEYS.chatHeight
+	if (share === null) store.removeItem(key)
+	else store.setItem(key, share.toFixed(4))
+}
+
 /** Off unless it has been turned on. */
 export function readIncludeNaughty(store: KeyValueStore): boolean {
 	return store.getItem(STORAGE_KEYS.includeNaughty) === 'true'
@@ -134,8 +151,8 @@ export function writeBlockerWarning(store: KeyValueStore, warn: boolean): void {
 
 /** Forgets every choice in Settings and the find dialog, so each reads as its default again. The Twitch connection is not a setting. */
 export function clearSettings(store: KeyValueStore): void {
-	const { activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, blockerWarning } = STORAGE_KEYS
-	for (const key of [activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, blockerWarning]) store.removeItem(key)
+	const { activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, blockerWarning, chatWidth, chatHeight } = STORAGE_KEYS
+	for (const key of [activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, blockerWarning, chatWidth, chatHeight]) store.removeItem(key)
 }
 
 // Twitch signs a returning person straight back in unless it is told to ask, so remember that they disconnected.

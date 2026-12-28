@@ -130,7 +130,6 @@
 .twitch-frames {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
 	/* Keeps the video off the URL bar above it and the divider or game below it. */
 	padding-block: 4px;
 	height: 100%;
@@ -149,24 +148,94 @@
 	border: 0;
 }
 
+/* The handle between them. Its room, and the gap on the video's side of it, come out of the chat's. */
+.chat-divider-slot {
+	position: relative;
+	z-index: 1;
+	flex: none;
+	height: 12px;
+	margin-top: 4px;
+}
+
+/* The split view divider's colours, the other way round. */
+#chatDivider {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: #99f6e4;
+	cursor: row-resize;
+	touch-action: none;
+}
+
+/* A wider area to grab than what shows, all of it over the chat. Over the video it would stop it playing. */
+#chatDivider::before {
+	content: '';
+	position: absolute;
+	inset: 0 0 -8px;
+}
+
+#chatDivider span {
+	width: 48px;
+	height: 4px;
+	border-radius: 2px;
+	background: #134e4a;
+}
+
+/*
+ * Below the video, moving the divider up makes the video shorter. It is never taller than 16:9, or
+ * smaller than Twitch will play (lib/split.ts).
+ */
+#twitchStream[data-chat-tall] .twitch-video {
+	min-height: 0;
+	max-height: max(150px, calc(100% - 16px - var(--chat-tall)));
+}
+
 /* Chat goes beside the video in a wide pane. */
 @container (min-aspect-ratio: 4/3) or ((min-aspect-ratio: 4/5) and (min-width: 700px)) {
 	.twitch-frames {
 		flex-direction: row;
 	}
 
-	.twitch-video {
+	.twitch-video,
+	#twitchStream[data-chat-tall] .twitch-video {
 		flex: 1;
 		width: auto;
 		min-width: 0;
 		height: 100%;
+		max-height: none;
 		aspect-ratio: auto;
 	}
 
+	.chat-divider-slot {
+		width: 12px;
+		height: 100%;
+		margin: 0 0 0 4px;
+	}
+
+	#chatDivider {
+		cursor: col-resize;
+	}
+
+	#chatDivider::before {
+		inset: 0 -8px 0 0;
+	}
+
+	#chatDivider span {
+		width: 4px;
+		height: 48px;
+	}
+
+	/* The 12px is the handle's. */
 	.twitch-chat {
 		flex: none;
-		width: clamp(240px, 32%, 340px);
+		width: calc(clamp(240px, 32%, 340px) - 12px);
 		height: 100%;
+	}
+
+	#twitchStream[data-chat-wide] .twitch-chat {
+		width: min(max(var(--chat-wide), 160px), 100% - 316px);
 	}
 
 	#twitchStream[data-clear-left] .twitch-frames {
@@ -233,7 +302,7 @@
 }
 
 /* Frames would swallow the drag. */
-#viewPanes:has(#splitDivider[data-dragging]) iframe {
+#viewPanes:has(#splitDivider[data-dragging], #chatDivider[data-dragging]) iframe {
 	pointer-events: none;
 }
 

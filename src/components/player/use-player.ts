@@ -10,6 +10,7 @@ import {
 	readAfterAuthAction,
 	readAskFullscreen,
 	readBlockerWarning,
+	readChatShare,
 	readFindGrouping,
 	readFindSort,
 	readDisconnected,
@@ -30,6 +31,7 @@ import {
 	writeFindGrouping,
 	writeFindSort,
 	writeBlockerWarning,
+	writeChatShare,
 	type StreamGrouping,
 	type StreamSort,
 	writeToken,
@@ -145,6 +147,8 @@ export function usePlayer(search: PlayerSearch) {
 	const [includeNaughty, setIncludeNaughty] = useState(false)
 	const [invertUi, setInvertUi] = useState(false)
 	const [splitRatio, setSplitRatio] = useState(DEFAULT_SPLIT)
+	// The chat's share beside the video and below it.
+	const [chatShare, setChatShare] = useState<{ wide: number | null; tall: number | null }>({ wide: null, tall: null })
 	const [uiOpen, setUiOpen] = useState(true)
 	const [menuOpen, setMenuOpen] = useState(true)
 	const [shareNotice, setShareNotice] = useState(false)
@@ -354,6 +358,7 @@ export function usePlayer(search: PlayerSearch) {
 		setIncludeNaughty(readIncludeNaughty(local))
 		setInvertUi(readInvertUi(local))
 		setSplitRatio(readSplitRatio(local))
+		setChatShare({ wide: readChatShare(local, true), tall: readChatShare(local, false) })
 		setFindGrouping(readFindGrouping(local))
 		setFindSort(readFindSort(local))
 		setAskFullscreen(readAskFullscreen(local))
@@ -534,6 +539,7 @@ export function usePlayer(search: PlayerSearch) {
 		includeNaughty,
 		invertUi,
 		splitRatio,
+		chatShare,
 		shownPane,
 		panesRef,
 		shareNotice,
@@ -621,6 +627,11 @@ export function usePlayer(search: PlayerSearch) {
 			const picked = pickStream(browse.streams, viewerLimit)
 			if (picked) openStream(`https://twitch.tv/${picked.user_login || picked.user_name}`)
 		},
+		onChatShare(sideBySide: boolean, share: number | null, save: boolean) {
+			setChatShare((current) => ({ ...current, [sideBySide ? 'wide' : 'tall']: share }))
+			const store = browserLocalStorage()
+			if (save && store) writeChatShare(store, sideBySide, share)
+		},
 		onFindGrouping(value: StreamGrouping) {
 			setFindGrouping(value)
 			const store = browserLocalStorage()
@@ -657,6 +668,7 @@ export function usePlayer(search: PlayerSearch) {
 			setIncludeNaughty(readIncludeNaughty(store))
 			setInvertUi(readInvertUi(store))
 			setSplitRatio(readSplitRatio(store))
+			setChatShare({ wide: null, tall: null })
 			setFindGrouping(readFindGrouping(store))
 			setFindSort(readFindSort(store))
 			setAskFullscreen(readAskFullscreen(store))

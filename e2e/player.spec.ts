@@ -388,6 +388,8 @@ test.describe('settings', () => {
 			sessionStorage.setItem('seeded', 'true')
 			localStorage.setItem('rjp-activeView', 'swipe')
 			localStorage.setItem('rjp-splitRatio', '0.3')
+			localStorage.setItem('rjp-chatWidth', '0.4')
+			localStorage.setItem('rjp-chatHeight', '0.4')
 			localStorage.setItem('rjp-viewerLimit', 'any')
 			localStorage.setItem('rjp-includeNaughtyPack', 'true')
 			localStorage.setItem('rjp-invertUI', 'true')
@@ -424,7 +426,7 @@ test.describe('settings', () => {
 		await expect(page.getByRole('switch', { name: 'Invert UI' })).not.toBeChecked()
 		// Only phones and tablets have this one.
 		if (isMobile) await expect(page.getByRole('switch', { name: 'Ask to play in full screen' })).toBeChecked()
-		const saved = await page.evaluate(() => Object.keys(localStorage).filter((key) => /activeView|splitRatio|viewerLimit|includeNaughty|invertUI|askFullscreen|findGrouping|findSort/.test(key)))
+		const saved = await page.evaluate(() => Object.keys(localStorage).filter((key) => /activeView|splitRatio|chatWidth|chatHeight|viewerLimit|includeNaughty|invertUI|askFullscreen|findGrouping|findSort/.test(key)))
 		expect(saved).toEqual([])
 		if (!isMobile) await expect(page.locator('#splitDivider')).toHaveAttribute('aria-valuenow', '50')
 	})

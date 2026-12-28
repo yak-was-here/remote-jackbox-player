@@ -1,4 +1,5 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 
 import {
 	AlertDialog,
@@ -17,6 +18,7 @@ import { cn } from '@/lib/utils'
 import { layoutForView } from '@/lib/views'
 
 import { BlockerWarning } from './blocker-warning'
+import { ChatDivider } from './chat-divider'
 import { FindDialog } from './find-dialog'
 import { HowToDialog } from './how-to'
 import { Loading } from './loading'
@@ -33,6 +35,8 @@ export function Player({ player }: { player: PlayerController }) {
 	const channel = player.resolution.kind === 'twitch' ? player.resolution.channel : ''
 	const videoRef = useRef<TwitchEmbedPlayer | null>(null)
 	const resumeRef = useRef(false)
+	// Where the chat's divider goes, among frames that are made outside React.
+	const [dividerSlot, setDividerSlot] = useState<Element | null>(null)
 	// Twitch pauses a video that something covers, and leaves it paused. A dialog or the other pane
 	// covers it for sure; the menu does only on a small screen.
 	const paged = player.view === 'scroll' || player.view === 'swipe'
@@ -55,7 +59,9 @@ export function Player({ player }: { player: PlayerController }) {
 				if (cancelled || !window.Twitch) return
 				const host = document.getElementById('twitchStream')
 				if (!host) return
-				host.replaceChildren(twitchFrames(channel, window.location.hostname))
+				const frames = twitchFrames(channel, window.location.hostname)
+				host.replaceChildren(frames)
+				setDividerSlot(frames.querySelector('.chat-divider-slot'))
 				try {
 					const embed = new window.Twitch.Embed('twitchVideo', {
 						allowfullscreen: false,
@@ -140,7 +146,19 @@ export function Player({ player }: { player: PlayerController }) {
 						) : null}
 						{showTwitch ? (
 							// Where the pane buttons or the menu sit over the left edge, the video stays clear of them.
-							<div id="twitchStream" className="absolute inset-0 size-full" data-clear-left={player.view !== 'split' || player.invertUi || undefined} />
+							<div
+								id="twitchStream"
+								className="absolute inset-0 size-full"
+								data-clear-left={player.view !== 'split' || player.invertUi || undefined}
+								data-chat-wide={player.chatShare.wide !== null || undefined}
+								data-chat-tall={player.chatShare.tall !== null || undefined}
+								style={
+									{
+										'--chat-wide': player.chatShare.wide === null ? undefined : `${player.chatShare.wide * 100}%`,
+										'--chat-tall': player.chatShare.tall === null ? undefined : `${player.chatShare.tall * 100}%`,
+									} as CSSProperties
+								}
+							/>
 						) : (
 							<div id="twitchStream" className="hidden" />
 						)}
@@ -152,6 +170,7 @@ export function Player({ player }: { player: PlayerController }) {
 						<iframe id="gameFrame" title="Jackbox" className="relative z-10 size-full" src={DEFAULT_GAME_URL} key={player.gameNonce} allow="autoplay; fullscreen; screen-wake-lock" />
 					</section>
 				</div>
+				{showTwitch && dividerSlot ? createPortal(<ChatDivider player={player} />, dividerSlot) : null}
 				<BlockerWarning player={player} />
 				<HowToDialog player={player} />
 				<FindDialog player={player} />

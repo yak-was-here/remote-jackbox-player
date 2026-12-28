@@ -76,12 +76,12 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 					</p>
 					<p className="text-center">Game on!</p>
 					<div className="mt-8 flex flex-col items-center gap-4">
-						<Button asChild variant="secondary" className="rounded-full">
+						<Button asChild variant="secondary" className="rounded-full no-underline">
 							<a href="https://github.com/yak-was-here/remote-jackbox-player/issues/new/choose" target="_blank" rel="noopener noreferrer">
 								Report a <Bug data-icon="inline-end" />
 							</a>
 						</Button>
-						<Button asChild variant="outline" className="rounded-full text-foreground">
+						<Button asChild variant="outline" className="rounded-full text-foreground no-underline">
 							<a href="https://www.yak-was-here.com/work/remote-jackbox-player" target="_blank" rel="noopener noreferrer">
 								About this project <SquareText data-icon="inline-end" />
 							</a>

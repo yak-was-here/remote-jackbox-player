@@ -4,6 +4,7 @@ import { memoryStore } from './memory-store'
 import {
 	STORAGE_KEYS,
 	clearToken,
+	clearSettings,
 	isTokenExpired,
 	readToken,
 	readInvertUi,
@@ -74,6 +75,14 @@ describe('local settings', () => {
 		expect(readAskFullscreen(store)).toBe(true)
 		writeAskFullscreen(store, false)
 		expect(readAskFullscreen(store)).toBe(false)
+	})
+
+	it('resets every setting and keeps the Twitch connection', () => {
+		// Every key the app saves, so a setting added later has to be sorted into one list or the other.
+		const store = memoryStore(Object.fromEntries(Object.values(STORAGE_KEYS).map((key) => [key, 'x'])))
+		clearSettings(store)
+		const kept = Object.values(STORAGE_KEYS).filter((key) => store.getItem(key) !== null)
+		expect(kept).toEqual([STORAGE_KEYS.twitchDisconnected, STORAGE_KEYS.twitchAuthToken, STORAGE_KEYS.afterAuthAction, STORAGE_KEYS.tokenExpiresAt])
 	})
 
 	it('writes the view back to the same key', () => {

@@ -391,6 +391,7 @@ test.describe('settings', () => {
 			localStorage.setItem('rjp-viewerLimit', 'any')
 			localStorage.setItem('rjp-includeNaughtyPack', 'true')
 			localStorage.setItem('rjp-invertUI', 'true')
+			localStorage.setItem('rjp-askFullscreen', 'false')
 		})
 		await openReadyPlayer(page)
 		await openSettings(page)
@@ -419,7 +420,9 @@ test.describe('settings', () => {
 		await expect(page.getByRole('slider', { name: 'Prefer streams with' })).toHaveAttribute('aria-valuetext', '8 or less')
 		await expect(page.getByRole('switch', { name: 'Include The Jackbox Naughty Pack' })).not.toBeChecked()
 		await expect(page.getByRole('switch', { name: 'Invert UI' })).not.toBeChecked()
-		const saved = await page.evaluate(() => Object.keys(localStorage).filter((key) => /activeView|splitRatio|viewerLimit|includeNaughty|invertUI/.test(key)))
+		// Only phones and tablets have this one.
+		if (isMobile) await expect(page.getByRole('switch', { name: 'Ask to play in full screen' })).toBeChecked()
+		const saved = await page.evaluate(() => Object.keys(localStorage).filter((key) => /activeView|splitRatio|viewerLimit|includeNaughty|invertUI|askFullscreen/.test(key)))
 		expect(saved).toEqual([])
 		if (!isMobile) await expect(page.locator('#splitDivider')).toHaveAttribute('aria-valuenow', '50')
 	})

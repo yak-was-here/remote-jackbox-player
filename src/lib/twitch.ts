@@ -374,7 +374,7 @@ export function formatViewerTitle(count: number): string {
 	return `${count.toLocaleString()} viewers.`
 }
 
-/** The categories to search. The adult pack is left out unless it is asked for. */
+/** The categories to search. The Naughty Pack is left out unless it is asked for. */
 export function gamesFor(includeNaughty: boolean, games: readonly JackboxGame[] = JACKBOX_GAMES): readonly JackboxGame[] {
 	return includeNaughty ? games : games.filter((game) => game.game_id !== NAUGHTY_PACK_ID)
 }

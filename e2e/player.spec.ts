@@ -362,27 +362,34 @@ test.describe('settings', () => {
 		const naughty = page.getByRole('switch', { name: 'Include The Jackbox Naughty Pack' })
 		await expect(naughty).not.toBeChecked()
 		await naughty.click()
-		await page.getByRole('button', { name: 'Left-handed' }).click()
+		await page.getByRole('switch', { name: 'Swap UI' }).click()
 
 		await page.reload()
 		await openReadyPlayer(page)
 		await openSettings(page)
 		await expect(preferSmall).not.toBeChecked()
 		await expect(page.getByRole('switch', { name: 'Include The Jackbox Naughty Pack' })).toBeChecked()
-		await expect(page.getByRole('button', { name: 'Left-handed' })).toHaveAttribute('aria-pressed', 'true')
+		await expect(page.getByRole('switch', { name: 'Swap UI' })).toBeChecked()
 	})
 
-	test('left-handed mode moves the menu right and the pane buttons left', async ({ page }) => {
+	test('Swap UI moves the menu right and the pane buttons left', async ({ page }) => {
 		await openReadyPlayer(page)
 		const left = async (selector: string) => Math.round((await page.locator(selector).boundingBox())?.x ?? -1)
 		await expect.poll(() => left('#menuButton')).toBe(0)
 		await expect.poll(() => left('#streamControls')).toBe(350)
 
 		await openSettings(page)
-		await page.getByRole('button', { name: 'Left-handed' }).click()
+		await page.getByRole('switch', { name: 'Swap UI' }).click()
 		await page.keyboard.press('Escape')
 		await expect.poll(() => left('#menuButton')).toBe(350)
 		await expect.poll(() => left('#streamControls')).toBe(0)
+	})
+
+	test('sits right above the menu close button', async ({ page }) => {
+		await openReadyPlayer(page)
+		const close = await page.getByRole('button', { name: 'Close menu' }).boundingBox()
+		const settings = await page.locator('#settingsButton').boundingBox()
+		expect(Math.round((settings?.y ?? 0) + (settings?.height ?? 0))).toBe(Math.round(close?.y ?? -1))
 	})
 
 	test('offers to connect Twitch', async ({ page }) => {

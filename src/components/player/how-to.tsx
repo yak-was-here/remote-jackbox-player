@@ -82,8 +82,8 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 							</a>
 						</Button>
 						<Button asChild variant="outline" className="rounded-full text-foreground no-underline">
-							<a href="https://www.yak-was-here.com/work/remote-jackbox-player" target="_blank" rel="noopener noreferrer">
-								About this project <SquareText data-icon="inline-end" />
+							<a aria-label="About this project" href="https://www.yak-was-here.com/work/remote-jackbox-player" target="_blank" rel="noopener noreferrer">
+								About this <SquareText data-icon="inline-end" />
 							</a>
 						</Button>
 						<p className="text-center">

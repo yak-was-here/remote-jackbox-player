@@ -1,47 +1,99 @@
-import { LoaderCircle, Search } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronLeft, ChevronRight, LoaderCircle, Search } from 'lucide-react'
+import { useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { byViewers, formatViewerCount, gamesFor, groupByGame, thumbnailFor, type TwitchStream } from '@/lib/twitch'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { formatViewerCount, gamesFor, groupByGame, sortStreams, thumbnailFor, type StreamSort, type TwitchStream } from '@/lib/twitch'
 
 import { TwitchGlyph } from './twitch-glyph'
 import type { PlayerController } from './use-player'
 
-const orders = [
-	{ value: 'viewers', label: 'By viewers' },
+const PAGE_SIZE = 10
+
+const groupings = [
+	{ value: 'all', label: 'All' },
 	{ value: 'game', label: 'By game' },
 ] as const
 
-type Order = (typeof orders)[number]['value']
+type Grouping = (typeof groupings)[number]['value']
 
-function StreamRows({ streams, onPick }: { streams: TwitchStream[]; onPick: (login: string) => void }) {
+const sorts: Array<{ value: StreamSort; label: string }> = [
+	{ value: 'viewers', label: 'Fewest viewers' },
+	{ value: 'name', label: 'A to Z' },
+]
+
+/** A titled list of streams, a page at a time. Give it a new key to go back to the first page. */
+function StreamSection({
+	id,
+	title,
+	className,
+	streams,
+	onPick,
+}: {
+	id: string
+	title: string
+	className?: string
+	streams: TwitchStream[]
+	onPick: (login: string) => void
+}) {
+	const [page, setPage] = useState(0)
+	const sectionRef = useRef<HTMLElement>(null)
+	const pages = Math.ceil(streams.length / PAGE_SIZE)
+	// The list can get shorter while a later page is up.
+	const shown = Math.min(page, pages - 1)
+	const start = shown * PAGE_SIZE
+
+	function turn(to: number) {
+		setPage(to)
+		// The buttons are below the list, so start the new page from its title.
+		sectionRef.current?.scrollIntoView({ block: 'start' })
+	}
+
 	return (
-		<ul className="flex flex-col">
-			{streams.map((stream) => (
-				<li key={stream.user_id}>
-					<button
-						type="button"
-						className="findStream flex w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left hover:bg-secondary"
-						data-stream-name={stream.user_login}
-						onClick={() => onPick(stream.user_login)}
-					>
-						<img src={thumbnailFor(stream)} alt="" width={160} height={90} loading="lazy" className="h-auto w-24 shrink-0 rounded bg-muted" />
-						<span className="flex min-w-0 flex-1 flex-col">
-							<span className="truncate font-medium">{stream.user_name}</span>
-							<span className="truncate text-muted-foreground">{stream.title}</span>
-							<span className="truncate text-xs">
-								{stream.game_name} · {formatViewerCount(stream.viewer_count)}
+		<section ref={sectionRef} id={id} aria-labelledby={`${id}-title`} className={className}>
+			<h3 id={`${id}-title`} className="font-medium">
+				{title}
+			</h3>
+			<ul className="flex flex-col">
+				{streams.slice(start, start + PAGE_SIZE).map((stream) => (
+					<li key={stream.user_id}>
+						<button
+							type="button"
+							className="findStream flex w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left hover:bg-secondary"
+							data-stream-name={stream.user_login}
+							onClick={() => onPick(stream.user_login)}
+						>
+							<img src={thumbnailFor(stream)} alt="" width={160} height={90} loading="lazy" className="h-auto w-24 shrink-0 rounded bg-muted" />
+							<span className="flex min-w-0 flex-1 flex-col">
+								<span className="truncate font-medium">{stream.user_name}</span>
+								<span className="truncate text-muted-foreground">{stream.title}</span>
+								<span className="truncate text-xs">
+									{formatViewerCount(stream.viewer_count)} · {stream.game_name}
+								</span>
 							</span>
-						</span>
-					</button>
-				</li>
-			))}
-		</ul>
+						</button>
+					</li>
+				))}
+			</ul>
+			{pages > 1 ? (
+				<nav aria-label={`Pages of ${title}`} className="flex items-center justify-between gap-2">
+					<Button type="button" size="sm" variant="outline" aria-label="Previous page" disabled={shown === 0} onClick={() => turn(shown - 1)}>
+						<ChevronLeft />
+					</Button>
+					<span className="text-muted-foreground" aria-live="polite">
+						{start + 1}-{Math.min(start + PAGE_SIZE, streams.length)} of {streams.length}
+					</span>
+					<Button type="button" size="sm" variant="outline" aria-label="Next page" disabled={shown === pages - 1} onClick={() => turn(shown + 1)}>
+						<ChevronRight />
+					</Button>
+				</nav>
+			) : null}
+		</section>
 	)
 }
 
-function StreamLists({ player, order }: { player: PlayerController; order: Order }) {
+function StreamLists({ player, grouping, sort }: { player: PlayerController; grouping: Grouping; sort: StreamSort }) {
 	const { browse } = player
 	if (browse.status === 'loading') {
 		return (
@@ -53,45 +105,56 @@ function StreamLists({ player, order }: { player: PlayerController; order: Order
 	}
 	if (browse.status === 'error') return <p role="alert">{browse.message}</p>
 
-	// A followed channel is listed once, at the top.
-	const followed = new Set(browse.followed.map((stream) => stream.user_id))
-	const others = browse.all.filter((stream) => !followed.has(stream.user_id))
+	const section = 'flex flex-col gap-1'
 
 	return (
 		<>
-			<section id="followedStreams" aria-labelledby="followedHeading" className="flex flex-col gap-1">
-				<h3 id="followedHeading" className="font-medium">
-					Channels you follow
-				</h3>
-				{browse.followedProblem === 'access' ? (
-					<Button id="authorizeTwitchAccessButton" type="button" size="sm" variant="outline" className="self-start" onClick={player.onAuthorize}>
-						Allow access to your follows <TwitchGlyph data-icon="inline-end" />
-					</Button>
-				) : browse.followedProblem === 'error' ? (
-					<p className="text-muted-foreground">Could not load the channels you follow.</p>
-				) : browse.followed.length === 0 ? (
-					<p className="text-muted-foreground">None of them are playing a Jackbox game.</p>
-				) : (
-					<StreamRows streams={byViewers(browse.followed)} onPick={player.onPickStream} />
-				)}
-			</section>
+			{browse.followedProblem === null && browse.followed.length > 0 ? (
+				<StreamSection
+					key={`followed-${sort}`}
+					id="followedStreams"
+					title="Channels you follow"
+					className={section}
+					streams={sortStreams(browse.followed, sort)}
+					onPick={player.onPickStream}
+				/>
+			) : (
+				<section id="followedStreams" aria-labelledby="followedStreams-title" className={section}>
+					<h3 id="followedStreams-title" className="font-medium">
+						Channels you follow
+					</h3>
+					{browse.followedProblem === 'access' ? (
+						<Button id="authorizeTwitchAccessButton" type="button" size="sm" variant="outline" className="self-start" onClick={player.onAuthorize}>
+							Allow access to your follows <TwitchGlyph data-icon="inline-end" />
+						</Button>
+					) : browse.followedProblem === 'error' ? (
+						<p className="text-muted-foreground">Could not load the channels you follow.</p>
+					) : (
+						<p className="text-muted-foreground">None of them are playing a Jackbox game.</p>
+					)}
+				</section>
+			)}
 			{browse.all.length === 0 ? (
 				<p className="text-muted-foreground">No Jackbox streams are live right now.</p>
-			) : order === 'viewers' ? (
-				<section id="allStreams" aria-labelledby="allHeading" className="flex flex-col gap-1">
-					<h3 id="allHeading" className="font-medium">
-						All streams
-					</h3>
-					<StreamRows streams={byViewers(others)} onPick={player.onPickStream} />
-				</section>
+			) : grouping === 'all' ? (
+				<StreamSection
+					key={`all-${sort}`}
+					id="allStreams"
+					title="All streams"
+					className={section}
+					streams={sortStreams(browse.all, sort)}
+					onPick={player.onPickStream}
+				/>
 			) : (
-				groupByGame(others, gamesFor(player.includeNaughty)).map((group) => (
-					<section key={group.gameId} aria-labelledby={`game-${group.gameId}`} className="gameStreams flex flex-col gap-1">
-						<h3 id={`game-${group.gameId}`} className="font-medium">
-							{group.gameName}
-						</h3>
-						<StreamRows streams={group.streams} onPick={player.onPickStream} />
-					</section>
+				groupByGame(browse.all, gamesFor(player.includeNaughty), sort).map((group) => (
+					<StreamSection
+						key={`${group.gameId}-${sort}`}
+						id={`game-${group.gameId}`}
+						title={group.gameName}
+						className={`gameStreams ${section}`}
+						streams={group.streams}
+						onPick={player.onPickStream}
+					/>
 				))
 			)}
 		</>
@@ -99,7 +162,8 @@ function StreamLists({ player, order }: { player: PlayerController; order: Order
 }
 
 export function FindDialog({ player }: { player: PlayerController }) {
-	const [order, setOrder] = useState<Order>('viewers')
+	const [grouping, setGrouping] = useState<Grouping>('all')
+	const [sort, setSort] = useState<StreamSort>('viewers')
 	const preference = player.viewerLimit === null ? 'No viewer preference.' : `Prefers streams with ${player.viewerLimit} or less viewers.`
 
 	return (
@@ -126,14 +190,35 @@ export function FindDialog({ player }: { player: PlayerController }) {
 								</p>
 								{player.findMessage ? <p role="alert">{player.findMessage}</p> : null}
 							</div>
-							<div role="group" aria-label="Order streams" className="flex gap-2">
-								{orders.map((option) => (
-									<Button key={option.value} type="button" size="sm" variant={order === option.value ? 'default' : 'outline'} aria-pressed={order === option.value} onClick={() => setOrder(option.value)}>
-										{option.label}
-									</Button>
-								))}
+							<div className="flex items-center justify-between gap-2">
+								<div role="group" aria-label="Group streams" className="flex gap-2">
+									{groupings.map((option) => (
+										<Button
+											key={option.value}
+											type="button"
+											size="sm"
+											variant={grouping === option.value ? 'default' : 'outline'}
+											aria-pressed={grouping === option.value}
+											onClick={() => setGrouping(option.value)}
+										>
+											{option.label}
+										</Button>
+									))}
+								</div>
+								<Select value={sort} onValueChange={(value) => setSort(value === 'name' ? 'name' : 'viewers')}>
+									<SelectTrigger id="sortSelect" aria-label="Sort streams" className="w-40 shrink-0">
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent position="popper" align="end">
+										{sorts.map((option) => (
+											<SelectItem key={option.value} value={option.value}>
+												{option.label}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
 							</div>
-							<StreamLists player={player} order={order} />
+							<StreamLists player={player} grouping={grouping} sort={sort} />
 						</>
 					) : (
 						<div className="flex flex-col items-center gap-3 text-center">

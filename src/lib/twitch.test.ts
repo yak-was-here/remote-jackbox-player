@@ -17,6 +17,7 @@ import {
 	listFollowedJackboxStreams,
 	listJackboxStreams,
 	byViewers,
+	sortStreams,
 	groupByGame,
 	thumbnailFor,
 	oauthStateMatches,
@@ -365,6 +366,11 @@ describe('twitch requests', () => {
 			['Jackbox Party Packs', ['c']],
 			['Quiplash', ['b', 'a']],
 		])
+	})
+
+	it('orders streams by name, whatever the capitals', () => {
+		const streams = [stream({ user_name: 'bravo' }), stream({ user_name: 'Alpha' }), stream({ user_name: 'charlie' })]
+		expect(sortStreams(streams, 'name').map((item) => item.user_name)).toEqual(['Alpha', 'bravo', 'charlie'])
 	})
 
 	it('asks Twitch for a small thumbnail', () => {

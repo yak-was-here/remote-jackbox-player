@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SESSION_KEYS, STORAGE_KEYS } from '@/lib/storage'
 
-import { usePlayer, type PlayerSearch } from './use-player'
+import { REFRESH_COOLDOWN_MS, usePlayer, type PlayerSearch } from './use-player'
 
 const navigate = vi.fn()
 
@@ -63,6 +63,46 @@ describe('usePlayer stream url', () => {
 		expect(result.current.streamInFront).toBe(true)
 		expect(result.current.menuOpen).toBe(false)
 		expect(result.current.resolution).toMatchObject({ kind: 'twitch', channel: 'somechannel' })
+	})
+})
+
+describe('usePlayer stream refresh', () => {
+	afterEach(() => {
+		vi.useRealTimers()
+		vi.unstubAllGlobals()
+	})
+
+	it('asks Twitch once, however often Refresh is pressed, until the cooldown is over', async () => {
+		vi.useFakeTimers()
+		const fetched = vi.fn(async (input: string | URL | Request) =>
+			Response.json(String(input).includes('/validate') ? { client_id: 'x', login: 'someone', user_id: '1', scopes: [], expires_in: 3600 } : { data: [], pagination: {} }),
+		)
+		vi.stubGlobal('fetch', fetched)
+		localStorage.setItem(STORAGE_KEYS.twitchAuthToken, 'token')
+		const searches = () => fetched.mock.calls.filter(([input]) => String(input).includes('/helix/streams')).length
+		const { result } = renderPlayer()
+		await act(() => vi.advanceTimersByTimeAsync(0))
+		const before = searches()
+		const refresh = () =>
+			act(async () => {
+				result.current.onRefreshStreams()
+				result.current.onRefreshStreams()
+				await vi.advanceTimersByTimeAsync(0)
+			})
+
+		await refresh()
+		expect(searches()).toBe(before + 1)
+		// The answer is in, so only the cooldown is holding it now.
+		expect(result.current).toMatchObject({ refreshing: false, refreshHeld: true })
+
+		await act(() => vi.advanceTimersByTimeAsync(REFRESH_COOLDOWN_MS - 1))
+		await refresh()
+		expect(searches()).toBe(before + 1)
+
+		await act(() => vi.advanceTimersByTimeAsync(1))
+		expect(result.current.refreshHeld).toBe(false)
+		await refresh()
+		expect(searches()).toBe(before + 2)
 	})
 })
 

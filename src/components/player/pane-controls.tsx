@@ -45,7 +45,8 @@ export function PaneControls({
 					type="button"
 					variant="control"
 					size="control"
-					className={cn('swapViewButton player-control rounded-none', onLeft ? 'rounded-r' : 'rounded-l')}
+					// A shadow would spill onto the stream's video, which counts as covering it. It sits on dark there anyway.
+					className={cn('swapViewButton player-control rounded-none', kind === 'stream' && 'shadow-none', onLeft ? 'rounded-r' : 'rounded-l')}
 					aria-label={swapLabel}
 					onClick={player.onSwapPanes}
 				>

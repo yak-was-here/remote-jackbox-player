@@ -1,4 +1,4 @@
-import { useEffect, type CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 
 import {
 	AlertDialog,
@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { DEFAULT_GAME_URL } from '@/lib/stream-url'
-import { loadTwitchEmbed } from '@/lib/twitch-embed'
+import { loadTwitchEmbed, twitchFrames, type TwitchEmbedPlayer } from '@/lib/twitch-embed'
 import { cn } from '@/lib/utils'
 import { layoutForView } from '@/lib/views'
 
@@ -30,28 +30,45 @@ import { ViewMenu } from './view-menu'
 export function Player({ player }: { player: PlayerController }) {
 	const layout = layoutForView(player.view, player.streamInFront)
 	const channel = player.resolution.kind === 'twitch' ? player.resolution.channel : ''
+	const videoRef = useRef<TwitchEmbedPlayer | null>(null)
+	const resumeRef = useRef(false)
+	// Twitch pauses a video that something covers, and leaves it paused. A dialog or the other pane
+	// covers it for sure; the menu does only on a small screen.
+	const paged = player.view === 'scroll' || player.view === 'swipe'
+	const hidden =
+		player.settingsOpen ||
+		player.howToOpen ||
+		player.findOpen ||
+		player.reloadOpen ||
+		(player.view === 'swap' && !player.streamInFront) ||
+		(paged && player.shownPane !== 'stream')
+	const overRef = useRef({ hidden: false, menu: false })
 
 	useEffect(() => {
-		if (channel === '') return
+		// The full screen question would cover the player, and Twitch only starts one that nothing covers.
+		if (channel === '' || player.fullscreenPrompt) return
 		let cancelled = false
 		void loadTwitchEmbed()
 			.then(() => {
 				if (cancelled || !window.Twitch) return
 				const host = document.getElementById('twitchStream')
 				if (!host) return
-				host.replaceChildren()
+				host.replaceChildren(twitchFrames(channel, window.location.hostname))
 				try {
-					const embed = new window.Twitch.Embed('twitchStream', {
+					const embed = new window.Twitch.Embed('twitchVideo', {
 						allowfullscreen: false,
 						width: '100%',
 						height: '100%',
 						channel,
 						theme: 'dark',
-						layout: 'video-with-chat',
+						layout: 'video',
 						autoplay: true,
 					})
 					embed.addEventListener(window.Twitch.Embed.VIDEO_READY, () => {
-						embed.getPlayer().play()
+						videoRef.current = embed.getPlayer()
+						// If something is over it now, it starts once that goes.
+						resumeRef.current = true
+						videoRef.current.play()
 					})
 				} catch (error) {
 					console.error('Twitch embed setup error', error)
@@ -62,10 +79,26 @@ export function Player({ player }: { player: PlayerController }) {
 			})
 		return () => {
 			cancelled = true
+			videoRef.current = null
+			resumeRef.current = false
 			// React does not track the nodes Twitch adds, so remove them here.
 			document.getElementById('twitchStream')?.replaceChildren()
 		}
-	}, [channel, player.embedNonce])
+	}, [channel, player.embedNonce, player.fullscreenPrompt])
+
+	// Starts it again once what covered it has gone, unless it was already stopped before that.
+	useEffect(() => {
+		const was = overRef.current
+		overRef.current = { hidden, menu: player.menuOpen }
+		const video = videoRef.current
+		if (!video) return
+		if (!was.hidden && !was.menu) resumeRef.current = !video.isPaused()
+		const closed = (was.hidden && !hidden) || (was.menu && !player.menuOpen)
+		if (!closed || hidden || !resumeRef.current) return
+		// Once it has finished closing. The URL bar takes a second to slide away.
+		const timer = window.setTimeout(() => video.play(), 1300)
+		return () => window.clearTimeout(timer)
+	}, [hidden, player.menuOpen])
 
 	const showStart = player.resolution.kind === 'howto' || player.resolution.kind === 'empty' || player.resolution.kind === 'protocol'
 	const showUnknown = player.resolution.kind === 'unknown'
@@ -103,7 +136,12 @@ export function Player({ player }: { player: PlayerController }) {
 						{showUnknown && player.resolution.kind === 'unknown' ? (
 							<iframe key={player.embedNonce} id="unknownStream" title="Stream" className="absolute inset-0 size-full" src={player.resolution.value} />
 						) : null}
-						{showTwitch ? <div id="twitchStream" className="absolute inset-0 size-full" /> : <div id="twitchStream" className="hidden" />}
+						{showTwitch ? (
+							// Where the pane buttons or the menu sit over the left edge, the video stays clear of them.
+							<div id="twitchStream" className="absolute inset-0 size-full" data-clear-left={player.view !== 'split' || player.invertUi || undefined} />
+						) : (
+							<div id="twitchStream" className="hidden" />
+						)}
 					</section>
 					{player.view === 'split' ? <SplitDivider player={player} /> : null}
 					<section id="gamePane" className={cn('pane-background min-h-0', layout.gameClass)}>

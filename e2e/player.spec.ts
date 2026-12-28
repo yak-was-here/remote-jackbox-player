@@ -61,7 +61,7 @@ test('labels every control while the menu is open', async ({ page, isMobile }) =
 	await openReadyPlayer(page)
 	await openViewMenu(page)
 	// A phone starts in swap layout, which reloads the pane on top. Split asks which.
-	const names = ['How-To', ...(isMobile ? ['Full screen'] : []), 'Change layout', 'Settings', 'Find', isMobile ? 'Reload Stream' : 'Reload', 'Share']
+	const names = ['How-To', ...(isMobile ? ['Full screen'] : []), 'Change layout', 'Settings', 'Find', isMobile ? 'Reload Stream' : 'Reload']
 	const tooltip = (name: string) => page.getByRole('tooltip', { name, exact: true })
 	for (const name of names) await expect(tooltip(name)).toBeVisible()
 
@@ -360,10 +360,10 @@ test.describe('settings', () => {
 		await expect.poll(() => left('#streamControls')).toBe(350)
 	})
 
-	test('puts reload, find, then settings above the menu close button', async ({ page }) => {
+	test('puts find, reload, then settings above the menu close button', async ({ page }) => {
 		await openReadyPlayer(page)
 		const box = async (selector: string) => (await page.locator(selector).boundingBox())!
-		const stack = ['#settingsButton', '#findStreamButton', '#reloadButton', '#menuButton']
+		const stack = ['#settingsButton', '#reloadButton', '#findStreamButton', '#menuButton']
 		for (let index = 1; index < stack.length; index += 1) {
 			const above = await box(stack[index - 1])
 			expect(Math.round(above.y + above.height)).toBe(Math.round((await box(stack[index])).y))

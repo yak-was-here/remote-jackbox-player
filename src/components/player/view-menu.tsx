@@ -29,8 +29,8 @@ export function ViewMenu({ player }: { player: PlayerController }) {
 		...(player.canFullscreen ? [fullscreen] : []),
 		{ id: 'changeLayoutButton', label: 'Change layout', icon: LayoutPanelLeft, onClick: player.onChangeLayout },
 		{ id: 'settingsButton', label: 'Settings', icon: Settings, onClick: player.onSettings },
-		{ id: 'findStreamButton', label: 'Find', icon: Search, onClick: player.onFind },
 		{ id: 'reloadButton', label: reloadLabel, icon: RotateCw, onClick: player.onReload },
+		{ id: 'findStreamButton', label: 'Find', icon: Search, onClick: player.onFind },
 	]
 	// The menu sits on the side away from the thumb that uses the pane buttons.
 	const onRight = !player.invertUi
@@ -75,6 +75,8 @@ export function ViewMenu({ player }: { player: PlayerController }) {
 				aria-controls="menuItems"
 				className={cn(
 					'player-control pointer-events-auto rounded-none [@media(max-height:360px)]:h-8 aria-expanded:bg-accent aria-expanded:text-accent-foreground aria-expanded:shadow-inner',
+					// On the left it is beside the video, which its shadow must not reach.
+					!onRight && 'shadow-none',
 					onRight ? (player.menuOpen ? 'rounded-bl' : 'rounded-l') : player.menuOpen ? 'rounded-br' : 'rounded-r',
 				)}
 				onClick={player.onMenu}

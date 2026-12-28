@@ -5,7 +5,6 @@ import { Field, FieldLabel } from '@/components/ui/field'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { cn } from '@/lib/utils'
 
-import { Hint } from './hint'
 import type { PlayerController } from './use-player'
 
 export function StreamBar({ player }: { player: PlayerController }) {
@@ -18,7 +17,7 @@ export function StreamBar({ player }: { player: PlayerController }) {
 			)}
 			onMouseEnter={player.stopPeek}
 		>
-			<div id="streamURLBarControls" className="flex min-h-10 w-full items-stretch shadow-lg" role="navigation">
+			<div id="streamURLBarControls" className="flex min-h-10 w-full items-stretch" role="navigation">
 				<form id="streamURLForm" className="min-w-0 flex-1" autoComplete="off" onSubmit={player.onSubmit}>
 					<Field className="gap-0">
 						<FieldLabel htmlFor="streamURL" className="sr-only">
@@ -55,19 +54,17 @@ export function StreamBar({ player }: { player: PlayerController }) {
 										<X />
 									</InputGroupButton>
 								) : null}
-								<Hint label="Share" revealed={player.hintsOpen && player.uiOpen} side="bottom" align="end">
-									<InputGroupButton
-										id="shareButton"
-										type="button"
-										variant="control"
-										size="icon-sm"
-										className="player-control size-10 rounded-none rounded-r"
-										aria-label="Share"
-										onClick={() => void player.onShare()}
-									>
-										<Link />
-									</InputGroupButton>
-								</Hint>
+								<InputGroupButton
+									id="shareButton"
+									type="button"
+									variant="control"
+									size="icon-sm"
+									className="player-control size-10 rounded-none rounded-r"
+									aria-label="Share"
+									onClick={() => void player.onShare()}
+								>
+									<Link />
+								</InputGroupButton>
 							</InputGroupAddon>
 						</InputGroup>
 					</Field>

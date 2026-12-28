@@ -4,12 +4,11 @@ import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { PAGE_SIZE } from '@/lib/paging'
 import { formatViewerCount, gamesFor, groupByGame, sortStreams, thumbnailFor, type StreamSort, type TwitchStream } from '@/lib/twitch'
 
 import { TwitchGlyph } from './twitch-glyph'
 import type { PlayerController } from './use-player'
-
-const PAGE_SIZE = 10
 
 const groupings = [
 	{ value: 'all', label: 'All' },

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { PAGE_SIZE } from '../src/lib/paging'
 import { openAsInstalled } from './no-prompt'
 
 const live = (login: string, viewers: number, gameId = '493174', gameName = 'Jackbox Party Packs') => ({
@@ -53,6 +54,18 @@ async function openFind(page: Page) {
 
 const names = (page: Page, within: string) => page.locator(`${within} .findStream`).evaluateAll((rows) => rows.map((row) => row.getAttribute('data-stream-name')))
 
+/** Every name in a list, turning its pages. */
+async function allNames(page: Page, section: string) {
+	const next = page.locator(section).getByRole('button', { name: 'Next page' })
+	await expect(page.locator(`${section} .findStream`).first()).toBeVisible()
+	const found = await names(page, section)
+	while ((await next.count()) > 0 && (await next.isEnabled())) {
+		await next.click()
+		found.push(...(await names(page, section)))
+	}
+	return found
+}
+
 test.beforeEach(async ({ page }) => {
 	await openAsInstalled(page)
 })
@@ -63,11 +76,12 @@ test('lists followed channels first, then everyone, all together or by game', as
 
 	await expect(page.locator('#followedStreams .findStream')).toHaveCount(1)
 	// A followed channel is in the full list too.
-	expect(await names(page, '#allStreams')).toEqual(['quiet', 'quips', 'friend', 'crowded'])
+	expect(await allNames(page, '#allStreams')).toEqual(['quiet', 'quips', 'friend', 'crowded'])
 
 	await page.getByRole('button', { name: 'By game' }).click()
 	await expect(page.locator('#find h3')).toHaveText(['Channels you follow', 'Jackbox Party Packs', 'Quiplash'])
-	expect(await names(page, '#find')).toEqual(['friend', 'quiet', 'friend', 'crowded', 'quips'])
+	expect(await allNames(page, '#game-493174')).toEqual(['quiet', 'friend', 'crowded'])
+	expect(await allNames(page, '#game-490414')).toEqual(['quips'])
 
 	// The Naughty Pack is not asked for while its setting is off.
 	expect(asked[0].searchParams.getAll('game_id')).not.toContain('1723362790')
@@ -138,21 +152,24 @@ test('sorts by fewest viewers or by name', async ({ page }) => {
 	await expect(sort).toContainText('Fewest viewers')
 	await sort.click()
 	await page.getByRole('option', { name: 'A to Z' }).click()
-	await expect.poll(() => names(page, '#allStreams')).toEqual(['crowded', 'friend', 'quiet', 'quips'])
+	await expect(page.locator('#allStreams .findStream').first()).toHaveAttribute('data-stream-name', 'crowded')
+	expect(await allNames(page, '#allStreams')).toEqual(['crowded', 'friend', 'quiet', 'quips'])
 })
 
 test('shows a long list a page at a time', async ({ page }) => {
-	const many = Array.from({ length: 23 }, (_, index) => live(`channel${String(index).padStart(2, '0')}`, index))
+	// Two full pages and one more.
+	const total = PAGE_SIZE * 2 + 1
+	const many = Array.from({ length: total }, (_, index) => live(`channel${String(index).padStart(2, '0')}`, index))
 	await signIn(page, many)
 	await openFind(page)
 	const followed = page.locator('#followedStreams')
-	await expect(followed.locator('.findStream')).toHaveCount(10)
-	await expect(followed).toContainText('1-10 of 23')
+	await expect(followed.locator('.findStream')).toHaveCount(PAGE_SIZE)
+	await expect(followed).toContainText(`1-${PAGE_SIZE} of ${total}`)
 	await expect(followed.getByRole('button', { name: 'Previous page' })).toBeDisabled()
 
 	await followed.getByRole('button', { name: 'Next page' }).click()
 	await followed.getByRole('button', { name: 'Next page' }).click()
-	await expect(followed).toContainText('21-23 of 23')
-	expect(await names(page, '#followedStreams')).toEqual(['channel20', 'channel21', 'channel22'])
+	await expect(followed).toContainText(`${total}-${total} of ${total}`)
+	expect(await names(page, '#followedStreams')).toEqual([many[total - 1].user_login])
 	await expect(followed.getByRole('button', { name: 'Next page' })).toBeDisabled()
 })

@@ -449,7 +449,7 @@ export async function revokeToken(clientId: string, token: string, fetchImpl: ty
 	}
 }
 
-/** Every live English stream in the categories. */
+/** Every live stream in the categories, in any language. */
 export async function listJackboxStreams(options: {
 	token: string
 	clientId?: string
@@ -469,7 +469,6 @@ export async function listJackboxStreams(options: {
 	// Get Streams takes up to 100 game_id values, so one search covers every category.
 	for (let page = 0; page < maxPages; page += 1) {
 		const url = new URL('https://api.twitch.tv/helix/streams')
-		url.searchParams.set('language', 'en')
 		url.searchParams.set('first', '100')
 		for (const game of games) url.searchParams.append('game_id', game.game_id)
 		if (cursor !== null) url.searchParams.set('after', cursor)

@@ -453,3 +453,21 @@ test('marks the game once it is used, until it is reloaded', async ({ page }) =>
 	await page.getByRole('button', { name: 'Reload', exact: true }).click()
 	await expect(touched).toHaveCount(0)
 })
+
+test('slides the URL bar in from the top', async ({ page }) => {
+	await openReadyPlayer(page)
+	const width = page.viewportSize()!.width
+	const bar = async () => {
+		const box = await page.locator('#streamURLBar').boundingBox()
+		return box ? [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)] : null
+	}
+	await expect.poll(bar).toEqual([0, 0, width, 40])
+
+	// Submitting a stream closes the bar.
+	await page.locator('#streamURL').fill('https://example.com/live')
+	await page.locator('#streamURL').press('Enter')
+	await expect.poll(bar).toEqual([0, -40, width, 40])
+
+	await openViewMenu(page)
+	await expect.poll(bar).toEqual([0, 0, width, 40])
+})

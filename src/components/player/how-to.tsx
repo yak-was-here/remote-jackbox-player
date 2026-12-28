@@ -1,4 +1,4 @@
-import { Bug } from 'lucide-react'
+import { Bug, SquareText } from 'lucide-react'
 import { useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -81,11 +81,12 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 								Report a <Bug data-icon="inline-end" />
 							</a>
 						</Button>
-						<p className="text-center">
+						<Button asChild variant="outline" className="rounded-full text-foreground">
 							<a href="https://www.yak-was-here.com/work/remote-jackbox-player" target="_blank" rel="noopener noreferrer">
-								About this project
+								About this project <SquareText data-icon="inline-end" />
 							</a>
-							<br />
+						</Button>
+						<p className="text-center">
 							Created by{' '}
 							<a href="https://www.yak-was-here.com/" target="_blank" rel="noopener noreferrer">
 								yak

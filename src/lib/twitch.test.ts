@@ -257,6 +257,8 @@ describe('twitch requests', () => {
 		})
 		expect(result).toMatchObject({ ok: true, streams: [{ user_login: 'first' }, { user_login: 'second' }] })
 		expect(urls).toHaveLength(2)
+		// Streams in every language are wanted.
+		expect(urls.some((url) => url.searchParams.has('language'))).toBe(false)
 		expect(urls[0].searchParams.getAll('game_id')).toEqual(JACKBOX_GAMES.map((game) => game.game_id))
 		expect(urls[1].searchParams.get('after')).toBe('next')
 	})

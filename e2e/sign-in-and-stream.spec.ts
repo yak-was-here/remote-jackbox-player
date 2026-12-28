@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { openAsInstalled } from './no-prompt'
 
-const embedStub = `window.Twitch={Embed:class{constructor(id){document.getElementById(id).appendChild(document.createElement('iframe'))}addEventListener(){}getPlayer(){return{play(){}}}}};window.Twitch.Embed.VIDEO_READY='ready'`
+const embedStub = `window.Twitch={Embed:class{constructor(id){document.getElementById(id).appendChild(document.createElement('iframe'))}addEventListener(){}getPlayer(){return{play(){},isPaused(){return false}}}}};window.Twitch.Embed.VIDEO_READY='ready'`
 
 test.beforeEach(async ({ page }) => {
 	await openAsInstalled(page)
@@ -68,7 +68,7 @@ for (const { error, alerts } of [
 
 test('keeps the Twitch player behind How-To and removes it for a cleared url', async ({ page }) => {
 	await openReadyPlayer(page, `/?streamURL=${encodeURIComponent('https://twitch.tv/somechannel')}`)
-	const embed = page.locator('#twitchStream iframe')
+	const embed = page.locator('#twitchVideo iframe')
 	await expect(embed).toHaveCount(1)
 
 	// A stream in the URL opens the menu for a moment. Wait for it to close.

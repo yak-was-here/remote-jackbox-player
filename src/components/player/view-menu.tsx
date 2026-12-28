@@ -25,7 +25,7 @@ export function ViewMenu({ player }: { player: PlayerController }) {
 	}
 	// Listed top to bottom, ending next to the close button.
 	const items: MenuItem[] = [
-		{ id: 'howToButton', label: 'How-To', icon: CircleHelp, onClick: player.onHowTo },
+		{ id: 'howToButton', label: 'How-to', icon: CircleHelp, onClick: player.onHowTo },
 		...(player.canFullscreen ? [fullscreen] : []),
 		{ id: 'changeLayoutButton', label: 'Change layout', icon: LayoutPanelLeft, onClick: player.onChangeLayout },
 		{ id: 'settingsButton', label: 'Settings', icon: Settings, onClick: player.onSettings },

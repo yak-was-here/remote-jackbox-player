@@ -66,7 +66,7 @@ for (const { error, alerts } of [
 	})
 }
 
-test('keeps the Twitch player behind How-To and removes it for a cleared url', async ({ page }) => {
+test('keeps the Twitch player behind How-to and removes it for a cleared url', async ({ page }) => {
 	await openReadyPlayer(page, `/?streamURL=${encodeURIComponent('https://twitch.tv/somechannel')}`)
 	const embed = page.locator('#twitchVideo iframe')
 	await expect(embed).toHaveCount(1)

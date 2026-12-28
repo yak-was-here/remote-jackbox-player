@@ -61,7 +61,7 @@ test('labels every control while the menu is open', async ({ page, isMobile }) =
 	await openReadyPlayer(page)
 	await openViewMenu(page)
 	// A phone starts in swap layout, which reloads the pane on top. Split asks which.
-	const names = ['How-To', ...(isMobile ? ['Full screen'] : []), 'Change layout', 'Settings', 'Find', isMobile ? 'Reload Stream' : 'Reload']
+	const names = ['How-to', ...(isMobile ? ['Full screen'] : []), 'Change layout', 'Settings', 'Find', isMobile ? 'Reload Stream' : 'Reload']
 	const tooltip = (name: string) => page.getByRole('tooltip', { name, exact: true })
 	for (const name of names) await expect(tooltip(name)).toBeVisible()
 

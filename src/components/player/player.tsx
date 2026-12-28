@@ -140,9 +140,12 @@ export function Player({ player }: { player: PlayerController }) {
 					<AlertDialogContent id="fullscreenPrompt">
 						<AlertDialogHeader>
 							<AlertDialogTitle>Play in full screen?</AlertDialogTitle>
-							<AlertDialogDescription>It hides the browser bar, leaving more room for the stream and the game.</AlertDialogDescription>
+							<AlertDialogDescription>It hides the browser bar, leaving more room for the stream and the game. Settings can turn this question back on.</AlertDialogDescription>
 						</AlertDialogHeader>
 						<AlertDialogFooter>
+							<AlertDialogCancel variant="ghost" onClick={() => player.onAskFullscreen(false)}>
+								Never
+							</AlertDialogCancel>
 							<AlertDialogCancel>Not now</AlertDialogCancel>
 							<AlertDialogAction onClick={player.onAcceptFullscreen}>Full screen</AlertDialogAction>
 						</AlertDialogFooter>

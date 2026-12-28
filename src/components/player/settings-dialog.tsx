@@ -118,6 +118,16 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 						</div>
 						<Switch id="includeNaughtySwitch" checked={player.includeNaughty} onCheckedChange={player.onIncludeNaughty} />
 					</div>
+					{/* Only where the question can be asked at all. */}
+					{player.canFullscreen ? (
+						<div className="flex items-start justify-between gap-4">
+							<div className="flex flex-col gap-1">
+								<Label htmlFor="askFullscreenSwitch">Ask to play in full screen</Label>
+								<p className="text-muted-foreground">Asks each time the app is opened.</p>
+							</div>
+							<Switch id="askFullscreenSwitch" checked={player.askFullscreen} onCheckedChange={player.onAskFullscreen} />
+						</div>
+					) : null}
 					<div className="flex items-center justify-between gap-4">
 						<Label htmlFor="invertUiSwitch">Invert UI</Label>
 						<Switch id="invertUiSwitch" checked={player.invertUi} onCheckedChange={player.onInvertUi} />

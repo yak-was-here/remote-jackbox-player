@@ -6,6 +6,7 @@ export const STORAGE_KEYS = {
 	invertUi: 'rjp-invertUI',
 	splitRatio: 'rjp-splitRatio',
 	includeNaughty: 'rjp-includeNaughtyPack',
+	askFullscreen: 'rjp-askFullscreen',
 	twitchDisconnected: 'rjp-twitchDisconnected',
 	twitchAuthToken: 'rjp-twitchAuthToken',
 	afterAuthAction: 'rjp-afterAuthAction',
@@ -84,10 +85,19 @@ export function writeIncludeNaughty(store: KeyValueStore, include: boolean): voi
 	store.setItem(STORAGE_KEYS.includeNaughty, String(include))
 }
 
+/** On unless it has been turned off: ask on each load to play in full screen. */
+export function readAskFullscreen(store: KeyValueStore): boolean {
+	return store.getItem(STORAGE_KEYS.askFullscreen) !== 'false'
+}
+
+export function writeAskFullscreen(store: KeyValueStore, ask: boolean): void {
+	store.setItem(STORAGE_KEYS.askFullscreen, String(ask))
+}
+
 /** Forgets every choice in Settings, so each reads as its default again. The Twitch connection is not a setting. */
 export function clearSettings(store: KeyValueStore): void {
-	const { activeView, viewerLimit, invertUi, splitRatio, includeNaughty } = STORAGE_KEYS
-	for (const key of [activeView, viewerLimit, invertUi, splitRatio, includeNaughty]) store.removeItem(key)
+	const { activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen } = STORAGE_KEYS
+	for (const key of [activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen]) store.removeItem(key)
 }
 
 // Twitch signs a returning person straight back in unless it is told to ask, so remember that they disconnected.

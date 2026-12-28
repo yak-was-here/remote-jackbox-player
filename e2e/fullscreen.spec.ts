@@ -39,3 +39,25 @@ test('does not ask when opened from a home screen', async ({ page }) => {
 	await openReadyPlayer(page)
 	await expect(page.getByRole('alertdialog')).toHaveCount(0)
 })
+
+test('stays quiet after Never, until the setting is turned back on', async ({ page, isMobile }) => {
+	test.skip(!isMobile, 'only phones and tablets are asked')
+	await openReadyPlayer(page)
+	const prompt = page.getByRole('alertdialog', { name: 'Play in full screen?' })
+	await prompt.getByRole('button', { name: 'Never' }).click()
+	await expect(prompt).toHaveCount(0)
+	await page.reload()
+	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/)
+	await expect(prompt).toHaveCount(0)
+
+	const menu = page.locator('#menuButton')
+	await expect(async () => {
+		if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click()
+		await page.locator('#settingsButton').click({ timeout: 2000 })
+	}).toPass()
+	const ask = page.getByRole('switch', { name: 'Ask to play in full screen' })
+	await expect(ask).not.toBeChecked()
+	await ask.click()
+	await page.reload()
+	await expect(prompt).toBeVisible()
+})

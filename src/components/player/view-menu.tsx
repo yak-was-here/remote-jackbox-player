@@ -34,13 +34,11 @@ export function ViewMenu({ player }: { player: PlayerController }) {
 	]
 	// The menu sits on the side away from the thumb that uses the pane buttons.
 	const onRight = !player.invertUi
-	// Raised clear of the game's buttons on a tall screen, but not when there is little height, as above a keyboard.
-	const raised = !player.sideBySide && (player.height ?? 0) >= 520
 
 	return (
 		<div
 			id="menu"
-			className={cn('pointer-events-none absolute bottom-0 z-50 overflow-hidden text-2xl', raised ? 'mb-36' : 'mb-4', onRight ? 'right-0' : 'left-0')}
+			className={cn('pointer-events-none absolute bottom-0 z-50 overflow-hidden text-2xl portrait:mb-36 landscape:mb-4', onRight ? 'right-0' : 'left-0')}
 			onMouseEnter={player.stopPeek}
 		>
 			<div id="menuItems" className={cn('flex flex-col overflow-hidden transition-all', player.menuOpen ? 'h-auto' : 'invisible h-0')}>

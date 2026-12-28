@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { openAsInstalled } from './no-prompt'
+
 const embedStub = `window.Twitch={Embed:class{constructor(id){document.getElementById(id).appendChild(document.createElement('iframe'))}addEventListener(){}getPlayer(){return{play(){}}}}};window.Twitch.Embed.VIDEO_READY='ready'`
 
 test.beforeEach(async ({ page }) => {
-	// The full screen question has its own tests.
-	await page.addInitScript(() => sessionStorage.setItem('rjp-fullscreenAsked', 'true'))
+	await openAsInstalled(page)
 	await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.fulfill({ contentType: 'text/html', body: 'stub' }))
 	await page.route('https://embed.twitch.tv/embed/v1.js', (route) => route.fulfill({ contentType: 'application/javascript', body: embedStub }))
 })

@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test'
 
+import { openAsInstalled } from './no-prompt'
+
 test.beforeEach(async ({ page }) => {
-	// The full screen question has its own tests.
-	await page.addInitScript(() => sessionStorage.setItem('rjp-fullscreenAsked', 'true'))
+	await openAsInstalled(page)
 	await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.fulfill({ contentType: 'text/html', body: 'stub' }))
 	await page.goto('/')
 	// The first load compiles on the dev server, which can take a while when tests run side by side.

@@ -15,7 +15,7 @@ export function PaneControls({
 	kind: 'stream' | 'game'
 }) {
 	const layout = layoutForView(player.view, player.streamInFront)
-	const onLeft = player.handedness === 'left'
+	const onLeft = !player.invertUi
 	const tooltipSide = onLeft ? 'right' : 'left'
 	const behindSwap = player.view === 'swap' && (kind === 'stream' ? !player.streamInFront : player.streamInFront)
 	// Scroll and swipe views show one pane at a time, so only its controls.

@@ -55,20 +55,29 @@ describe('usePlayer stream url', () => {
 	})
 })
 
-describe('usePlayer views', () => {
-	it('remembers the chosen view', () => {
+describe('usePlayer layouts', () => {
+	it('remembers the chosen layout', () => {
 		const { result } = renderPlayer()
 		act(() => result.current.onSelectView('split'))
 		expect(result.current.view).toBe('split')
 		expect(localStorage.getItem(STORAGE_KEYS.activeView)).toBe('split')
 	})
 
-	it('swaps the panes when Swap View is chosen again', () => {
+	it('goes back to the defaults on reset, and stays connected to Twitch', () => {
+		localStorage.setItem(STORAGE_KEYS.twitchAuthToken, 'token')
 		const { result } = renderPlayer()
-		act(() => result.current.onSelectView('swap'))
-		expect(result.current.streamInFront).toBe(true)
-		act(() => result.current.onSelectView('swap'))
-		expect(result.current.streamInFront).toBe(false)
+		act(() => {
+			result.current.onSelectView('swipe')
+			result.current.onPreferSmall(false)
+			result.current.onIncludeNaughty(true)
+			result.current.onInvertUi(true)
+			result.current.onSplit(0.3, true)
+		})
+		act(() => result.current.onResetSettings())
+		expect(result.current).toMatchObject({ preferSmall: true, includeNaughty: false, invertUi: false, splitRatio: 0.5 })
+		expect(result.current.view).not.toBe('swipe')
+		expect(localStorage.getItem(STORAGE_KEYS.activeView)).toBeNull()
+		expect(localStorage.getItem(STORAGE_KEYS.twitchAuthToken)).toBe('token')
 	})
 
 	it('opens How-To without leaving the stream', () => {

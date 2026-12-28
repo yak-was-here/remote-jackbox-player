@@ -165,24 +165,27 @@
 	pointer-events: none;
 }
 
-@media (orientation: landscape) {
-	#player[data-view='split'] #streamPane {
-		width: clamp(200px, calc(100% * var(--split)), calc(100% - 212px));
-		height: 100%;
-	}
+/* Set from the screen, not by a media query, so that a soft keyboard cannot turn the panes. */
+#player[data-side-by-side][data-view='split'] #viewPanes {
+	flex-direction: row;
+}
 
-	#splitDivider {
-		width: 12px;
-		height: 100%;
-		cursor: col-resize;
-	}
+#player[data-side-by-side][data-view='split'] #streamPane {
+	width: clamp(200px, calc(100% * var(--split)), calc(100% - 212px));
+	height: 100%;
+}
 
-	#splitDivider::before {
-		inset: 0 -8px;
-	}
+#player[data-side-by-side] #splitDivider {
+	width: 12px;
+	height: 100%;
+	cursor: col-resize;
+}
 
-	#splitDivider span {
-		width: 4px;
-		height: 48px;
-	}
+#player[data-side-by-side] #splitDivider::before {
+	inset: 0 -8px;
+}
+
+#player[data-side-by-side] #splitDivider span {
+	width: 4px;
+	height: 48px;
 }

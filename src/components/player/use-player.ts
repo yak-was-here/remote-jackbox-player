@@ -135,6 +135,8 @@ export function usePlayer(search: PlayerSearch) {
 	const [followedStreams, setFollowedStreams] = useState<FollowedJackboxStream[]>([])
 	const [followedNeedsAuth, setFollowedNeedsAuth] = useState(false)
 	const [height, setHeight] = useState<number | null>(null)
+	const [sideBySide, setSideBySide] = useState(false)
+	const [fullscreenPrompt, setFullscreenPrompt] = useState(false)
 	const [canFullscreen, setCanFullscreen] = useState(false)
 	const [fullscreen, setFullscreen] = useState(false)
 	// Which pane scroll and swipe views are showing.
@@ -332,18 +334,17 @@ export function usePlayer(search: PlayerSearch) {
 		const sessionStore = browserSessionStorage()
 		if (!local || !sessionStore) return
 
-		// A picked view is saved and always wins. Until then the screen decides.
-		const phone = window.matchMedia(PHONE_QUERY)
-		const applyView = () => setViewState(readView(local) ?? startingView(phone.matches))
-		applyView()
 		setViewerLimit(readViewerLimit(local))
 		setIncludeNaughty(readIncludeNaughty(local))
 		setInvertUi(readInvertUi(local))
 		setSplitRatio(readSplitRatio(local))
-		phone.addEventListener('change', applyView)
 
 		// Offered on phones and tablets. An iPhone cannot do it, and a computer has its own key.
-		setCanFullscreen(Boolean(document.fullscreenEnabled) && window.matchMedia('(pointer: coarse)').matches)
+		const offerFullscreen = Boolean(document.fullscreenEnabled) && window.matchMedia('(pointer: coarse)').matches
+		setCanFullscreen(offerFullscreen)
+		// Browsers only go full screen from a tap, so ask. Once a visit, and not when opened from a home screen.
+		const installed = offerFullscreen && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+		if (offerFullscreen && !installed && sessionStore.getItem(SESSION_KEYS.fullscreenAsked) === null) setFullscreenPrompt(true)
 		const onFullscreenChange = () => setFullscreen(document.fullscreenElement !== null)
 		document.addEventListener('fullscreenchange', onFullscreenChange)
 
@@ -416,8 +417,16 @@ export function usePlayer(search: PlayerSearch) {
 		// Moving from the stream frame to the game frame tells this page nothing, so look now and then too.
 		const focusCheck = window.setInterval(watchFocus, 500)
 
+		const touch = window.matchMedia('(pointer: coarse)')
+		let width: number | null = null
 		const onResize = () => {
 			setHeight(window.innerHeight)
+			// A soft keyboard takes height but no width, and must not change the layout under the typing.
+			if (touch.matches && window.innerWidth === width) return
+			width = window.innerWidth
+			setSideBySide(window.matchMedia('(orientation: landscape)').matches)
+			// A picked layout is saved and always wins. Until then the screen decides.
+			setViewState(readView(local) ?? startingView(window.matchMedia(PHONE_QUERY).matches))
 		}
 		onResize()
 		window.addEventListener('resize', onResize)
@@ -444,7 +453,6 @@ export function usePlayer(search: PlayerSearch) {
 			window.removeEventListener('resize', onResize)
 			window.removeEventListener('blur', onBlur)
 			window.clearInterval(focusCheck)
-			phone.removeEventListener('change', applyView)
 			document.removeEventListener('fullscreenchange', onFullscreenChange)
 			window.clearInterval(interval)
 			document.removeEventListener('visibilitychange', onVisible)
@@ -454,7 +462,7 @@ export function usePlayer(search: PlayerSearch) {
 
 	const resolution: StreamResolution = resolveStreamInput(activeUrl)
 	// Every control is labelled while the menu is open, unless something is in front of them.
-	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !reloadOpen
+	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !reloadOpen && !fullscreenPrompt
 
 	function showPane(pane: PaneId) {
 		const panes = panesRef.current
@@ -471,6 +479,12 @@ export function usePlayer(search: PlayerSearch) {
 		const position = vertical ? panes.scrollTop : panes.scrollLeft
 		const target = Math.round(position / size) * size
 		if (size > 0 && Math.abs(position - target) > 1) panes.scrollTo({ [vertical ? 'top' : 'left']: target, behavior: 'smooth' })
+	}
+
+	function toggleFullscreen() {
+		const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+		// A browser may refuse, which leaves things as they were.
+		change.catch(() => undefined)
 	}
 
 	function showView(next: ViewId) {
@@ -511,6 +525,8 @@ export function usePlayer(search: PlayerSearch) {
 		followedStreams,
 		followedNeedsAuth,
 		height,
+		sideBySide,
+		fullscreenPrompt,
 		canFullscreen,
 		fullscreen,
 		resolution,
@@ -563,9 +579,14 @@ export function usePlayer(search: PlayerSearch) {
 		},
 		onFullscreen() {
 			closeMenu()
-			const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })
-			// A browser may refuse, which leaves things as they were.
-			change.catch(() => undefined)
+			toggleFullscreen()
+		},
+		onAcceptFullscreen() {
+			toggleFullscreen()
+		},
+		onFullscreenPrompt(open: boolean) {
+			setFullscreenPrompt(open)
+			if (!open) browserSessionStorage()?.setItem(SESSION_KEYS.fullscreenAsked, 'true')
 		},
 		onFind() {
 			void findStream()

@@ -4,10 +4,6 @@ import { clampSplit, DEFAULT_SPLIT, DIVIDER_PX, DOUBLE_TAP_MS, DRAG_START_PX, SP
 
 import type { PlayerController } from './use-player'
 
-function isSideBySide(): boolean {
-	return window.matchMedia('(orientation: landscape)').matches
-}
-
 export function SplitDivider({ player }: { player: PlayerController }) {
 	const [dragging, setDragging] = useState(false)
 	const pressedAt = useRef({ x: 0, y: 0 })
@@ -16,7 +12,7 @@ export function SplitDivider({ player }: { player: PlayerController }) {
 
 	function measure(divider: HTMLElement) {
 		const panes = divider.parentElement!.getBoundingClientRect()
-		const sideBySide = isSideBySide()
+		const { sideBySide } = player
 		return { start: sideBySide ? panes.left : panes.top, total: sideBySide ? panes.width : panes.height, sideBySide }
 	}
 

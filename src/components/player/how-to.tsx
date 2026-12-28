@@ -1,4 +1,5 @@
 import { Bug } from 'lucide-react'
+import { useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -6,19 +7,21 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import type { PlayerController } from './use-player'
 
 export function HowToDialog({ player }: { player: PlayerController }) {
+	const bodyRef = useRef<HTMLDivElement>(null)
+
 	return (
 		<Dialog open={player.howToOpen} onOpenChange={player.setHowToOpen}>
 			<DialogContent
 				id="howTo"
-				tabIndex={-1}
-				className="pane-background max-h-[85dvh] overflow-y-auto text-lg sm:max-w-xl"
-				// Focusing the first link would scroll past the top.
+				className="pane-background flex max-h-[85dvh] flex-col px-0 pt-11 text-lg sm:max-w-xl"
+				// Focusing the first link would scroll past the top. The scrolling part takes the arrow keys.
 				onOpenAutoFocus={(event) => {
 					event.preventDefault()
-					;(event.currentTarget as HTMLElement).focus()
+					bodyRef.current?.focus()
 				}}
 			>
-				<div className="flex flex-col gap-4 px-4 pt-8 pb-4">
+				{/* Starts below the close button, which stays put while this scrolls. */}
+				<div ref={bodyRef} id="howToBody" tabIndex={-1} className="flex min-h-0 flex-col gap-4 overflow-y-auto px-8 pb-4 outline-none">
 					<DialogTitle className="text-center text-3xl leading-tight font-bold">
 						🎮
 						<br />

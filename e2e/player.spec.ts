@@ -1,5 +1,10 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 
+// The full screen question has its own tests, and would cover every phone page here.
+test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() => sessionStorage.setItem('rjp-fullscreenAsked', 'true'))
+})
+
 async function openReadyPlayer(page: Page) {
 	await page.goto('/')
 	// The first load compiles on the dev server, which can take a while when tests run side by side.
@@ -653,4 +658,57 @@ test('can be added to a home screen without the browser bar', async ({ page, req
 test('never shows a white page past the app', async ({ page }) => {
 	await openReadyPlayer(page)
 	await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(19, 78, 74)')
+})
+
+test.describe('soft keyboard', () => {
+	// Height goes and width stays, as when a keyboard opens.
+	for (const screen of [
+		{ name: 'a phone', width: 390, height: 844, typing: 330, view: 'swap', sideBySide: false },
+		{ name: 'a tablet held sideways', width: 1180, height: 820, typing: 420, view: 'split', sideBySide: true },
+	]) {
+		test.describe(screen.name, () => {
+			test.use({ viewport: { width: screen.width, height: screen.height }, hasTouch: true, isMobile: true })
+
+			test('shrinks the app without changing the layout', async ({ page }) => {
+				await openReadyPlayer(page)
+				const player = page.locator('#player')
+				await expect(player).toHaveAttribute('data-view', screen.view)
+
+				await page.setViewportSize({ width: screen.width, height: screen.typing })
+				await expect(player).toHaveAttribute('style', new RegExp(`height: ${screen.typing}px`))
+				await expect(player).toHaveAttribute('data-view', screen.view)
+				await expect(page.locator('#player[data-side-by-side]')).toHaveCount(screen.sideBySide ? 1 : 0)
+			})
+		})
+	}
+
+	test('asks the browser to resize the page for it', async ({ page }) => {
+		await openReadyPlayer(page)
+		await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /interactive-widget=resizes-content/)
+	})
+})
+
+test('keeps the close button in place while a dialog scrolls', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 360 })
+	await openReadyPlayer(page)
+	for (const [button, dialog, body] of [
+		['#settingsButton', '#settings', '#settingsBody'],
+		['#howToButton', '#howTo', '#howToBody'],
+	]) {
+		await openViewMenu(page)
+		await page.locator(button).click()
+		const close = page.locator(dialog).getByRole('button', { name: 'Close' })
+		await expect(close).toBeInViewport()
+		// Let the dialog finish opening.
+		await page.waitForTimeout(300)
+		const before = await close.boundingBox()
+		const scrolled = await page.locator(body).evaluate((element) => {
+			element.scrollTop = element.scrollHeight
+			return element.scrollTop
+		})
+		expect(scrolled).toBeGreaterThan(0)
+		expect(await close.boundingBox()).toEqual(before)
+		await close.click()
+		await expect(page.locator(dialog)).toHaveCount(0)
+	}
 })

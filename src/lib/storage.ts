@@ -15,6 +15,7 @@ export const STORAGE_KEYS = {
 export const SESSION_KEYS = {
 	oauthState: 'rjp-oauthState',
 	oauthCallback: 'rjp-oauthCallback',
+	fullscreenAsked: 'rjp-fullscreenAsked',
 } as const
 
 export const VIEW_IDS = ['split', 'swap', 'scroll', 'swipe'] as const

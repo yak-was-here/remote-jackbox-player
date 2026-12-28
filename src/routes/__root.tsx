@@ -17,7 +17,8 @@ export const Route = createRootRoute({
 	head: () => ({
 		meta: [
 			{ charSet: 'utf-8' },
-			{ name: 'viewport', content: 'width=device-width, initial-scale=1' },
+			// The page shrinks to what is above the soft keyboard, instead of sliding up behind it.
+			{ name: 'viewport', content: 'width=device-width, initial-scale=1, interactive-widget=resizes-content' },
 			{ title: 'Remote Jackbox Player' },
 			// Added to a home screen, the site opens without the browser bar.
 			{ name: 'mobile-web-app-capable', content: 'yes' },

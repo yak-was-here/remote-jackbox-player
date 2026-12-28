@@ -74,6 +74,7 @@ export function Player({ player }: { player: PlayerController }) {
 			<main
 				id="player"
 				data-view={player.view}
+				data-side-by-side={player.sideBySide || undefined}
 				className={cn('relative w-screen overflow-hidden', player.height === null && 'h-dvh')}
 				style={
 					{
@@ -127,6 +128,18 @@ export function Player({ player }: { player: PlayerController }) {
 							) : (
 								<AlertDialogAction onClick={player.onConfirmReloadGame}>Reload</AlertDialogAction>
 							)}
+						</AlertDialogFooter>
+					</AlertDialogContent>
+				</AlertDialog>
+				<AlertDialog open={player.fullscreenPrompt} onOpenChange={player.onFullscreenPrompt}>
+					<AlertDialogContent id="fullscreenPrompt">
+						<AlertDialogHeader>
+							<AlertDialogTitle>Play in full screen?</AlertDialogTitle>
+							<AlertDialogDescription>It hides the browser bar, leaving more room for the stream and the game.</AlertDialogDescription>
+						</AlertDialogHeader>
+						<AlertDialogFooter>
+							<AlertDialogCancel>Not now</AlertDialogCancel>
+							<AlertDialogAction onClick={player.onAcceptFullscreen}>Full screen</AlertDialogAction>
 						</AlertDialogFooter>
 					</AlertDialogContent>
 				</AlertDialog>

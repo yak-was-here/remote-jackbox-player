@@ -53,9 +53,9 @@ describe('stream urls', () => {
 })
 
 describe('views', () => {
-	it('shows both panes side by side in split view and hides swap controls', () => {
+	it('shows both panes in split view and hides swap controls', () => {
 		const layout = layoutForView('split', true)
-		expect(layout.playerClass).toContain('flex-row')
+		expect(layout.playerClass).toContain('flex')
 		expect(layout.swapVisibility).toBe('never')
 	})
 

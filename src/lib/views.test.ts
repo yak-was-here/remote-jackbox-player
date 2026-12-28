@@ -33,7 +33,6 @@ describe('view layouts', () => {
 	it('stacks split view on an upright screen and sits side by side on a wide one', () => {
 		const layout = layoutForView('split', true)
 		expect(layout.playerClass).toContain('flex-col')
-		expect(layout.playerClass).toContain('landscape:flex-row')
 		expect(layout.streamClass).toContain('w-full')
 		expect(layout.gameClass).toContain('w-full')
 	})

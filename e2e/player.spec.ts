@@ -6,15 +6,7 @@ async function openReadyPlayer(page: Page) {
 	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/, { timeout: 15_000 })
 }
 
-/** A phone closes the view menu shortly after load, so it has to be opened again. */
-async function openMenuOnPhone(page: Page, isMobile: boolean) {
-	if (!isMobile) return
-	const menu = page.locator('#menuButton')
-	await expect(menu).toHaveAttribute('aria-expanded', 'false')
-	await menu.click()
-}
-
-test('loads, switches panes, and keeps the saved view', async ({ page, isMobile }) => {
+test('loads, switches panes, and keeps the saved layout', async ({ page, isMobile }) => {
 	const pageErrors: string[] = []
 	page.on('pageerror', (error) => pageErrors.push(error.message))
 
@@ -23,14 +15,11 @@ test('loads, switches panes, and keeps the saved view', async ({ page, isMobile 
 	// Phones start in swap view, larger screens in split view.
 	await expect(page.locator('#player')).toHaveAttribute('data-view', isMobile ? 'swap' : 'split')
 
-	await openMenuOnPhone(page, isMobile)
-	await page.locator('#setupSplitViewButton').click()
-	await expect(page.locator('#player')).toHaveAttribute('data-view', 'split')
+	await pickLayout(page, 'Split')
 	await expect(page.locator('#startPane')).toBeVisible()
 	await expect(page.locator('#gameFrame')).toBeVisible()
 
-	await page.locator('#setupSwapViewButton').click()
-	await expect(page.locator('#player')).toHaveAttribute('data-view', 'swap')
+	await pickLayout(page, 'Swap')
 
 	await page.reload()
 	await expect(page.locator('#player')).toHaveAttribute('data-view', 'swap')
@@ -44,17 +33,15 @@ test('loads, switches panes, and keeps the saved view', async ({ page, isMobile 
 			const el = document.elementFromPoint(x, y)
 			return el?.closest('#menu') ? 'menu' : 'outside'
 		},
-		{ x: box.x + box.width + 28, y: box.y + box.height / 2 },
+		{ x: box.x - 28, y: box.y + box.height / 2 },
 	)
 	expect(hit).toBe('outside')
 	expect(pageErrors).toEqual([])
 })
 
-test('scroll view stacks both panes inside the player', async ({ page, isMobile }) => {
+test('scroll layout stacks both panes inside the player', async ({ page }) => {
 	await openReadyPlayer(page)
-	await openMenuOnPhone(page, isMobile)
-	await page.locator('#setupScrollViewButton').click()
-	await expect(page.locator('#player')).toHaveAttribute('data-view', 'scroll')
+	await pickLayout(page, 'Scroll')
 	const scrollable = await page.locator('#viewPanes').evaluate((element) => element.scrollHeight > element.clientHeight + 40)
 	expect(scrollable).toBe(true)
 	await page.locator('#viewPanes').evaluate((element) => {
@@ -66,17 +53,10 @@ test('scroll view stacks both panes inside the player', async ({ page, isMobile 
 test('labels every control while the menu is open', async ({ page, isMobile }) => {
 	await openReadyPlayer(page)
 	await openViewMenu(page)
-	const names = ['Settings', 'How-To', 'Swap View', 'Split View', 'Scroll View', 'Swipe View', 'Find', 'Share']
+	// A phone starts in swap layout, which reloads the pane on top. Split asks which.
+	const names = ['How-To', 'Change layout', 'Settings', 'Find', isMobile ? 'Reload Stream' : 'Reload', 'Share']
 	const tooltip = (name: string) => page.getByRole('tooltip', { name, exact: true })
 	for (const name of names) await expect(tooltip(name)).toBeVisible()
-
-	// The two URL bar labels sit side by side.
-	const label = (name: string) => page.locator('[data-slot="tooltip-content"]').filter({ hasText: name }).first()
-	await expect.poll(async () => {
-		const find = await label('Find').boundingBox()
-		const share = await label('Share').boundingBox()
-		return find && share ? find.x + find.width <= share.x : false
-	}).toBe(true)
 
 	await page.locator('#menuButton').click()
 	for (const name of names) await expect(tooltip(name)).toBeHidden()
@@ -138,7 +118,18 @@ async function openViewMenu(page: Page) {
 			.catch(() => undefined)
 	}
 	if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click()
-	await expect(page.locator('#setupSwapViewButton')).toBeVisible()
+	await expect(page.locator('#changeLayoutButton')).toBeVisible()
+}
+
+async function pickLayout(page: Page, name: 'Swap' | 'Split' | 'Scroll' | 'Swipe') {
+	await openViewMenu(page)
+	await page.locator('#changeLayoutButton').click()
+	await page.getByRole('combobox', { name: 'Layout' }).click()
+	await page.getByRole('option', { name, exact: true }).click()
+	await expect(page.getByRole('listbox')).toHaveCount(0)
+	await page.keyboard.press('Escape')
+	await expect(page.locator('#settings')).toHaveCount(0)
+	await expect(page.locator('#player')).toHaveAttribute('data-view', name.toLowerCase())
 }
 
 async function expectControlOnTop(page: Page, selector: string) {
@@ -172,23 +163,20 @@ test.describe('phone width', () => {
 		await expect(page.locator('#player')).toHaveAttribute('data-view', 'swap')
 		await expectControlOnTop(page, '#menuButton')
 		await page.locator('#menuButton').click()
-		await expect(page.locator('#setupSwipeViewButton')).toBeVisible()
+		await expect(page.locator('#changeLayoutButton')).toBeVisible()
 
-		await page.locator('#setupSwipeViewButton').click()
-		await expect(page.locator('#player')).toHaveAttribute('data-view', 'swipe')
+		await pickLayout(page, 'Swipe')
 		await page.locator('#viewPanes').evaluate((element) => {
 			element.scrollLeft = element.scrollWidth
 		})
 		await expectControlOnTop(page, '#menuButton')
 		await expect(page.locator('#streamURL')).toBeVisible()
-		await expect(page.locator('#setupSwipeViewButton')).toBeVisible()
+		await expect(page.locator('#changeLayoutButton')).toBeVisible()
 	})
 
-	test('split view fits a phone and every view mode can be selected', async ({ page }) => {
+	test('split layout fits a phone and every layout can be picked', async ({ page }) => {
 		await openReadyPlayer(page)
-		await openViewMenu(page)
-		await page.locator('#setupSplitViewButton').click()
-		await expect(page.locator('#player')).toHaveAttribute('data-view', 'split')
+		await pickLayout(page, 'Split')
 
 		const stream = await page.locator('#streamPane').boundingBox()
 		const game = await page.locator('#gameFrame').boundingBox()
@@ -202,17 +190,7 @@ test.describe('phone width', () => {
 		const clipped = await page.locator('#startPane p').first().evaluate((element) => element.scrollWidth > element.clientWidth + 1)
 		expect(clipped).toBe(false)
 
-		const modes = [
-			['setupSwapViewButton', 'swap'],
-			['setupScrollViewButton', 'scroll'],
-			['setupSwipeViewButton', 'swipe'],
-			['setupSplitViewButton', 'split'],
-		] as const
-		for (const [id, view] of modes) {
-			await openViewMenu(page)
-			await page.locator(`#${id}`).click()
-			await expect(page.locator('#player')).toHaveAttribute('data-view', view)
-		}
+		for (const name of ['Swap', 'Scroll', 'Swipe', 'Split'] as const) await pickLayout(page, name)
 	})
 })
 
@@ -229,12 +207,10 @@ test('unknown routes return 404 and a relative home link', async ({ page }) => {
 test.describe('phone paging', () => {
 	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-	for (const [view, button] of [['scroll', '#setupScrollViewButton'], ['swipe', '#setupSwipeViewButton']] as const) {
+	for (const [view, button] of [['scroll', 'Scroll'], ['swipe', 'Swipe']] as const) {
 		test(`${view} view jumps between whole panes and keeps them below the URL bar`, async ({ page }) => {
 			await openReadyPlayer(page)
-			await openViewMenu(page)
-			await page.locator(button).click()
-			await expect(page.locator('#player')).toHaveAttribute('data-view', view)
+			await pickLayout(page, button)
 
 			const bar = page.locator('#streamURLBarControls')
 			const top = async (selector: string) => Math.round((await page.locator(selector).boundingBox())?.y ?? -1)
@@ -258,11 +234,10 @@ test.describe('phone paging', () => {
 test.describe('phone paging settle', () => {
 	test.use({ viewport: { width: 390, height: 844 } })
 
-	for (const [view, button, side] of [['scroll', '#setupScrollViewButton', 'scrollTop'], ['swipe', '#setupSwipeViewButton', 'scrollLeft']] as const) {
+	for (const [view, button, side] of [['scroll', 'Scroll', 'scrollTop'], ['swipe', 'Swipe', 'scrollLeft']] as const) {
 		test(`${view} view does not rest between panes`, async ({ page }) => {
 			await openReadyPlayer(page)
-			await openViewMenu(page)
-			await page.locator(button).click()
+			await pickLayout(page, button)
 			const panes = page.locator('#viewPanes')
 			const size = await panes.evaluate((element, side) => (side === 'scrollTop' ? element.clientHeight : element.clientWidth), side)
 
@@ -317,16 +292,6 @@ test.describe('starting view', () => {
 			await page.getByRole('button', { name: 'Show stream' }).click()
 			await expect(page.locator('#streamControls')).toBeVisible()
 		})
-
-		test('saves swap view when it is picked, even though it is already showing', async ({ page }) => {
-			await openReadyPlayer(page)
-			await expect(page.locator('#player')).toHaveAttribute('data-view', 'swap')
-			expect(await page.evaluate(() => localStorage.getItem('rjp-activeView'))).toBeNull()
-
-			await openViewMenu(page)
-			await page.locator('#setupSwapViewButton').click()
-			await expect.poll(() => page.evaluate(() => localStorage.getItem('rjp-activeView'))).toBe('swap')
-		})
 	})
 })
 
@@ -372,27 +337,62 @@ test.describe('settings', () => {
 		await expect(page.getByRole('switch', { name: 'Invert UI' })).toBeChecked()
 	})
 
-	test('Invert UI moves the menu right and the pane buttons left', async ({ page }) => {
+	test('Invert UI moves the menu left and the pane buttons right', async ({ page }) => {
 		await openReadyPlayer(page)
 		const left = async (selector: string) => Math.round((await page.locator(selector).boundingBox())?.x ?? -1)
-		await expect.poll(() => left('#menuButton')).toBe(0)
-		await expect.poll(() => left('#streamControls')).toBe(350)
+		await expect.poll(() => left('#menuButton')).toBe(350)
+		await expect.poll(() => left('#streamControls')).toBe(0)
 
 		await openSettings(page)
 		await page.getByRole('switch', { name: 'Invert UI' }).click()
 		await page.keyboard.press('Escape')
-		await expect.poll(() => left('#menuButton')).toBe(350)
-		await expect.poll(() => left('#streamControls')).toBe(0)
+		await expect.poll(() => left('#menuButton')).toBe(0)
+		await expect.poll(() => left('#streamControls')).toBe(350)
 	})
 
-	test('puts reload, then settings, above the menu close button', async ({ page }) => {
+	test('puts reload, find, then settings above the menu close button', async ({ page }) => {
 		await openReadyPlayer(page)
-		const close = await page.getByRole('button', { name: 'Close menu' }).boundingBox()
-		const reload = await page.locator('#menuItems .menuItem:last-child button').boundingBox()
-		const settings = await page.locator('#settingsButton').boundingBox()
-		const bottom = (box: typeof close) => Math.round((box?.y ?? 0) + (box?.height ?? 0))
-		expect(bottom(reload)).toBe(Math.round(close?.y ?? -1))
-		expect(bottom(settings)).toBe(Math.round(reload?.y ?? -1))
+		const box = async (selector: string) => (await page.locator(selector).boundingBox())!
+		const stack = ['#settingsButton', '#findStreamButton', '#reloadButton', '#menuButton']
+		for (let index = 1; index < stack.length; index += 1) {
+			const above = await box(stack[index - 1])
+			expect(Math.round(above.y + above.height)).toBe(Math.round((await box(stack[index])).y))
+		}
+	})
+
+	test('highlights the layout when opened from Change layout', async ({ page }) => {
+		await openReadyPlayer(page)
+		await openViewMenu(page)
+		await page.locator('#changeLayoutButton').click()
+		await expect(page.locator('#layoutSetting')).toHaveAttribute('data-highlighted', 'true')
+		await expect(page.getByRole('combobox', { name: 'Layout' })).toBeFocused()
+
+		await page.keyboard.press('Escape')
+		await openSettings(page)
+		await expect(page.locator('#layoutSetting')).not.toHaveAttribute('data-highlighted')
+	})
+
+	test('can all be reset', async ({ page, isMobile }) => {
+		await page.addInitScript(() => {
+			if (sessionStorage.getItem('seeded')) return
+			sessionStorage.setItem('seeded', 'true')
+			localStorage.setItem('rjp-activeView', 'swipe')
+			localStorage.setItem('rjp-splitRatio', '0.3')
+			localStorage.setItem('rjp-preferSmallStreams', 'false')
+			localStorage.setItem('rjp-includeNaughtyPack', 'true')
+			localStorage.setItem('rjp-invertUI', 'true')
+		})
+		await openReadyPlayer(page)
+		await openSettings(page)
+		await page.getByRole('button', { name: 'Reset settings' }).click()
+
+		await expect(page.locator('#player')).toHaveAttribute('data-view', isMobile ? 'swap' : 'split')
+		await expect(page.getByRole('switch', { name: 'Prefer streams with 8 or fewer viewers' })).toBeChecked()
+		await expect(page.getByRole('switch', { name: 'Include The Jackbox Naughty Pack' })).not.toBeChecked()
+		await expect(page.getByRole('switch', { name: 'Invert UI' })).not.toBeChecked()
+		const saved = await page.evaluate(() => Object.keys(localStorage).filter((key) => /activeView|splitRatio|preferSmall|includeNaughty|invertUI/.test(key)))
+		expect(saved).toEqual([])
+		if (!isMobile) await expect(page.locator('#splitDivider')).toHaveAttribute('aria-valuenow', '50')
 	})
 
 	test('offers to connect Twitch', async ({ page }) => {
@@ -410,6 +410,37 @@ test.describe('settings', () => {
 })
 
 test.describe('split divider', () => {
+	for (const touch of [false, true]) {
+		test.describe(touch ? 'on a touch screen' : 'with a mouse', () => {
+			test.use({ viewport: { width: 820, height: 1180 }, hasTouch: touch })
+
+			test('goes back to halves when tapped twice', async ({ page }) => {
+				await page.addInitScript(() => {
+					if (sessionStorage.getItem('seeded')) return
+					sessionStorage.setItem('seeded', 'true')
+					localStorage.setItem('rjp-activeView', 'split')
+					localStorage.setItem('rjp-splitRatio', '0.3')
+				})
+				await openReadyPlayer(page)
+				const divider = page.locator('#splitDivider')
+				await expect(divider).toHaveAttribute('aria-valuenow', '30')
+				const box = (await divider.boundingBox())!
+				const x = box.x + box.width / 2
+				const y = box.y + box.height / 2
+				const press = () => (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
+
+				await press()
+				// Too long apart to count as a pair, and one tap alone moves nothing.
+				await page.waitForTimeout(600)
+				await press()
+				await expect(divider).toHaveAttribute('aria-valuenow', '30')
+				await press()
+				await expect(divider).toHaveAttribute('aria-valuenow', '50')
+				expect(await page.evaluate(() => localStorage.getItem('rjp-splitRatio'))).toBe('0.5000')
+			})
+		})
+	}
+
 	for (const screen of [
 		{ name: 'stacked', viewport: { width: 390, height: 844 }, size: 'height' as const, axis: 'y' as const },
 		{ name: 'side by side', viewport: { width: 1180, height: 820 }, size: 'width' as const, axis: 'x' as const },
@@ -419,8 +450,7 @@ test.describe('split divider', () => {
 
 			test('resizes the panes, stops at 200px, and is remembered', async ({ page }) => {
 				await openReadyPlayer(page)
-				await openViewMenu(page)
-				await page.locator('#setupSplitViewButton').click()
+				await pickLayout(page, 'Split')
 				const sizeOf = async (selector: string) => Math.round((await page.locator(selector).boundingBox())?.[screen.size] ?? -1)
 				const drag = async (to: number) => {
 					const box = (await page.locator('#splitDivider').boundingBox())!
@@ -451,8 +481,7 @@ test.describe('split divider', () => {
 test('marks the game once it is used, until it is reloaded', async ({ page }) => {
 	await page.route('https://jackbox.tv/**', (route) => route.fulfill({ contentType: 'text/html', body: '<input aria-label="Room code">' }))
 	await openReadyPlayer(page)
-	await openViewMenu(page)
-	await page.locator('#setupSplitViewButton').click()
+	await pickLayout(page, 'Split')
 	const touched = page.locator('#gameFrame[data-touched]')
 	await expect(touched).toHaveCount(0)
 
@@ -460,8 +489,8 @@ test('marks the game once it is used, until it is reloaded', async ({ page }) =>
 	await expect(touched).toHaveCount(1)
 
 	await openViewMenu(page)
-	await page.locator('#reloadGameButton').click()
-	await page.getByRole('button', { name: 'Reload', exact: true }).click()
+	await page.locator('#reloadButton').click()
+	await page.getByRole('button', { name: 'Game', exact: true }).click()
 	await expect(touched).toHaveCount(0)
 })
 
@@ -495,10 +524,10 @@ test('reloads the pane that is showing, and closes the menu', async ({ page }) =
 
 	await stream.click()
 	await expect(menu).toHaveAttribute('aria-expanded', 'false')
+	await expect(page.locator('#reload')).toHaveCount(0)
 
+	await page.getByRole('button', { name: 'Show game' }).click()
 	await openViewMenu(page)
-	// Picking swap view again brings the game to the front.
-	await page.locator('#setupSwapViewButton').click()
 	await expect(stream).toHaveCount(0)
 	await game.click()
 	await expect(menu).toHaveAttribute('aria-expanded', 'false')
@@ -506,15 +535,37 @@ test('reloads the pane that is showing, and closes the menu', async ({ page }) =
 	await expect(page.getByRole('tooltip')).toHaveCount(0)
 })
 
-test.describe('menu on a phone held sideways', () => {
-	test.use({ viewport: { width: 740, height: 340 }, hasTouch: true, isMobile: true })
+test('asks which pane to reload in split layout', async ({ page }) => {
+	let loads = 0
+	await page.route('https://jackbox.tv/**', (route) => {
+		loads += 1
+		return route.fulfill({ contentType: 'text/html', body: 'game' })
+	})
+	await page.addInitScript(() => localStorage.setItem('rjp-activeView', 'split'))
+	await openReadyPlayer(page)
+	await expect.poll(() => loads).toBe(1)
+	const reload = async (choice: string) => {
+		await openViewMenu(page)
+		await page.getByRole('button', { name: 'Reload', exact: true }).click()
+		await expect(page.getByRole('alertdialog', { name: 'Reload which pane?' })).toBeVisible()
+		await page.getByRole('button', { name: choice, exact: true }).click()
+		await expect(page.locator('#reload')).toHaveCount(0)
+	}
 
-	test('stays below the URL bar in split view', async ({ page }) => {
-		await page.addInitScript(() => localStorage.setItem('rjp-activeView', 'split'))
+	await reload('Cancel')
+	await reload('Stream')
+	expect(loads).toBe(1)
+	await reload('Game')
+	await expect.poll(() => loads).toBe(2)
+})
+
+test.describe('menu on a phone held sideways', () => {
+	test.use({ viewport: { width: 740, height: 290 }, hasTouch: true, isMobile: true })
+
+	test('stays below the URL bar', async ({ page }) => {
 		await openReadyPlayer(page)
 		await openViewMenu(page)
-		const menu = await page.locator('#menuItems').boundingBox()
-		expect(menu?.y).toBeGreaterThanOrEqual(40)
+		await expect.poll(async () => (await page.locator('#menuItems').boundingBox())?.y).toBeGreaterThanOrEqual(40)
 	})
 })
 

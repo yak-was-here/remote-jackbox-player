@@ -5,25 +5,28 @@ import {
 	browserLocalStorage,
 	browserSessionStorage,
 	clearAfterAuthAction,
+	clearSettings,
 	clearToken,
 	readAfterAuthAction,
+	readDisconnected,
 	readToken,
-	readHandedness,
+	readInvertUi,
 	readIncludeNaughty,
 	readPreferSmall,
 	readSplitRatio,
 	readView,
 	SESSION_KEYS,
 	writeAfterAuthAction,
-	writeHandedness,
+	writeDisconnected,
+	writeInvertUi,
 	writeIncludeNaughty,
 	writePreferSmall,
 	writeSplitRatio,
 	writeToken,
 	writeView,
-	type Handedness,
 	type ViewId,
 } from '@/lib/storage'
+import { DEFAULT_SPLIT } from '@/lib/split'
 import { documentTitleForStream, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, type StreamResolution } from '@/lib/stream-url'
 import {
 	buildAuthorizeUrl,
@@ -112,10 +115,11 @@ export function usePlayer(search: PlayerSearch) {
 	const [activeUrl, setActiveUrl] = useState(initialUrl)
 	const [howToOpen, setHowToOpen] = useState(false)
 	const [settingsOpen, setSettingsOpen] = useState(false)
+	const [layoutHighlighted, setLayoutHighlighted] = useState(false)
 	const [preferSmall, setPreferSmall] = useState(true)
 	const [includeNaughty, setIncludeNaughty] = useState(false)
-	const [handedness, setHandedness] = useState<Handedness>('right')
-	const [splitRatio, setSplitRatio] = useState(0.5)
+	const [invertUi, setInvertUi] = useState(false)
+	const [splitRatio, setSplitRatio] = useState(DEFAULT_SPLIT)
 	const [uiOpen, setUiOpen] = useState(true)
 	const [menuOpen, setMenuOpen] = useState(true)
 	const [shareNotice, setShareNotice] = useState(false)
@@ -161,6 +165,7 @@ export function usePlayer(search: PlayerSearch) {
 
 	async function refreshValidation(token: string) {
 		const result = await validateToken(token)
+		if (sessionRef.current.token !== token) return
 		if (!result.ok) {
 			if (result.status === 401) forgetSession()
 			return
@@ -243,7 +248,7 @@ export function usePlayer(search: PlayerSearch) {
 				clientId: TWITCH_CLIENT_ID,
 				redirectUri: redirectUriForLocation(window.location),
 				state,
-				forceVerify,
+				forceVerify: forceVerify || readDisconnected(local),
 			}),
 		)
 	}
@@ -259,6 +264,7 @@ export function usePlayer(search: PlayerSearch) {
 		setFollowedStatus(followedCountRef.current === 0 ? 'Generating list...' : 'Updating list...')
 		const result = await listFollowedJackboxStreams({ token, userId, games: gamesFor(readIncludeNaughty(browserLocalStorage()!)) })
 		setFollowedStatus(null)
+		if (sessionRef.current.token !== token) return
 		if (!result.ok) {
 			if (result.reason === 'unauthorized') {
 				const validation = await validateToken(token)
@@ -329,7 +335,7 @@ export function usePlayer(search: PlayerSearch) {
 		applyView()
 		setPreferSmall(readPreferSmall(local))
 		setIncludeNaughty(readIncludeNaughty(local))
-		setHandedness(readHandedness(local))
+		setInvertUi(readInvertUi(local))
 		setSplitRatio(readSplitRatio(local))
 		phone.addEventListener('change', applyView)
 
@@ -349,6 +355,7 @@ export function usePlayer(search: PlayerSearch) {
 		if (callback?.type === 'token' && oauthStateMatches(expectedState, callback.grant.state)) {
 			const expiresAt = callback.grant.expiresIn === null ? null : expiresAtFromSeconds(callback.grant.expiresIn)
 			writeToken(local, callback.grant.accessToken, expiresAt)
+			writeDisconnected(local, false)
 			sessionRef.current = {
 				token: callback.grant.accessToken,
 				expiresAt,
@@ -368,8 +375,9 @@ export function usePlayer(search: PlayerSearch) {
 		const action = readAfterAuthAction(local)
 		if (action !== null) {
 			clearAfterAuthAction(local)
-			if (action === 'random') void findStream()
-			else commitUrl(action, false)
+			if (action !== 'random') commitUrl(action, false)
+			// Coming back without signing in must not send the browser to Twitch again.
+			else if (sessionRef.current.token) void findStream()
 		}
 
 		if (tokenForValidation) void refreshValidation(tokenForValidation)
@@ -445,6 +453,9 @@ export function usePlayer(search: PlayerSearch) {
 		if (panes && target) panes.scrollTo({ left: target.offsetLeft, top: target.offsetTop, behavior: 'smooth' })
 	}
 
+	// The pane on top in swap view, or scrolled to in scroll and swipe views.
+	const frontPane: PaneId = view === 'swap' ? (streamInFront ? 'stream' : 'game') : shownPane
+
 	// CSS scroll snapping does not run when a swipe starts inside the Twitch or Jackbox frame, so finish the move here.
 	function settlePanes(panes: HTMLElement, vertical: boolean) {
 		const size = vertical ? panes.clientHeight : panes.clientWidth
@@ -453,15 +464,13 @@ export function usePlayer(search: PlayerSearch) {
 		if (size > 0 && Math.abs(position - target) > 1) panes.scrollTo({ [vertical ? 'top' : 'left']: target, behavior: 'smooth' })
 	}
 
-	function chooseView(next: ViewId) {
+	function showView(next: ViewId) {
 		window.clearTimeout(settleTimer.current)
 		if (next !== view) {
 			panesRef.current?.scrollTo(0, 0)
 			setShownPane('stream')
 		}
 		setViewState(next)
-		const store = browserLocalStorage()
-		if (store) writeView(store, next)
 	}
 
 	return {
@@ -474,9 +483,11 @@ export function usePlayer(search: PlayerSearch) {
 		hintsOpen,
 		howToOpen,
 		settingsOpen,
+		layoutHighlighted,
+		frontPane,
 		preferSmall,
 		includeNaughty,
-		handedness,
+		invertUi,
 		splitRatio,
 		shownPane,
 		panesRef,
@@ -546,7 +557,22 @@ export function usePlayer(search: PlayerSearch) {
 			setHowToOpen(true)
 		},
 		onSettings() {
+			setLayoutHighlighted(false)
 			setSettingsOpen(true)
+		},
+		onChangeLayout() {
+			setLayoutHighlighted(true)
+			setSettingsOpen(true)
+		},
+		onResetSettings() {
+			const store = browserLocalStorage()
+			if (!store) return
+			clearSettings(store)
+			setPreferSmall(readPreferSmall(store))
+			setIncludeNaughty(readIncludeNaughty(store))
+			setInvertUi(readInvertUi(store))
+			setSplitRatio(readSplitRatio(store))
+			showView(startingView(window.matchMedia(PHONE_QUERY).matches))
 		},
 		onPreferSmall(value: boolean) {
 			setPreferSmall(value)
@@ -558,10 +584,10 @@ export function usePlayer(search: PlayerSearch) {
 			const store = browserLocalStorage()
 			if (store) writeIncludeNaughty(store, value)
 		},
-		onHandedness(value: Handedness) {
-			setHandedness(value)
+		onInvertUi(value: boolean) {
+			setInvertUi(value)
 			const store = browserLocalStorage()
-			if (store) writeHandedness(store, value)
+			if (store) writeInvertUi(store, value)
 		},
 		onMenu() {
 			if (!menuOpen) {
@@ -579,8 +605,9 @@ export function usePlayer(search: PlayerSearch) {
 			closeMenu()
 		},
 		onSelectView(next: ViewId) {
-			if (next === 'swap' && view === 'swap') setStreamInFront((value) => !value)
-			chooseView(next)
+			showView(next)
+			const store = browserLocalStorage()
+			if (store) writeView(store, next)
 		},
 		onPanesScroll(panes: HTMLElement) {
 			if (view !== 'scroll' && view !== 'swipe') return
@@ -613,13 +640,15 @@ export function usePlayer(search: PlayerSearch) {
 			if (view === 'scroll' || view === 'swipe') showPane('game')
 			else if (view === 'swap') setStreamInFront(false)
 		},
-		onReloadStream() {
+		onReload() {
 			closeMenu()
-			setEmbedNonce((value) => value + 1)
+			if (view !== 'split' && frontPane === 'stream') setEmbedNonce((value) => value + 1)
+			// Reloading the game is confirmed first, and split view asks which pane.
+			else setReloadOpen(true)
 		},
-		onReloadGame() {
-			closeMenu()
-			setReloadOpen(true)
+		onReloadStream() {
+			setEmbedNonce((value) => value + 1)
+			setReloadOpen(false)
 		},
 		onConfirmReloadGame() {
 			setGameNonce((value) => value + 1)
@@ -637,10 +666,13 @@ export function usePlayer(search: PlayerSearch) {
 		},
 		async onRevoke() {
 			const token = sessionRef.current.token
-			if (token) await revokeToken(TWITCH_CLIENT_ID, token)
+			const store = browserLocalStorage()
+			if (store) writeDisconnected(store, true)
 			forgetSession()
 			setFollowedNeedsAuth(true)
 			setFollowedStreams([])
+			followedCountRef.current = 0
+			if (token) await revokeToken(TWITCH_CLIENT_ID, token)
 		},
 	}
 }

@@ -6,12 +6,12 @@ import {
 	clearToken,
 	isTokenExpired,
 	readToken,
-	readHandedness,
+	readInvertUi,
 	readIncludeNaughty,
 	readPreferSmall,
 	readSplitRatio,
 	readView,
-	writeHandedness,
+	writeInvertUi,
 	writeIncludeNaughty,
 	writePreferSmall,
 	writeSplitRatio,
@@ -38,15 +38,15 @@ describe('local settings', () => {
 		expect(readView(memoryStore({ [STORAGE_KEYS.activeView]: 'default' }))).toBeNull()
 	})
 
-	it('prefers small streams and right-handed controls until changed', () => {
+	it('prefers small streams and uninverted controls until changed', () => {
 		const store = memoryStore()
 		expect(readPreferSmall(store)).toBe(true)
-		expect(readHandedness(store)).toBe('right')
+		expect(readInvertUi(store)).toBe(false)
 
 		writePreferSmall(store, false)
-		writeHandedness(store, 'left')
+		writeInvertUi(store, true)
 		expect(readPreferSmall(store)).toBe(false)
-		expect(readHandedness(store)).toBe('left')
+		expect(readInvertUi(store)).toBe(true)
 	})
 
 	it('remembers where the split divider was left', () => {

@@ -1,9 +1,12 @@
+import { DEFAULT_SPLIT } from './split'
+
 export const STORAGE_KEYS = {
 	activeView: 'rjp-activeView',
 	preferSmallStreams: 'rjp-preferSmallStreams',
-	handedness: 'rjp-handedness',
+	invertUi: 'rjp-invertUI',
 	splitRatio: 'rjp-splitRatio',
 	includeNaughty: 'rjp-includeNaughtyPack',
+	twitchDisconnected: 'rjp-twitchDisconnected',
 	twitchAuthToken: 'rjp-twitchAuthToken',
 	afterAuthAction: 'rjp-afterAuthAction',
 	tokenExpiresAt: 'rjp-twitchTokenExpiresAt',
@@ -38,8 +41,6 @@ export function writeView(store: KeyValueStore, view: ViewId): void {
 	store.setItem(STORAGE_KEYS.activeView, view)
 }
 
-export type Handedness = 'left' | 'right'
-
 /** On unless it has been turned off. */
 export function readPreferSmall(store: KeyValueStore): boolean {
 	return store.getItem(STORAGE_KEYS.preferSmallStreams) !== 'false'
@@ -49,18 +50,19 @@ export function writePreferSmall(store: KeyValueStore, preferSmall: boolean): vo
 	store.setItem(STORAGE_KEYS.preferSmallStreams, String(preferSmall))
 }
 
-export function readHandedness(store: KeyValueStore): Handedness {
-	return store.getItem(STORAGE_KEYS.handedness) === 'left' ? 'left' : 'right'
+/** Off unless it has been turned on. Normally the menu is on the right and the pane buttons on the left. */
+export function readInvertUi(store: KeyValueStore): boolean {
+	return store.getItem(STORAGE_KEYS.invertUi) === 'true'
 }
 
-export function writeHandedness(store: KeyValueStore, handedness: Handedness): void {
-	store.setItem(STORAGE_KEYS.handedness, handedness)
+export function writeInvertUi(store: KeyValueStore, invert: boolean): void {
+	store.setItem(STORAGE_KEYS.invertUi, String(invert))
 }
 
 /** The stream pane's share of split view. Halves until the divider is moved. */
 export function readSplitRatio(store: KeyValueStore): number {
 	const value = Number(store.getItem(STORAGE_KEYS.splitRatio))
-	return value > 0 && value < 1 ? value : 0.5
+	return value > 0 && value < 1 ? value : DEFAULT_SPLIT
 }
 
 export function writeSplitRatio(store: KeyValueStore, ratio: number): void {
@@ -74,6 +76,22 @@ export function readIncludeNaughty(store: KeyValueStore): boolean {
 
 export function writeIncludeNaughty(store: KeyValueStore, include: boolean): void {
 	store.setItem(STORAGE_KEYS.includeNaughty, String(include))
+}
+
+/** Forgets every choice in Settings, so each reads as its default again. The Twitch connection is not a setting. */
+export function clearSettings(store: KeyValueStore): void {
+	const { activeView, preferSmallStreams, invertUi, splitRatio, includeNaughty } = STORAGE_KEYS
+	for (const key of [activeView, preferSmallStreams, invertUi, splitRatio, includeNaughty]) store.removeItem(key)
+}
+
+// Twitch signs a returning person straight back in unless it is told to ask, so remember that they disconnected.
+export function readDisconnected(store: KeyValueStore): boolean {
+	return store.getItem(STORAGE_KEYS.twitchDisconnected) === 'true'
+}
+
+export function writeDisconnected(store: KeyValueStore, disconnected: boolean): void {
+	if (disconnected) store.setItem(STORAGE_KEYS.twitchDisconnected, 'true')
+	else store.removeItem(STORAGE_KEYS.twitchDisconnected)
 }
 
 export function readExpiresAt(store: KeyValueStore): number | null {

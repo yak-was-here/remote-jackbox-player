@@ -1,4 +1,4 @@
-import { Link, Search, X } from 'lucide-react'
+import { Link, X } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -61,19 +61,6 @@ export function StreamBar({ player }: { player: PlayerController }) {
 										<X />
 									</InputGroupButton>
 								) : null}
-								<Hint label="Find" revealed={player.hintsOpen && player.uiOpen} side="bottom" align="end" alignOffset={20}>
-									<InputGroupButton
-										id="findStreamButton"
-										type="button"
-										variant="control"
-										size="icon-sm"
-										className="player-control size-10 rounded-none"
-										aria-label="Find a stream"
-										onClick={player.onFind}
-									>
-										<Search />
-									</InputGroupButton>
-								</Hint>
 								<Hint label="Share" revealed={player.hintsOpen && player.uiOpen} side="bottom" align="end">
 									<InputGroupButton
 										id="shareButton"

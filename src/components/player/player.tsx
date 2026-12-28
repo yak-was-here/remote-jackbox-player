@@ -110,14 +110,23 @@ export function Player({ player }: { player: PlayerController }) {
 				<HowToDialog player={player} />
 				<SettingsDialog player={player} />
 				<AlertDialog open={player.reloadOpen} onOpenChange={player.setReloadOpen}>
-					<AlertDialogContent>
+					<AlertDialogContent id="reload">
 						<AlertDialogHeader>
-							<AlertDialogTitle>Reload the game?</AlertDialogTitle>
-							<AlertDialogDescription>You may lose your spot in the lobby.</AlertDialogDescription>
+							<AlertDialogTitle>{player.view === 'split' ? 'Reload which pane?' : 'Reload the game?'}</AlertDialogTitle>
+							<AlertDialogDescription>
+								{player.view === 'split' ? 'Reloading the game may lose your spot in the lobby.' : 'You may lose your spot in the lobby.'}
+							</AlertDialogDescription>
 						</AlertDialogHeader>
 						<AlertDialogFooter>
 							<AlertDialogCancel>Cancel</AlertDialogCancel>
-							<AlertDialogAction onClick={player.onConfirmReloadGame}>Reload</AlertDialogAction>
+							{player.view === 'split' ? (
+								<>
+									<AlertDialogAction onClick={player.onReloadStream}>Stream</AlertDialogAction>
+									<AlertDialogAction onClick={player.onConfirmReloadGame}>Game</AlertDialogAction>
+								</>
+							) : (
+								<AlertDialogAction onClick={player.onConfirmReloadGame}>Reload</AlertDialogAction>
+							)}
 						</AlertDialogFooter>
 					</AlertDialogContent>
 				</AlertDialog>

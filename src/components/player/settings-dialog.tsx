@@ -1,19 +1,68 @@
+import { useRef } from 'react'
+
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { isViewId, type ViewId } from '@/lib/storage'
+import { cn } from '@/lib/utils'
 
 import { TwitchGlyph } from './twitch-glyph'
 import type { PlayerController } from './use-player'
 
+const layouts: Array<{ value: ViewId; label: string }> = [
+	{ value: 'swap', label: 'Swap' },
+	{ value: 'split', label: 'Split' },
+	{ value: 'scroll', label: 'Scroll' },
+	{ value: 'swipe', label: 'Swipe' },
+]
+
 export function SettingsDialog({ player }: { player: PlayerController }) {
+	const layoutRef = useRef<HTMLButtonElement>(null)
+
 	return (
 		<Dialog open={player.settingsOpen} onOpenChange={player.setSettingsOpen}>
-			<DialogContent id="settings">
+			<DialogContent
+				id="settings"
+				className="max-h-[85dvh] overflow-y-auto"
+				onOpenAutoFocus={(event) => {
+					if (!player.layoutHighlighted) return
+					event.preventDefault()
+					layoutRef.current?.focus()
+				}}
+			>
 				<DialogHeader>
 					<DialogTitle>Settings</DialogTitle>
 					<DialogDescription className="sr-only">Saved on this device.</DialogDescription>
 				</DialogHeader>
+				<div
+					id="layoutSetting"
+					data-highlighted={player.layoutHighlighted || undefined}
+					className={cn('-m-2 flex items-start justify-between gap-4 rounded-lg p-2', player.layoutHighlighted && 'bg-secondary ring-2 ring-ring')}
+				>
+					<div className="flex flex-col gap-1">
+						<Label htmlFor="layoutSelect">Layout</Label>
+						<p className="text-muted-foreground">By default, phones use Swap and larger screens use Split. A layout you pick is remembered.</p>
+					</div>
+					<Select
+						value={player.view}
+						onValueChange={(value) => {
+							if (isViewId(value)) player.onSelectView(value)
+						}}
+					>
+						<SelectTrigger id="layoutSelect" ref={layoutRef} className="w-24 shrink-0">
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent position="popper" align="end">
+							{layouts.map((layout) => (
+								<SelectItem key={layout.value} value={layout.value}>
+									{layout.label}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				</div>
 				<div className="flex items-start justify-between gap-4">
 					<div className="flex flex-col gap-1">
 						<Label htmlFor="preferSmallSwitch">Prefer streams with 8 or fewer viewers</Label>
@@ -30,7 +79,7 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 				</div>
 				<div className="flex items-center justify-between gap-4">
 					<Label htmlFor="invertUiSwitch">Invert UI</Label>
-					<Switch id="invertUiSwitch" checked={player.handedness === 'left'} onCheckedChange={(swapped) => player.onHandedness(swapped ? 'left' : 'right')} />
+					<Switch id="invertUiSwitch" checked={player.invertUi} onCheckedChange={player.onInvertUi} />
 				</div>
 				<div className="flex items-center justify-between gap-4">
 					<div className="flex flex-col gap-1">
@@ -47,6 +96,9 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 						</Button>
 					)}
 				</div>
+				<Button id="resetSettingsButton" type="button" size="sm" variant="outline" onClick={player.onResetSettings}>
+					Reset settings
+				</Button>
 			</DialogContent>
 		</Dialog>
 	)

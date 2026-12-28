@@ -222,8 +222,8 @@ export function FindDialog({ player }: { player: PlayerController }) {
 										</SelectTrigger>
 										<SelectContent position="popper" align="end">
 											{STREAM_SORTS.map((value) => (
-											<SelectItem key={value} value={value}>
-												{sortLabels[value]}
+												<SelectItem key={value} value={value}>
+													{sortLabels[value]}
 												</SelectItem>
 											))}
 										</SelectContent>

@@ -32,10 +32,10 @@ export function PaneControls({
 	const swapShown = layout.swapVisibility === 'always'
 	const reveal = player.hintsOpen
 	const behindSwap = player.view === 'swap' && (kind === 'stream' ? !player.streamInFront : player.streamInFront)
-	// Scroll and swipe views show one pane at a time, so only its controls, and the swap button moves to the other.
+	// Scroll and swipe views show one pane at a time, so only its controls.
 	const paged = player.view === 'scroll' || player.view === 'swipe'
 	const offPage = paged && player.shownPane !== kind
-	const swapLabel = !paged ? 'Swap Views' : kind === 'stream' ? 'Show Game' : 'Show Stream'
+	const swapLabel = kind === 'stream' ? 'Show Game' : 'Show Stream'
 	// Always points at the other pane: below in scroll view, otherwise the game is to the right of the stream.
 	const SwapIcon =
 		player.view === 'scroll' ? (kind === 'stream' ? ArrowDown : ArrowUp) : kind === 'stream' ? ArrowRight : ArrowLeft
@@ -58,7 +58,7 @@ export function PaneControls({
 						variant="control"
 						size="control"
 						className={cn('swapViewButton player-control rounded-none', onLeft ? 'rounded-tr' : 'rounded-tl')}
-						aria-label={paged ? swapLabel : 'Swap views'}
+						aria-label={swapLabel}
 						onClick={player.onSwapPanes}
 					>
 						<SwapIcon />

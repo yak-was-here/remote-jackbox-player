@@ -54,7 +54,7 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 						</li>
 					</ul>
 					<h2 className="mt-4 rounded bg-secondary p-1 text-center font-bold text-primary">How to play</h2>
-					<p className="text-center">Hit Find in the top right to get a game session (requires a Twitch account).</p>
+					<p className="text-center">Use the find feature in the top right to get a game session (requires a Twitch account).</p>
 					<p className="text-center font-bold">OR</p>
 					<p className="text-center">Paste a stream URL in the field above (or select one from the drop-down that appears).</p>
 					<p className="text-center font-bold">THEN</p>

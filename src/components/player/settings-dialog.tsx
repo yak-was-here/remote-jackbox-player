@@ -17,36 +17,20 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 				<div className="flex items-start justify-between gap-4">
 					<div className="flex flex-col gap-1">
 						<Label htmlFor="preferSmallSwitch">Prefer streams with 8 or fewer viewers</Label>
-						<p className="text-muted-foreground">Find picks these first, where you are more likely to get a seat.</p>
+						<p className="text-muted-foreground">The find feature picks these first, where you are more likely to get a seat.</p>
 					</div>
 					<Switch id="preferSmallSwitch" checked={player.preferSmall} onCheckedChange={player.onPreferSmall} />
 				</div>
 				<div className="flex items-start justify-between gap-4">
 					<div className="flex flex-col gap-1">
 						<Label htmlFor="includeNaughtySwitch">Include The Jackbox Naughty Pack</Label>
-						<p className="text-muted-foreground">Adult games. Find and your followed list skip them while this is off.</p>
+						<p className="text-muted-foreground">The find feature and your followed list skip them while this is off.</p>
 					</div>
 					<Switch id="includeNaughtySwitch" checked={player.includeNaughty} onCheckedChange={player.onIncludeNaughty} />
 				</div>
 				<div className="flex items-center justify-between gap-4">
-					<span id="handednessLabel" className="font-medium">
-						Controls
-					</span>
-					<div className="flex" role="group" aria-labelledby="handednessLabel">
-						{(['left', 'right'] as const).map((side) => (
-							<Button
-								key={side}
-								type="button"
-								size="sm"
-								variant={player.handedness === side ? 'default' : 'outline'}
-								className={side === 'left' ? 'rounded-r-none' : 'rounded-l-none'}
-								aria-pressed={player.handedness === side}
-								onClick={() => player.onHandedness(side)}
-							>
-								{side === 'left' ? 'Left-handed' : 'Right-handed'}
-							</Button>
-						))}
-					</div>
+					<Label htmlFor="swapUiSwitch">Swap UI</Label>
+					<Switch id="swapUiSwitch" checked={player.handedness === 'left'} onCheckedChange={(swapped) => player.onHandedness(swapped ? 'left' : 'right')} />
 				</div>
 				<div className="flex items-center justify-between gap-4">
 					<div className="flex flex-col gap-1">

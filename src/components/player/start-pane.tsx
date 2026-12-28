@@ -15,7 +15,7 @@ export function StartPane({ player }: { player: PlayerController }) {
 					<br />
 					Remote Jackbox Player
 				</h1>
-				<p className="max-w-sm">Enter a stream URL above, or connect to Twitch and click Find.</p>
+				<p className="max-w-sm">Enter a stream URL above, or connect to Twitch and use the find feature.</p>
 				{player.authed ? (
 					<Button id="startFindButton" type="button" variant="secondary" className="rounded-full" onClick={player.onFind}>
 						<Search data-icon="inline-start" /> Find

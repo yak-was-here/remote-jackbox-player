@@ -8,12 +8,12 @@ import { Hint } from './hint'
 import type { PlayerController } from './use-player'
 
 const items: Array<{ id: string; label: string; view: ViewId | 'howto' | 'settings'; icon: LucideIcon }> = [
-	{ id: 'settingsButton', label: 'Settings', view: 'settings', icon: Settings },
 	{ id: 'howToButton', label: 'How-To', view: 'howto', icon: CircleHelp },
 	{ id: 'setupSwapViewButton', label: 'Swap View', view: 'swap', icon: Shuffle },
 	{ id: 'setupSplitViewButton', label: 'Split View', view: 'split', icon: Columns2 },
 	{ id: 'setupScrollViewButton', label: 'Scroll View', view: 'scroll', icon: ArrowUpDown },
 	{ id: 'setupSwipeViewButton', label: 'Swipe View', view: 'swipe', icon: MoveHorizontal },
+	{ id: 'settingsButton', label: 'Settings', view: 'settings', icon: Settings },
 ]
 
 export function ViewMenu({ player }: { player: PlayerController }) {
@@ -27,7 +27,7 @@ export function ViewMenu({ player }: { player: PlayerController }) {
 			onMouseEnter={player.stopPeek}
 		>
 			<div id="menuItems" className={cn('flex flex-col overflow-hidden transition-all', player.menuOpen ? 'h-auto' : 'h-0')}>
-				{items.map((item) => {
+				{items.map((item, index) => {
 					const Icon = item.icon
 					const pressed = player.view === item.view
 					return (
@@ -42,7 +42,7 @@ export function ViewMenu({ player }: { player: PlayerController }) {
 									aria-label={item.label}
 									className={cn(
 										'player-control pointer-events-auto rounded-none',
-										item.view === 'settings' && (onRight ? 'rounded-tl' : 'rounded-tr'),
+										index === 0 && (onRight ? 'rounded-tl' : 'rounded-tr'),
 									)}
 									onClick={() => {
 										if (item.view === 'howto') player.onHowTo()

@@ -467,8 +467,8 @@ export async function revokeToken(clientId: string, token: string, fetchImpl: ty
 
 export async function findJackboxStream(options: {
 	token: string
-	/** Pick from streams with few viewers when any are live. */
-	preferSmall?: boolean
+	/** Pick from streams with this many viewers or fewer when any are live. Null picks from them all. */
+	viewerLimit?: number | null
 	clientId?: string
 	games?: readonly JackboxGame[]
 	fetchImpl?: typeof fetch
@@ -501,7 +501,8 @@ export async function findJackboxStream(options: {
 		cursor = next
 	}
 
-	const small = (options.preferSmall ?? true) ? pool.filter((candidate) => isLowViewerStream(candidate)) : []
+	const limit = options.viewerLimit === undefined ? LOW_VIEWER_LIMIT : options.viewerLimit
+	const small = limit === null ? [] : pool.filter((candidate) => isLowViewerStream(candidate, limit))
 	const stream = pickRandomItem(small.length > 0 ? small : pool, random)
 	if (stream === null) {
 		return { ok: false, status: 0, reason: 'empty', message: 'No Jackbox streams are live right now.' }

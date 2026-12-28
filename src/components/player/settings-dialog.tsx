@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
-import { isViewId, type ViewId } from '@/lib/storage'
+import { isViewId, VIEWER_LIMITS, type ViewerLimit, type ViewId } from '@/lib/storage'
 import { cn } from '@/lib/utils'
 
 import { TwitchGlyph } from './twitch-glyph'
@@ -17,6 +18,8 @@ const layouts: Array<{ value: ViewId; label: string }> = [
 	{ value: 'scroll', label: 'Scroll' },
 	{ value: 'swipe', label: 'Swipe' },
 ]
+
+const viewerLimitLabel = (limit: ViewerLimit) => (limit === null ? 'No preference' : `${limit} or less`)
 
 export function SettingsDialog({ player }: { player: PlayerController }) {
 	const layoutRef = useRef<HTMLButtonElement>(null)
@@ -63,12 +66,30 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 						</SelectContent>
 					</Select>
 				</div>
-				<div className="flex items-start justify-between gap-4">
+				<div className="flex flex-col gap-2">
 					<div className="flex flex-col gap-1">
-						<Label htmlFor="preferSmallSwitch">Prefer streams with 8 or fewer viewers</Label>
+						<span id="viewerLimitLabel" className="font-medium">
+							Prefer streams with this many viewers
+						</span>
 						<p className="text-muted-foreground">The find feature picks these first, where you are more likely to get a seat.</p>
 					</div>
-					<Switch id="preferSmallSwitch" checked={player.preferSmall} onCheckedChange={player.onPreferSmall} />
+					<Slider
+						id="viewerLimitSlider"
+						className="py-2"
+						min={0}
+						max={VIEWER_LIMITS.length - 1}
+						step={1}
+						value={[VIEWER_LIMITS.indexOf(player.viewerLimit)]}
+						onValueChange={([index]) => player.onViewerLimit(VIEWER_LIMITS[index])}
+						thumbProps={{ 'aria-labelledby': 'viewerLimitLabel', 'aria-valuetext': viewerLimitLabel(player.viewerLimit) }}
+					/>
+					<div aria-hidden="true" className="grid grid-cols-3 text-xs text-muted-foreground">
+						{VIEWER_LIMITS.map((limit) => (
+							<span key={String(limit)} className={cn('first:text-left last:text-right', 'text-center', limit === player.viewerLimit && 'font-medium text-foreground')}>
+								{viewerLimitLabel(limit)}
+							</span>
+						))}
+					</div>
 				</div>
 				<div className="flex items-start justify-between gap-4">
 					<div className="flex flex-col gap-1">

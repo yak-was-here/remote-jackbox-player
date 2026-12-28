@@ -1,0 +1,131 @@
+import { expect, test, type Page } from '@playwright/test'
+
+import { openAsInstalled } from './no-prompt'
+
+const live = (login: string, viewers: number, gameId = '493174', gameName = 'Jackbox Party Packs') => ({
+	id: `id-${login}`,
+	user_id: `user-${login}`,
+	user_login: login,
+	user_name: login,
+	game_id: gameId,
+	game_name: gameName,
+	type: 'live',
+	title: `${login} is playing`,
+	viewer_count: viewers,
+	started_at: '2027-01-01T00:00:00Z',
+	language: 'en',
+	thumbnail_url: 'https://static-cdn.jtvnw.net/{width}x{height}.jpg',
+	tags: [],
+	is_mature: false,
+})
+
+const streams = [live('crowded', 90), live('quiet', 3), live('quips', 20, '490414', 'Quiplash'), live('friend', 40)]
+
+/** Twitch, with someone signed in who follows one of the live channels. */
+async function signIn(page: Page, followed = [live('friend', 40), live('other', 1, '1', 'Chess')]) {
+	const asked: URL[] = []
+	await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.fulfill({ contentType: 'text/html', body: 'stub' }))
+	await page.route('https://id.twitch.tv/oauth2/validate', (route) =>
+		route.fulfill({ json: { client_id: 'x', login: 'someone', user_id: '1', scopes: ['user:read:follows'], expires_in: 3600 } }),
+	)
+	await page.route('https://api.twitch.tv/helix/streams**', (route) => {
+		const url = new URL(route.request().url())
+		if (url.pathname.endsWith('/followed')) return route.fulfill({ json: { data: followed, pagination: {} } })
+		asked.push(url)
+		const games = url.searchParams.getAll('game_id')
+		return route.fulfill({ json: { data: streams.filter((stream) => games.includes(stream.game_id)), pagination: {} } })
+	})
+	await page.addInitScript(() => localStorage.setItem('rjp-twitchAuthToken', 'token'))
+	return asked
+}
+
+async function openFind(page: Page) {
+	await page.goto('/')
+	// The first load compiles on the dev server, which can take a while when tests run side by side.
+	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/, { timeout: 15_000 })
+	const menu = page.locator('#menuButton')
+	await expect(async () => {
+		if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click()
+		await page.locator('#findStreamButton').click({ timeout: 2000 })
+	}).toPass()
+	await expect(page.getByRole('dialog', { name: 'Find a stream' })).toBeVisible()
+}
+
+const names = (page: Page, within: string) => page.locator(`${within} .findStream`).evaluateAll((rows) => rows.map((row) => row.getAttribute('data-stream-name')))
+
+test.beforeEach(async ({ page }) => {
+	await openAsInstalled(page)
+})
+
+test('lists followed channels first, then everyone by viewers or by game', async ({ page }) => {
+	const asked = await signIn(page)
+	await openFind(page)
+
+	await expect(page.locator('#followedStreams .findStream')).toHaveCount(1)
+	expect(await names(page, '#find')).toEqual(['friend', 'quiet', 'quips', 'crowded'])
+
+	await page.getByRole('button', { name: 'By game' }).click()
+	await expect(page.locator('#find h3')).toHaveText(['Channels you follow', 'Jackbox Party Packs', 'Quiplash'])
+	expect(await names(page, '#find')).toEqual(['friend', 'quiet', 'crowded', 'quips'])
+
+	// The Naughty Pack is not asked for while its setting is off.
+	expect(asked[0].searchParams.getAll('game_id')).not.toContain('1723362790')
+})
+
+test('asks for the Naughty Pack once its setting is on', async ({ page }) => {
+	const asked = await signIn(page)
+	await page.addInitScript(() => localStorage.setItem('rjp-includeNaughtyPack', 'true'))
+	await openFind(page)
+	await expect(page.locator('#allStreams .findStream').first()).toBeVisible()
+	expect(asked[0].searchParams.getAll('game_id')).toContain('1723362790')
+})
+
+test('opens the clicked stream in the stream pane', async ({ page }) => {
+	await signIn(page)
+	await openFind(page)
+	await page.locator('[data-stream-name="quips"]').click()
+	await expect(page.getByRole('dialog')).toHaveCount(0)
+	await expect(page).toHaveURL(/streamURL=https%3A%2F%2Ftwitch\.tv%2Fquips/)
+})
+
+test('picks a stream with few viewers', async ({ page }) => {
+	await signIn(page)
+	await openFind(page)
+	await page.getByRole('button', { name: 'Pick one for me' }).click()
+	await expect(page.getByRole('dialog')).toHaveCount(0)
+	await expect(page).toHaveURL(/twitch\.tv%2Fquiet/)
+})
+
+test('links to the viewer setting and comes back', async ({ page }) => {
+	await signIn(page)
+	await openFind(page)
+	await expect(page.locator('#find')).toContainText('Prefers streams with 8 or less viewers.')
+	await page.locator('#viewerSettingLink').click()
+	await expect(page.locator('#viewerSetting')).toHaveAttribute('data-highlighted', 'true')
+	await expect(page.locator('#viewerLimitSlider [role="slider"]')).toBeFocused()
+	await page.keyboard.press('ArrowLeft')
+	await page.keyboard.press('Escape')
+	await expect(page.locator('#settings')).toHaveCount(0)
+	await expect(page.locator('#find')).toContainText('Prefers streams with 4 or less viewers.')
+})
+
+test('says when no followed channel is playing', async ({ page }) => {
+	await signIn(page, [])
+	await openFind(page)
+	await expect(page.locator('#followedStreams')).toContainText('None of them are playing a Jackbox game.')
+})
+
+test('offers to connect Twitch before there is anything to list', async ({ page }) => {
+	await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.fulfill({ contentType: 'text/html', body: 'stub' }))
+	await openFind(page)
+	await expect(page.locator('#findConnectButton')).toBeVisible()
+	await expect(page.locator('#pickStreamButton')).toHaveCount(0)
+})
+
+test('no longer drops a list down from the stream URL field', async ({ page }) => {
+	await signIn(page)
+	await page.goto('/')
+	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/, { timeout: 15_000 })
+	await expect(page.locator('#streamURL')).toHaveAttribute('placeholder', 'Enter a stream URL')
+	await expect(page.locator('#followedStreamsList')).toHaveCount(0)
+})

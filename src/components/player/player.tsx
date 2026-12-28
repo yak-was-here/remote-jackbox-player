@@ -16,6 +16,7 @@ import { loadTwitchEmbed } from '@/lib/twitch-embed'
 import { cn } from '@/lib/utils'
 import { layoutForView } from '@/lib/views'
 
+import { FindDialog } from './find-dialog'
 import { HowToDialog } from './how-to'
 import { Loading } from './loading'
 import { PaneControls } from './pane-controls'
@@ -112,6 +113,7 @@ export function Player({ player }: { player: PlayerController }) {
 					</section>
 				</div>
 				<HowToDialog player={player} />
+				<FindDialog player={player} />
 				<SettingsDialog player={player} />
 				<AlertDialog open={player.reloadOpen} onOpenChange={player.setReloadOpen}>
 					<AlertDialogContent id="reload">

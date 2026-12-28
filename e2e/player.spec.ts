@@ -394,7 +394,7 @@ test.describe('settings', () => {
 			localStorage.setItem('rjp-includeNaughtyPack', 'true')
 			localStorage.setItem('rjp-invertUI', 'true')
 			localStorage.setItem('rjp-askFullscreen', 'false')
-			localStorage.setItem('rjp-findGrouping', 'game')
+			localStorage.setItem('rjp-findGrouping', 'all')
 			localStorage.setItem('rjp-findSort', 'name')
 		})
 		await openReadyPlayer(page)

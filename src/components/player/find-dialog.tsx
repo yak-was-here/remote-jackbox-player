@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, LoaderCircle, RefreshCw, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Dices, LoaderCircle, RefreshCw } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -12,8 +12,8 @@ import { TwitchGlyph } from './twitch-glyph'
 import type { PlayerController } from './use-player'
 
 const groupings = [
-	{ value: 'all', label: 'All' },
 	{ value: 'game', label: 'By game' },
+	{ value: 'all', label: 'All' },
 ] satisfies Array<{ value: StreamGrouping; label: string }>
 
 const sortLabels: Record<StreamSort, string> = {
@@ -180,7 +180,7 @@ export function FindDialog({ player }: { player: PlayerController }) {
 						<>
 							<div className="flex flex-col gap-1">
 								<Button id="pickStreamButton" type="button" disabled={nothingToPick} onClick={player.onPickForMe}>
-									<Search data-icon="inline-start" /> Pick one for me
+									<Dices data-icon="inline-start" /> Pick one for me
 								</Button>
 								<p className="text-muted-foreground">
 									{preference}{' '}
@@ -189,35 +189,24 @@ export function FindDialog({ player }: { player: PlayerController }) {
 									</Button>
 								</p>
 							</div>
-							<div className="flex flex-wrap items-center justify-between gap-2">
-								<div role="group" aria-label="Group streams" className="flex gap-2">
-									{groupings.map((option) => (
-										<Button
-											key={option.value}
-											type="button"
-											size="sm"
-											variant={player.findGrouping === option.value ? 'default' : 'outline'}
-											aria-pressed={player.findGrouping === option.value}
-											onClick={() => player.onFindGrouping(option.value)}
-										>
-											{option.label}
-										</Button>
-									))}
-								</div>
-								<div className="ml-auto flex items-center gap-2">
-									<Button
-										id="refreshStreamsButton"
-										type="button"
-										size="icon-sm"
-										variant="outline"
-										aria-label="Refresh streams"
-										disabled={player.refreshing || player.browse.status === 'loading'}
-										onClick={player.onRefreshStreams}
-									>
-										<RefreshCw className={player.refreshing ? 'animate-spin motion-reduce:animate-none' : undefined} />
-									</Button>
+							<div className="flex flex-col gap-2">
+								<div className="flex flex-wrap items-center justify-between gap-2">
+									<div role="group" aria-label="Group streams" className="flex gap-2">
+										{groupings.map((option) => (
+											<Button
+												key={option.value}
+												type="button"
+												size="sm"
+												variant={player.findGrouping === option.value ? 'default' : 'outline'}
+												aria-pressed={player.findGrouping === option.value}
+												onClick={() => player.onFindGrouping(option.value)}
+											>
+												{option.label}
+											</Button>
+										))}
+									</div>
 									<Select value={player.findSort} onValueChange={(value) => player.onFindSort(STREAM_SORTS.find((sort) => sort === value) ?? 'viewers')}>
-										<SelectTrigger id="sortSelect" aria-label="Sort streams" className="shrink-0">
+										<SelectTrigger id="sortSelect" aria-label="Sort streams" className="ml-auto shrink-0">
 											<SelectValue />
 										</SelectTrigger>
 										<SelectContent position="popper" align="end">
@@ -229,6 +218,18 @@ export function FindDialog({ player }: { player: PlayerController }) {
 										</SelectContent>
 									</Select>
 								</div>
+								<Button
+									id="refreshStreamsButton"
+									type="button"
+									className="self-end"
+									size="icon-sm"
+									variant="outline"
+									aria-label="Refresh streams"
+									disabled={player.refreshing || player.browse.status === 'loading'}
+									onClick={player.onRefreshStreams}
+								>
+									<RefreshCw className={player.refreshing ? 'animate-spin motion-reduce:animate-none' : undefined} />
+								</Button>
 							</div>
 							<StreamLists player={player} />
 						</>

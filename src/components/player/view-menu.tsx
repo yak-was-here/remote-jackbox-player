@@ -29,7 +29,7 @@ export function ViewMenu({ player }: { player: PlayerController }) {
 		...(player.canFullscreen ? [fullscreen] : []),
 		{ id: 'changeLayoutButton', label: 'Change layout', icon: LayoutPanelLeft, onClick: player.onChangeLayout },
 		{ id: 'settingsButton', label: 'Settings', icon: Settings, onClick: player.onSettings },
-		{ id: 'findStreamButton', label: 'Find', icon: Search, disabled: player.searching, onClick: player.onFind },
+		{ id: 'findStreamButton', label: 'Find', icon: Search, onClick: player.onFind },
 		{ id: 'reloadButton', label: reloadLabel, icon: RotateCw, onClick: player.onReload },
 	]
 	// The menu sits on the side away from the thumb that uses the pane buttons.

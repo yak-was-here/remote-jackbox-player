@@ -52,6 +52,7 @@ for (const { error, alerts } of [
 		await page.evaluate(() => document.body.setAttribute('data-before-sign-in', ''))
 		await openMenu(page)
 		await page.locator('#findStreamButton').click()
+		await page.locator('#findConnectButton').click()
 		await expect.poll(() => attempts.length).toBe(1)
 		await expect(page.locator('body[data-before-sign-in]')).toHaveCount(0)
 		await waitUntilReady(page)
@@ -128,6 +129,7 @@ test('does not sign straight back in after disconnecting', async ({ page }) => {
 	await page.keyboard.press('Escape')
 
 	await page.locator('#findStreamButton').click()
+	await page.locator('#findConnectButton').click()
 	await expect.poll(() => attempts.length).toBe(1)
 	expect(attempts[0].searchParams.get('force_verify')).toBe('true')
 	// Signing in again lifts that.
@@ -138,7 +140,7 @@ test('does not sign straight back in after disconnecting', async ({ page }) => {
 
 test('does not return to Twitch after going back from the sign-in page', async ({ page }) => {
 	const attempts = await failSignIn(page, 'access_denied')
-	await page.addInitScript(() => localStorage.setItem('rjp-afterAuthAction', 'random'))
+	await page.addInitScript(() => localStorage.setItem('rjp-afterAuthAction', 'find '))
 	await openReadyPlayer(page)
 	await page.waitForTimeout(1500)
 	expect(attempts).toHaveLength(0)

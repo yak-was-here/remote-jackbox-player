@@ -15,6 +15,10 @@ import {
 	hasFollowScope,
 	isLowViewerStream,
 	listFollowedJackboxStreams,
+	listJackboxStreams,
+	byViewers,
+	groupByGame,
+	thumbnailFor,
 	oauthStateMatches,
 	parseOauthCallback,
 	parseStream,
@@ -282,7 +286,7 @@ describe('twitch requests', () => {
 			viewerLimit,
 			random: () => 0,
 			fetchImpl: async () =>
-				jsonResponse({ data: viewers.map((count) => stream({ id: String(count), viewer_count: count, user_login: `viewers${count}` })), pagination: {} }),
+				jsonResponse({ data: viewers.map((count) => stream({ id: String(count), user_id: String(count), viewer_count: count, user_login: `viewers${count}` })), pagination: {} }),
 		})
 
 	it('falls back to a crowded stream when no small one is live', async () => {
@@ -331,20 +335,39 @@ describe('twitch requests', () => {
 						pagination: {},
 					})
 				}
-				return jsonResponse({
-					data: [
-						{ id: '10', login: 'one', display_name: 'One', profile_image_url: 'https://example.com/one.png' },
-						{ id: '12', login: 'two', display_name: 'Two', profile_image_url: 'https://example.com/two.png' },
-					],
-				})
+				throw new Error(`unexpected request ${url}`)
 			},
 		})
 		expect(calls[0]).toContain('https://api.twitch.tv/helix/streams/followed')
 		expect(result.ok).toBe(true)
-		if (result.ok) {
-			expect(result.streams.map((item) => item.userLogin)).toEqual(['two', 'one'])
-			expect(result.streams[0]?.profileImageUrl).toBe('https://example.com/two.png')
-			expect(result.streams[1]?.gameName).toBe('Jackbox Party Packs')
-		}
+		if (result.ok) expect(result.streams.map((item) => item.user_login)).toEqual(['one', 'two'])
+	})
+
+	it('lists every page of streams once', async () => {
+		const result = await listJackboxStreams({
+			token: 'token',
+			fetchImpl: async (input) =>
+				String(input).includes('after=next')
+					? jsonResponse({ data: [stream({ user_id: '1' }), stream({ user_id: '2', user_login: 'two' })], pagination: {} })
+					: jsonResponse({ data: [stream({ user_id: '1' })], pagination: { cursor: 'next' } }),
+		})
+		expect(result.ok && result.streams.map((item) => item.user_id)).toEqual(['1', '2'])
+	})
+
+	it('orders streams by viewers and groups them by game', () => {
+		const streams = [
+			stream({ user_id: 'a', viewer_count: 9, game_id: '490414' }),
+			stream({ user_id: 'b', viewer_count: 2, game_id: '490414' }),
+			stream({ user_id: 'c', viewer_count: 5 }),
+		]
+		expect(byViewers(streams).map((item) => item.user_id)).toEqual(['b', 'c', 'a'])
+		expect(groupByGame(streams).map((group) => [group.gameName, group.streams.map((item) => item.user_id)])).toEqual([
+			['Jackbox Party Packs', ['c']],
+			['Quiplash', ['b', 'a']],
+		])
+	})
+
+	it('asks Twitch for a small thumbnail', () => {
+		expect(thumbnailFor(stream({ thumbnail_url: 'https://example.com/a-{width}x{height}.jpg' }))).toBe('https://example.com/a-160x90.jpg')
 	})
 })

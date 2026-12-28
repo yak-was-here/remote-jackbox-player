@@ -45,13 +45,24 @@ describe('usePlayer stream url', () => {
 		expect(navigate).toHaveBeenLastCalledWith({ to: '/', search: {} })
 	})
 
-	it('closes the followed list as soon as the url is submitted', () => {
+	it('closes the bar as soon as the url is submitted', () => {
 		const { result } = renderPlayer()
 		act(() => result.current.onDraftFocus())
-		expect(result.current.followedOpen).toBe(true)
 		act(() => result.current.onSubmit({ preventDefault() {} }))
-		expect(result.current.followedOpen).toBe(false)
 		expect(result.current.uiOpen).toBe(false)
+	})
+
+	it('opens a picked stream in the stream pane and closes the find dialog', () => {
+		const { result } = renderPlayer()
+		act(() => result.current.onFind())
+		expect(result.current.findOpen).toBe(true)
+		act(() => result.current.onSwapPanes())
+		expect(result.current.streamInFront).toBe(false)
+		act(() => result.current.onPickStream('somechannel'))
+		expect(result.current.findOpen).toBe(false)
+		expect(result.current.streamInFront).toBe(true)
+		expect(result.current.menuOpen).toBe(false)
+		expect(result.current.resolution).toMatchObject({ kind: 'twitch', channel: 'somechannel' })
 	})
 })
 
@@ -92,12 +103,13 @@ describe('usePlayer failed Twitch sign-in', () => {
 	it.each([
 		['access_denied', null],
 		['server_error', 'Twitch sign-in failed. Please try again.'],
-	])('drops the pending Random after %s', (error, message) => {
-		localStorage.setItem(STORAGE_KEYS.afterAuthAction, 'random')
+	])('drops a pending find after %s', (error, message) => {
+		localStorage.setItem(STORAGE_KEYS.afterAuthAction, 'find ')
 		returnFromTwitch(error)
 		const { result } = renderPlayer()
 		expect(localStorage.getItem(STORAGE_KEYS.afterAuthAction)).toBeNull()
 		expect(result.current.statusMessage).toBe(message)
+		expect(result.current.findOpen).toBe(false)
 	})
 
 	it('says nothing when the state does not match', () => {

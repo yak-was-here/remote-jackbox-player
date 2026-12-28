@@ -93,22 +93,6 @@ export interface TwitchStream {
 	is_mature: boolean
 }
 
-export interface TwitchUser {
-	id: string
-	login: string
-	display_name: string
-	profile_image_url: string
-}
-
-export interface FollowedJackboxStream {
-	userName: string
-	userLogin: string
-	gameName: string
-	viewerCount: number
-	profileImageUrl: string
-	title: string
-}
-
 export type ApiReason = 'unauthorized' | 'rate-limited' | 'error' | 'empty' | 'missing-user'
 
 export interface ApiFailure {
@@ -126,12 +110,12 @@ export interface RandomStreamSuccess {
 
 export type RandomStreamResult = RandomStreamSuccess | ApiFailure
 
-export interface FollowedStreamsSuccess {
+export interface StreamListSuccess {
 	ok: true
-	streams: FollowedJackboxStream[]
+	streams: TwitchStream[]
 }
 
-export type FollowedStreamsResult = FollowedStreamsSuccess | ApiFailure
+export type StreamListResult = StreamListSuccess | ApiFailure
 
 interface HelixPage<T> {
 	data: T[]
@@ -314,16 +298,6 @@ export function parseStream(value: unknown): TwitchStream | null {
 	}
 }
 
-export function parseUser(value: unknown): TwitchUser | null {
-	if (!isRecord(value)) return null
-	const id = readString(value.id)
-	const login = readString(value.login)
-	const displayName = readString(value.display_name)
-	const profileImageUrl = readString(value.profile_image_url)
-	if (id === null || login === null || displayName === null || profileImageUrl === null) return null
-	return { id, login, display_name: displayName, profile_image_url: profileImageUrl }
-}
-
 export function parseHelixPage<T>(value: unknown, parseItem: (item: unknown) => T | null): HelixPage<T> | null {
 	if (!isRecord(value) || !Array.isArray(value.data)) return null
 	const data: T[] = []
@@ -358,20 +332,10 @@ export function pickRandomItem<T>(items: readonly T[], random: () => number): T 
 	return items[index] ?? null
 }
 
-export function gameNameForId(gameId: string, games: readonly JackboxGame[] = JACKBOX_GAMES): string {
-	return games.find((game) => game.game_id === gameId)?.game_name ?? 'Jackbox'
-}
-
 export function formatViewerCount(count: number): string {
 	if (count === 1) return '1 viewer'
 	if (count === 0) return 'No viewers'
 	return `${count.toLocaleString()} viewers`
-}
-
-export function formatViewerTitle(count: number): string {
-	if (count === 1) return '1 viewer'
-	if (count === 0) return 'no one.'
-	return `${count.toLocaleString()} viewers.`
 }
 
 /** The categories to search. The Naughty Pack is left out unless it is asked for. */
@@ -381,6 +345,28 @@ export function gamesFor(includeNaughty: boolean, games: readonly JackboxGame[] 
 
 export function jackboxGameIds(games: readonly JackboxGame[] = JACKBOX_GAMES): Set<string> {
 	return new Set(games.map((game) => game.game_id))
+}
+
+/** Fewest viewers first, as that is where a seat is most likely. */
+export function byViewers(streams: readonly TwitchStream[]): TwitchStream[] {
+	return [...streams].sort((left, right) => left.viewer_count - right.viewer_count)
+}
+
+export interface GameStreams {
+	gameId: string
+	gameName: string
+	streams: TwitchStream[]
+}
+
+/** One group for each category that has a stream, in the order the categories are listed. */
+export function groupByGame(streams: readonly TwitchStream[], games: readonly JackboxGame[] = JACKBOX_GAMES): GameStreams[] {
+	return games
+		.map((game) => ({ gameId: game.game_id, gameName: game.game_name, streams: byViewers(streams.filter((stream) => stream.game_id === game.game_id)) }))
+		.filter((group) => group.streams.length > 0)
+}
+
+export function thumbnailFor(stream: TwitchStream, width = 160, height = 90): string {
+	return stream.thumbnail_url.replace('{width}', String(width)).replace('{height}', String(height))
 }
 
 async function helixGet<T>(
@@ -465,23 +451,20 @@ export async function revokeToken(clientId: string, token: string, fetchImpl: ty
 	}
 }
 
-export async function findJackboxStream(options: {
+/** Every live English stream in the categories. */
+export async function listJackboxStreams(options: {
 	token: string
-	/** Pick from streams with this many viewers or fewer when any are live. Null picks from them all. */
-	viewerLimit?: number | null
 	clientId?: string
 	games?: readonly JackboxGame[]
 	fetchImpl?: typeof fetch
-	random?: () => number
 	maxPages?: number
-}): Promise<RandomStreamResult> {
+}): Promise<StreamListResult> {
 	const clientId = options.clientId ?? TWITCH_CLIENT_ID
 	const games = options.games ?? JACKBOX_GAMES
 	const fetchImpl = options.fetchImpl ?? fetch
-	const random = options.random ?? Math.random
 	const maxPages = options.maxPages ?? MAX_HELIX_PAGES
-	const pool: TwitchStream[] = []
-
+	// A stream can move between pages while they are being read, so keep one of each.
+	const streams = new Map<string, TwitchStream>()
 	const seen = new Set<string>()
 	let cursor: string | null = null
 
@@ -494,16 +477,32 @@ export async function findJackboxStream(options: {
 		if (cursor !== null) url.searchParams.set('after', cursor)
 		const result = await helixGet(url, options.token, clientId, (value) => parseHelixPage(value, parseStream), fetchImpl)
 		if (!result.ok) return result
-		pool.push(...result.data)
+		for (const stream of result.data) streams.set(stream.user_id, stream)
 		const next = advanceCursor(seen, result.cursor)
 		if (next === null) break
 		seen.add(next)
 		cursor = next
 	}
 
+	return { ok: true, streams: [...streams.values()] }
+}
+
+export async function findJackboxStream(options: {
+	token: string
+	/** Pick from streams with this many viewers or fewer when any are live. Null picks from them all. */
+	viewerLimit?: number | null
+	clientId?: string
+	games?: readonly JackboxGame[]
+	fetchImpl?: typeof fetch
+	random?: () => number
+	maxPages?: number
+}): Promise<RandomStreamResult> {
+	const found = await listJackboxStreams(options)
+	if (!found.ok) return found
+	const pool = found.streams
 	const limit = options.viewerLimit === undefined ? LOW_VIEWER_LIMIT : options.viewerLimit
 	const small = limit === null ? [] : pool.filter((candidate) => isLowViewerStream(candidate, limit))
-	const stream = pickRandomItem(small.length > 0 ? small : pool, random)
+	const stream = pickRandomItem(small.length > 0 ? small : pool, options.random ?? Math.random)
 	if (stream === null) {
 		return { ok: false, status: 0, reason: 'empty', message: 'No Jackbox streams are live right now.' }
 	}
@@ -518,7 +517,7 @@ export async function listFollowedJackboxStreams(options: {
 	games?: readonly JackboxGame[]
 	fetchImpl?: typeof fetch
 	maxPages?: number
-}): Promise<FollowedStreamsResult> {
+}): Promise<StreamListResult> {
 	if (options.userId === null || options.userId === '') {
 		return { ok: false, status: 0, reason: 'missing-user', message: 'Twitch did not return a user id for this token.' }
 	}
@@ -547,42 +546,5 @@ export async function listFollowedJackboxStreams(options: {
 		cursor = next
 	}
 
-	const images = await profileImages(
-		matches.map((stream) => stream.user_id),
-		options.token,
-		clientId,
-		fetchImpl,
-	)
-	const streams = matches
-		.map((stream) => ({
-			userName: stream.user_name,
-			userLogin: stream.user_login,
-			gameName: gameNameForId(stream.game_id, games),
-			viewerCount: stream.viewer_count,
-			profileImageUrl: images.get(stream.user_id) ?? '',
-			title: `${stream.user_name} playing ${gameNameForId(stream.game_id, games)} for ${formatViewerTitle(stream.viewer_count)}`,
-		}))
-		.sort((left, right) => right.viewerCount - left.viewerCount)
-
-	return { ok: true, streams }
-}
-
-async function profileImages(
-	userIds: readonly string[],
-	token: string,
-	clientId: string,
-	fetchImpl: typeof fetch,
-): Promise<Map<string, string>> {
-	const images = new Map<string, string>()
-	const unique = [...new Set(userIds)]
-	for (let index = 0; index < unique.length; index += 100) {
-		const chunk = unique.slice(index, index + 100)
-		if (chunk.length === 0) continue
-		const url = new URL('https://api.twitch.tv/helix/users')
-		for (const id of chunk) url.searchParams.append('id', id)
-		const result = await helixGet(url, token, clientId, (value) => parseHelixPage(value, parseUser), fetchImpl)
-		if (!result.ok) return images
-		for (const user of result.data) images.set(user.id, user.profile_image_url)
-	}
-	return images
+	return { ok: true, streams: matches }
 }

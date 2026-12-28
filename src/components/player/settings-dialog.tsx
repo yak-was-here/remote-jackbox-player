@@ -34,6 +34,7 @@ const viewerLimitLabel = (limit: ViewerLimit) => (limit === null ? 'No preferenc
 
 export function SettingsDialog({ player }: { player: PlayerController }) {
 	const layoutRef = useRef<HTMLButtonElement>(null)
+	const viewersRef = useRef<HTMLDivElement>(null)
 
 	return (
 		<Dialog open={player.settingsOpen} onOpenChange={player.setSettingsOpen}>
@@ -41,9 +42,10 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 				id="settings"
 				className="flex max-h-[85dvh] flex-col"
 				onOpenAutoFocus={(event) => {
-					if (!player.layoutHighlighted) return
+					const target = player.highlighted === 'layout' ? layoutRef.current : player.highlighted === 'viewers' ? viewersRef.current?.querySelector<HTMLElement>('[role="slider"]') : null
+					if (!target) return
 					event.preventDefault()
-					layoutRef.current?.focus()
+					target.focus()
 				}}
 			>
 				<DialogHeader>
@@ -54,8 +56,8 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 				<div id="settingsBody" className="-mx-4 -my-2 flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-2">
 					<div
 						id="layoutSetting"
-						data-highlighted={player.layoutHighlighted || undefined}
-						className={cn('-m-2 flex items-start justify-between gap-4 rounded-lg p-2', player.layoutHighlighted && 'highlight-flash')}
+						data-highlighted={player.highlighted === 'layout' || undefined}
+						className={cn('-m-2 flex items-start justify-between gap-4 rounded-lg p-2', player.highlighted === 'layout' && 'highlight-flash')}
 					>
 						<div className="flex flex-col gap-1">
 							<Label htmlFor="layoutSelect">Layout</Label>
@@ -79,7 +81,12 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 							</SelectContent>
 						</Select>
 					</div>
-					<div className="flex flex-col gap-2">
+					<div
+						id="viewerSetting"
+						ref={viewersRef}
+						data-highlighted={player.highlighted === 'viewers' || undefined}
+						className={cn('-m-2 flex flex-col gap-2 rounded-lg p-2', player.highlighted === 'viewers' && 'highlight-flash')}
+					>
 						<div className="flex flex-col gap-1">
 							<span id="viewerLimitLabel" className="font-medium">
 								Prefer streams with this many viewers
@@ -107,7 +114,7 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 					<div className="flex items-start justify-between gap-4">
 						<div className="flex flex-col gap-1">
 							<Label htmlFor="includeNaughtySwitch">Include The Jackbox Naughty Pack</Label>
-							<p className="text-muted-foreground">The find feature and your followed list skip them while this is off.</p>
+							<p className="text-muted-foreground">The find feature skips them while this is off.</p>
 						</div>
 						<Switch id="includeNaughtySwitch" checked={player.includeNaughty} onCheckedChange={player.onIncludeNaughty} />
 					</div>

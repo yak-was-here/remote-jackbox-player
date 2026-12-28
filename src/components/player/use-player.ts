@@ -37,6 +37,7 @@ import {
 	gamesFor,
 	hasFollowScope,
 	listFollowedJackboxStreams,
+	listJackboxStreams,
 	oauthStateMatches,
 	parseOauthCallback,
 	redirectUriForLocation,
@@ -44,7 +45,7 @@ import {
 	TWITCH_CLIENT_ID,
 	validateToken,
 	VALIDATION_INTERVAL_MS,
-	type FollowedJackboxStream,
+	type TwitchStream,
 } from '@/lib/twitch'
 import { PHONE_QUERY, startingView } from '@/lib/views'
 
@@ -65,6 +66,15 @@ interface Session {
 	scopes: string[]
 	userId: string | null
 }
+
+/** What the find dialog has to list. */
+export type Browse =
+	| { status: 'loading' }
+	| { status: 'error'; message: string }
+	| { status: 'ready'; all: TwitchStream[]; followed: TwitchStream[]; followedProblem: 'access' | 'error' | null }
+
+// What to do once Twitch sends the person back: open the find dialog, keeping the stream that was up.
+const FIND_ACTION = 'find'
 
 const emptySession = (): Session => ({ token: null, expiresAt: null, scopes: [], userId: null })
 
@@ -116,7 +126,8 @@ export function usePlayer(search: PlayerSearch) {
 	const [activeUrl, setActiveUrl] = useState(initialUrl)
 	const [howToOpen, setHowToOpen] = useState(false)
 	const [settingsOpen, setSettingsOpen] = useState(false)
-	const [layoutHighlighted, setLayoutHighlighted] = useState(false)
+	// The setting to point out when Settings was opened to change it.
+	const [highlighted, setHighlighted] = useState<'layout' | 'viewers' | null>(null)
 	const [viewerLimit, setViewerLimit] = useState<ViewerLimit>(8)
 	const [includeNaughty, setIncludeNaughty] = useState(false)
 	const [invertUi, setInvertUi] = useState(false)
@@ -124,16 +135,15 @@ export function usePlayer(search: PlayerSearch) {
 	const [uiOpen, setUiOpen] = useState(true)
 	const [menuOpen, setMenuOpen] = useState(true)
 	const [shareNotice, setShareNotice] = useState(false)
-	const [followedOpen, setFollowedOpen] = useState(false)
+	const [findOpen, setFindOpen] = useState(false)
+	const [browse, setBrowse] = useState<Browse>({ status: 'loading' })
+	const [findMessage, setFindMessage] = useState<string | null>(null)
 	const [searching, setSearching] = useState(false)
 	const [statusMessage, setStatusMessage] = useState<string | null>(null)
 	const [gameNonce, setGameNonce] = useState(0)
 	const [embedNonce, setEmbedNonce] = useState(0)
 	const [reloadOpen, setReloadOpen] = useState(false)
 	const [authed, setAuthed] = useState(false)
-	const [followedStatus, setFollowedStatus] = useState<string | null>(null)
-	const [followedStreams, setFollowedStreams] = useState<FollowedJackboxStream[]>([])
-	const [followedNeedsAuth, setFollowedNeedsAuth] = useState(false)
 	const [height, setHeight] = useState<number | null>(null)
 	const [fullscreenPrompt, setFullscreenPrompt] = useState(false)
 	const [canFullscreen, setCanFullscreen] = useState(false)
@@ -144,11 +154,12 @@ export function usePlayer(search: PlayerSearch) {
 	const sessionRef = useRef<Session>(emptySession())
 	const activeUrlRef = useRef(initialUrl)
 	const draftRef = useRef(initialUrl)
-	const followedCountRef = useRef(0)
+	// Count up to drop the answer to a request that no longer matters.
+	const browseRequest = useRef(0)
+	const pickRequest = useRef(0)
 	const peekTimer = useRef<number | undefined>(undefined)
 	const focusTimer = useRef<number | undefined>(undefined)
 	const shareTimer = useRef<number | undefined>(undefined)
-	const followedTimer = useRef<number | undefined>(undefined)
 	const inputRef = useRef<HTMLInputElement>(null)
 	const panesRef = useRef<HTMLDivElement>(null)
 	const settleTimer = useRef<number | undefined>(undefined)
@@ -239,13 +250,13 @@ export function usePlayer(search: PlayerSearch) {
 		peekTimer.current = window.setTimeout(() => closeUi(), PEEK_MS)
 	}
 
-	function startAuth(action: 'random' | 'stream', forceVerify = false) {
+	function startAuth(action: typeof FIND_ACTION | 'stream', forceVerify = false) {
 		const local = browserLocalStorage()
 		const session = browserSessionStorage()
 		if (!local || !session) return
 		const state = createOauthState()
 		session.setItem(SESSION_KEYS.oauthState, state)
-		writeAfterAuthAction(local, action === 'random' ? 'random' : draftRef.current)
+		writeAfterAuthAction(local, action === FIND_ACTION ? `${FIND_ACTION} ${draftRef.current}` : draftRef.current)
 		window.removeEventListener('beforeunload', confirmUnload)
 		window.location.assign(
 			buildAuthorizeUrl({
@@ -257,65 +268,64 @@ export function usePlayer(search: PlayerSearch) {
 		)
 	}
 
-	async function loadFollowed(token: string, userId: string | null, scopes: string[]) {
-		if (!hasFollowScope(scopes)) {
-			setFollowedNeedsAuth(true)
-			setFollowedStreams([])
-			setFollowedStatus(null)
+	async function loadStreams() {
+		const request = ++browseRequest.current
+		const token = sessionRef.current.token
+		if (!token) return
+		setBrowse({ status: 'loading' })
+		// The user id and permissions come from validation, which may not have answered yet.
+		if (sessionRef.current.userId === null) await refreshValidation(token)
+		const { userId, scopes } = sessionRef.current
+		const games = gamesFor(readIncludeNaughty(browserLocalStorage()!))
+		const [all, followed] = await Promise.all([
+			listJackboxStreams({ token, games }),
+			hasFollowScope(scopes) ? listFollowedJackboxStreams({ token, userId, games }) : null,
+		])
+		if (request !== browseRequest.current || sessionRef.current.token !== token) return
+		if (!all.ok) {
+			// Forgets the token if Twitch no longer accepts it, which brings up the connect button.
+			if (all.reason === 'unauthorized') await refreshValidation(token)
+			setBrowse({ status: 'error', message: all.message })
 			return
 		}
-		setFollowedNeedsAuth(false)
-		setFollowedStatus(followedCountRef.current === 0 ? 'Generating list...' : 'Updating list...')
-		const result = await listFollowedJackboxStreams({ token, userId, games: gamesFor(readIncludeNaughty(browserLocalStorage()!)) })
-		setFollowedStatus(null)
-		if (sessionRef.current.token !== token) return
-		if (!result.ok) {
-			if (result.reason === 'unauthorized') {
-				const validation = await validateToken(token)
-				if (!validation.ok) {
-					forgetSession()
-					setFollowedNeedsAuth(true)
-					return
-				}
-				rememberSession({
-					token,
-					expiresAt: expiresAtFromSeconds(validation.validation.expires_in),
-					scopes: validation.validation.scopes,
-					userId: validation.validation.user_id,
-				})
-				setFollowedNeedsAuth(!hasFollowScope(validation.validation.scopes))
-				return
-			}
-			setStatusMessage(result.message)
-			return
-		}
-		followedCountRef.current = result.streams.length
-		setFollowedStreams(result.streams)
+		setBrowse({
+			status: 'ready',
+			all: all.streams,
+			followed: followed?.ok ? followed.streams : [],
+			// Twitch also answers "unauthorized" when the follows permission was never given.
+			followedProblem: followed === null || (!followed.ok && followed.reason === 'unauthorized') ? 'access' : followed.ok ? null : 'error',
+		})
 	}
 
-	async function findStream() {
+	function showStreamPane() {
+		if (view === 'scroll' || view === 'swipe') showPane('stream')
+		else setStreamInFront(true)
+	}
+
+	function openStream(url: string) {
+		setFindOpen(false)
+		commitUrl(url, true)
+		closeMenu()
+		showStreamPane()
+	}
+
+	async function pickForMe() {
 		const token = sessionRef.current.token
-		if (!token) {
-			startAuth('random')
-			return
-		}
+		if (!token) return
+		const request = ++pickRequest.current
 		setSearching(true)
-		setDraft('Searching...')
-		setStatusMessage(null)
-		const result = await findJackboxStream({ token, viewerLimit: readViewerLimit(browserLocalStorage()!), games: gamesFor(readIncludeNaughty(browserLocalStorage()!)) })
+		setFindMessage(null)
+		const store = browserLocalStorage()!
+		const result = await findJackboxStream({ token, viewerLimit: readViewerLimit(store), games: gamesFor(readIncludeNaughty(store)) })
+		// The dialog was closed while this was looking.
+		if (request !== pickRequest.current) return
 		setSearching(false)
 		if (!result.ok) {
-			setDraft(activeUrlRef.current)
-			draftRef.current = activeUrlRef.current
-			if (result.reason === 'unauthorized') {
-				forgetSession()
-				startAuth('random')
-				return
-			}
-			setStatusMessage(result.message)
+			if (result.reason === 'unauthorized') forgetSession()
+			else setFindMessage(result.message)
 			return
 		}
-		commitUrl(result.url, true)
+		openStream(result.url)
 	}
 
 	useEffect(() => {
@@ -378,24 +388,25 @@ export function usePlayer(search: PlayerSearch) {
 			tokenForValidation = callback.grant.accessToken
 			setAuthed(true)
 		} else if (callback?.type === 'error') {
-			// A failed sign-in never starts another one, so a repeating Twitch error cannot loop.
-			if (readAfterAuthAction(local) === 'random') clearAfterAuthAction(local)
 			if (oauthStateMatches(expectedState, callback.error.state) && callback.error.error !== 'access_denied') {
 				setStatusMessage('Twitch sign-in failed. Please try again.')
 			}
 		}
 
+		// Nothing here starts another sign-in, so a repeating Twitch error cannot loop.
 		const action = readAfterAuthAction(local)
+		let restored = ''
 		if (action !== null) {
 			clearAfterAuthAction(local)
-			if (action !== 'random') commitUrl(action, false)
-			// Coming back without signing in must not send the browser to Twitch again.
-			else if (sessionRef.current.token) void findStream()
+			const toFind = action === FIND_ACTION || action.startsWith(`${FIND_ACTION} `)
+			restored = toFind ? action.slice(FIND_ACTION.length + 1) : action
+			if (!toFind || restored !== '') commitUrl(restored, false)
+			if (toFind && sessionRef.current.token) setFindOpen(true)
 		}
 
 		if (tokenForValidation) void refreshValidation(tokenForValidation)
 
-		const hasStream = (search.streamURL ?? '') !== '' || (action !== null && action !== '' && action !== 'random')
+		const hasStream = (search.streamURL ?? '') !== '' || restored !== ''
 		if (hasStream) peekUi()
 		else if (window.innerWidth < 768) {
 			openUi()
@@ -457,9 +468,13 @@ export function usePlayer(search: PlayerSearch) {
 		}
 	}, [])
 
+	useEffect(() => {
+		if (findOpen && authed) void loadStreams()
+	}, [findOpen, authed, includeNaughty])
+
 	const resolution: StreamResolution = resolveStreamInput(activeUrl)
 	// Every control is labelled while the menu is open, unless something is in front of them.
-	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !reloadOpen && !fullscreenPrompt
+	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt
 
 	function showPane(pane: PaneId) {
 		const panes = panesRef.current
@@ -503,7 +518,7 @@ export function usePlayer(search: PlayerSearch) {
 		hintsOpen,
 		howToOpen,
 		settingsOpen,
-		layoutHighlighted,
+		highlighted,
 		frontPane,
 		viewerLimit,
 		includeNaughty,
@@ -512,15 +527,14 @@ export function usePlayer(search: PlayerSearch) {
 		shownPane,
 		panesRef,
 		shareNotice,
-		followedOpen,
+		findOpen,
+		browse,
+		findMessage,
 		statusMessage,
 		gameNonce,
 		embedNonce,
 		reloadOpen,
 		authed,
-		followedStatus,
-		followedStreams,
-		followedNeedsAuth,
 		height,
 		fullscreenPrompt,
 		canFullscreen,
@@ -536,25 +550,14 @@ export function usePlayer(search: PlayerSearch) {
 		},
 		onDraftFocus() {
 			stopPeek()
-			setFollowedOpen(true)
 			commitUrl(draftRef.current, true)
-			const session = sessionRef.current
-			if (!session.token) {
-				setFollowedNeedsAuth(true)
-				return
-			}
-			void loadFollowed(session.token, session.userId, session.scopes)
 		},
 		onDraftBlur() {
 			commitUrl(draftRef.current, true)
-			window.clearTimeout(followedTimer.current)
-			followedTimer.current = window.setTimeout(() => setFollowedOpen(false), 3000)
 		},
 		onSubmit(event: { preventDefault(): void }) {
 			event.preventDefault()
 			commitUrl(draftRef.current, true)
-			window.clearTimeout(followedTimer.current)
-			setFollowedOpen(false)
 			closeUi()
 		},
 		onClear() {
@@ -584,17 +587,34 @@ export function usePlayer(search: PlayerSearch) {
 			setFullscreenPrompt(open)
 		},
 		onFind() {
-			void findStream()
+			setFindMessage(null)
+			setFindOpen(true)
+		},
+		onFindOpenChange(open: boolean) {
+			setFindOpen(open)
+			if (open) return
+			pickRequest.current += 1
+			setSearching(false)
+		},
+		onPickForMe() {
+			void pickForMe()
+		},
+		onConnectToFind() {
+			startAuth(FIND_ACTION)
 		},
 		onHowTo() {
 			setHowToOpen(true)
 		},
 		onSettings() {
-			setLayoutHighlighted(false)
+			setHighlighted(null)
 			setSettingsOpen(true)
 		},
 		onChangeLayout() {
-			setLayoutHighlighted(true)
+			setHighlighted('layout')
+			setSettingsOpen(true)
+		},
+		onViewerSetting() {
+			setHighlighted('viewers')
 			setSettingsOpen(true)
 		},
 		onResetSettings() {
@@ -688,23 +708,21 @@ export function usePlayer(search: PlayerSearch) {
 			setReloadOpen(false)
 		},
 		onPickStream(login: string) {
-			commitUrl(`https://twitch.tv/${login}`, true)
-			setFollowedOpen(false)
+			openStream(`https://twitch.tv/${login}`)
 		},
 		onConnect() {
 			startAuth('stream')
 		},
 		onAuthorize() {
-			startAuth('stream', authed && !hasFollowScope(sessionRef.current.scopes))
+			startAuth(FIND_ACTION, authed && !hasFollowScope(sessionRef.current.scopes))
 		},
 		async onRevoke() {
 			const token = sessionRef.current.token
 			const store = browserLocalStorage()
 			if (store) writeDisconnected(store, true)
 			forgetSession()
-			setFollowedNeedsAuth(true)
-			setFollowedStreams([])
-			followedCountRef.current = 0
+			browseRequest.current += 1
+			setBrowse({ status: 'loading' })
 			if (token) await revokeToken(TWITCH_CLIENT_ID, token)
 		},
 	}

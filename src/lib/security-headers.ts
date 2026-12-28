@@ -42,7 +42,7 @@ export function contentSecurityPolicy(nonce: string): string {
 		// Nonce covers the hydration, scroll-restoration, OAuth, and gtag inline scripts.
 		// 'unsafe-inline' is ignored when a nonce is present, and 'unsafe-eval' is not required.
 		`script-src 'self' 'nonce-${nonce}' https://www.googletagmanager.com https://embed.twitch.tv`,
-		// Radix ScrollArea injects a <style> tag, and the player sets style attributes
+		// Radix dialogs and menus inject <style> tags, and the player sets style attributes
 		// (pane height, bar opacity). Those cannot take a nonce. Matches the main site.
 		"style-src 'self' 'unsafe-inline'",
 		`img-src 'self' ${FAVICON_HOST} https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://static-cdn.jtvnw.net`,

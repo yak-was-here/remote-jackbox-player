@@ -7,6 +7,8 @@ export const STORAGE_KEYS = {
 	splitRatio: 'rjp-splitRatio',
 	includeNaughty: 'rjp-includeNaughtyPack',
 	askFullscreen: 'rjp-askFullscreen',
+	findGrouping: 'rjp-findGrouping',
+	findSort: 'rjp-findSort',
 	twitchDisconnected: 'rjp-twitchDisconnected',
 	twitchAuthToken: 'rjp-twitchAuthToken',
 	afterAuthAction: 'rjp-afterAuthAction',
@@ -94,10 +96,36 @@ export function writeAskFullscreen(store: KeyValueStore, ask: boolean): void {
 	store.setItem(STORAGE_KEYS.askFullscreen, String(ask))
 }
 
-/** Forgets every choice in Settings, so each reads as its default again. The Twitch connection is not a setting. */
+export type StreamGrouping = 'all' | 'game'
+
+/** The orders the find dialog can list streams in. The first is the default. */
+export const STREAM_SORTS = ['viewers', 'viewers-desc', 'name', 'name-desc'] as const
+
+export type StreamSort = (typeof STREAM_SORTS)[number]
+
+/** How the find dialog lists streams: all together unless By game was picked. */
+export function readFindGrouping(store: KeyValueStore): StreamGrouping {
+	return store.getItem(STORAGE_KEYS.findGrouping) === 'game' ? 'game' : 'all'
+}
+
+export function writeFindGrouping(store: KeyValueStore, grouping: StreamGrouping): void {
+	store.setItem(STORAGE_KEYS.findGrouping, grouping)
+}
+
+/** The find dialog's order: fewest viewers unless another was picked. */
+export function readFindSort(store: KeyValueStore): StreamSort {
+	const value = store.getItem(STORAGE_KEYS.findSort)
+	return STREAM_SORTS.find((sort) => sort === value) ?? 'viewers'
+}
+
+export function writeFindSort(store: KeyValueStore, sort: StreamSort): void {
+	store.setItem(STORAGE_KEYS.findSort, sort)
+}
+
+/** Forgets every choice in Settings and the find dialog, so each reads as its default again. The Twitch connection is not a setting. */
 export function clearSettings(store: KeyValueStore): void {
-	const { activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen } = STORAGE_KEYS
-	for (const key of [activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen]) store.removeItem(key)
+	const { activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort } = STORAGE_KEYS
+	for (const key of [activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort]) store.removeItem(key)
 }
 
 // Twitch signs a returning person straight back in unless it is told to ask, so remember that they disconnected.

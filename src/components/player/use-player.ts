@@ -9,6 +9,8 @@ import {
 	clearToken,
 	readAfterAuthAction,
 	readAskFullscreen,
+	readFindGrouping,
+	readFindSort,
 	readDisconnected,
 	readToken,
 	readInvertUi,
@@ -24,6 +26,10 @@ import {
 	writeIncludeNaughty,
 	writeViewerLimit,
 	writeSplitRatio,
+	writeFindGrouping,
+	writeFindSort,
+	type StreamGrouping,
+	type StreamSort,
 	writeToken,
 	writeView,
 	type ViewerLimit,
@@ -35,13 +41,14 @@ import {
 	buildAuthorizeUrl,
 	createOauthState,
 	expiresAtFromSeconds,
-	findJackboxStream,
 	gamesFor,
 	hasFollowScope,
 	listFollowedJackboxStreams,
 	listJackboxStreams,
+	mergeStreams,
 	oauthStateMatches,
 	parseOauthCallback,
+	pickStream,
 	redirectUriForLocation,
 	revokeToken,
 	TWITCH_CLIENT_ID,
@@ -73,7 +80,8 @@ interface Session {
 export type Browse =
 	| { status: 'loading' }
 	| { status: 'error'; message: string }
-	| { status: 'ready'; all: TwitchStream[]; followed: TwitchStream[]; followedProblem: 'access' | 'error' | null }
+	/** `streams` is every channel found, once each. The lists and Pick one for me all read from it. */
+	| { status: 'ready'; streams: TwitchStream[]; followedIds: string[]; followedProblem: 'access' | 'error' | null }
 
 // What to do once Twitch sends the person back: open the find dialog, keeping the stream that was up.
 const FIND_ACTION = 'find'
@@ -140,8 +148,8 @@ export function usePlayer(search: PlayerSearch) {
 	const [findOpen, setFindOpen] = useState(false)
 	const [refreshing, setRefreshing] = useState(false)
 	const [browse, setBrowse] = useState<Browse>({ status: 'loading' })
-	const [findMessage, setFindMessage] = useState<string | null>(null)
-	const [searching, setSearching] = useState(false)
+	const [findGrouping, setFindGrouping] = useState<StreamGrouping>('all')
+	const [findSort, setFindSort] = useState<StreamSort>('viewers')
 	const [statusMessage, setStatusMessage] = useState<string | null>(null)
 	const [gameNonce, setGameNonce] = useState(0)
 	const [embedNonce, setEmbedNonce] = useState(0)
@@ -160,7 +168,6 @@ export function usePlayer(search: PlayerSearch) {
 	const draftRef = useRef(initialUrl)
 	// Count up to drop the answer to a request that no longer matters.
 	const browseRequest = useRef(0)
-	const pickRequest = useRef(0)
 	const peekTimer = useRef<number | undefined>(undefined)
 	const focusTimer = useRef<number | undefined>(undefined)
 	const shareTimer = useRef<number | undefined>(undefined)
@@ -295,15 +302,14 @@ export function usePlayer(search: PlayerSearch) {
 		}
 		setBrowse({
 			status: 'ready',
-			all: all.streams,
-			followed: followed?.ok ? followed.streams : [],
+			streams: mergeStreams(all.streams, followed?.ok ? followed.streams : []),
+			followedIds: followed?.ok ? followed.streams.map((stream) => stream.user_id) : [],
 			// Twitch also answers "unauthorized" when the follows permission was never given.
 			followedProblem: followed === null || (!followed.ok && followed.reason === 'unauthorized') ? 'access' : followed.ok ? null : 'error',
 		})
 	}
 
 	async function refreshStreams() {
-		setFindMessage(null)
 		setRefreshing(true)
 		await loadStreams(true)
 		setRefreshing(false)
@@ -319,25 +325,6 @@ export function usePlayer(search: PlayerSearch) {
 		commitUrl(url, true)
 		closeMenu()
 		showStreamPane()
-	}
-
-	async function pickForMe() {
-		const token = sessionRef.current.token
-		if (!token) return
-		const request = ++pickRequest.current
-		setSearching(true)
-		setFindMessage(null)
-		const store = browserLocalStorage()!
-		const result = await findJackboxStream({ token, viewerLimit: readViewerLimit(store), games: gamesFor(readIncludeNaughty(store)) })
-		// The dialog was closed while this was looking.
-		if (request !== pickRequest.current) return
-		setSearching(false)
-		if (!result.ok) {
-			if (result.reason === 'unauthorized') forgetSession()
-			else setFindMessage(result.message)
-			return
-		}
-		openStream(result.url)
 	}
 
 	useEffect(() => {
@@ -363,6 +350,8 @@ export function usePlayer(search: PlayerSearch) {
 		setIncludeNaughty(readIncludeNaughty(local))
 		setInvertUi(readInvertUi(local))
 		setSplitRatio(readSplitRatio(local))
+		setFindGrouping(readFindGrouping(local))
+		setFindSort(readFindSort(local))
 		setAskFullscreen(readAskFullscreen(local))
 		phone.addEventListener('change', applyView)
 
@@ -525,7 +514,8 @@ export function usePlayer(search: PlayerSearch) {
 		view,
 		streamInFront,
 		draft,
-		searching,
+		findGrouping,
+		findSort,
 		uiOpen,
 		menuOpen,
 		hintsOpen,
@@ -543,7 +533,6 @@ export function usePlayer(search: PlayerSearch) {
 		findOpen,
 		refreshing,
 		browse,
-		findMessage,
 		statusMessage,
 		gameNonce,
 		embedNonce,
@@ -602,20 +591,29 @@ export function usePlayer(search: PlayerSearch) {
 			setFullscreenPrompt(open)
 		},
 		onFind() {
-			setFindMessage(null)
 			setFindOpen(true)
 		},
 		onFindOpenChange(open: boolean) {
 			setFindOpen(open)
-			if (open) return
-			pickRequest.current += 1
-			setSearching(false)
 		},
 		onRefreshStreams() {
 			void refreshStreams()
 		},
+		// Picks from the same streams the dialog is listing, so never one that is not there to be seen.
 		onPickForMe() {
-			void pickForMe()
+			if (browse.status !== 'ready') return
+			const picked = pickStream(browse.streams, viewerLimit)
+			if (picked) openStream(`https://twitch.tv/${picked.user_login || picked.user_name}`)
+		},
+		onFindGrouping(value: StreamGrouping) {
+			setFindGrouping(value)
+			const store = browserLocalStorage()
+			if (store) writeFindGrouping(store, value)
+		},
+		onFindSort(value: StreamSort) {
+			setFindSort(value)
+			const store = browserLocalStorage()
+			if (store) writeFindSort(store, value)
 		},
 		onConnectToFind() {
 			startAuth(FIND_ACTION)
@@ -643,6 +641,8 @@ export function usePlayer(search: PlayerSearch) {
 			setIncludeNaughty(readIncludeNaughty(store))
 			setInvertUi(readInvertUi(store))
 			setSplitRatio(readSplitRatio(store))
+			setFindGrouping(readFindGrouping(store))
+			setFindSort(readFindSort(store))
 			setAskFullscreen(readAskFullscreen(store))
 			showView(startingView(window.matchMedia(PHONE_QUERY).matches))
 		},

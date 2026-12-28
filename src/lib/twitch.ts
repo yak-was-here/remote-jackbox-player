@@ -1,4 +1,4 @@
-import { SESSION_KEYS } from './storage'
+import { SESSION_KEYS, type StreamSort } from './storage'
 
 /** Public OAuth client id for the implicit grant. This is not a client secret. */
 export const TWITCH_CLIENT_ID = '0h2wo7u731sh7c2r3st47cf6dtpnn9'
@@ -101,14 +101,6 @@ export interface ApiFailure {
 	reason: ApiReason
 	message: string
 }
-
-export interface RandomStreamSuccess {
-	ok: true
-	url: string
-	stream: TwitchStream
-}
-
-export type RandomStreamResult = RandomStreamSuccess | ApiFailure
 
 export interface StreamListSuccess {
 	ok: true
@@ -352,11 +344,10 @@ export function byViewers(streams: readonly TwitchStream[]): TwitchStream[] {
 	return [...streams].sort((left, right) => left.viewer_count - right.viewer_count)
 }
 
-export type StreamSort = 'viewers' | 'name'
-
 export function sortStreams(streams: readonly TwitchStream[], sort: StreamSort): TwitchStream[] {
-	if (sort === 'viewers') return byViewers(streams)
-	return [...streams].sort((left, right) => left.user_name.localeCompare(right.user_name, undefined, { sensitivity: 'base' }))
+	const byName = sort === 'name' || sort === 'name-desc'
+	const ascending = byName ? [...streams].sort((left, right) => left.user_name.localeCompare(right.user_name, undefined, { sensitivity: 'base' })) : byViewers(streams)
+	return sort === 'viewers' || sort === 'name' ? ascending : ascending.reverse()
 }
 
 export interface GameStreams {
@@ -494,27 +485,19 @@ export async function listJackboxStreams(options: {
 	return { ok: true, streams: [...streams.values()] }
 }
 
-export async function findJackboxStream(options: {
-	token: string
-	/** Pick from streams with this many viewers or fewer when any are live. Null picks from them all. */
-	viewerLimit?: number | null
-	clientId?: string
-	games?: readonly JackboxGame[]
-	fetchImpl?: typeof fetch
-	random?: () => number
-	maxPages?: number
-}): Promise<RandomStreamResult> {
-	const found = await listJackboxStreams(options)
-	if (!found.ok) return found
-	const pool = found.streams
-	const limit = options.viewerLimit === undefined ? LOW_VIEWER_LIMIT : options.viewerLimit
-	const small = limit === null ? [] : pool.filter((candidate) => isLowViewerStream(candidate, limit))
-	const stream = pickRandomItem(small.length > 0 ? small : pool, options.random ?? Math.random)
-	if (stream === null) {
-		return { ok: false, status: 0, reason: 'empty', message: 'No Jackbox streams are live right now.' }
+/** Both lists as one, with one of each channel. The first list's copy of a channel wins. */
+export function mergeStreams(all: readonly TwitchStream[], followed: readonly TwitchStream[]): TwitchStream[] {
+	const streams = new Map(all.map((stream) => [stream.user_id, stream]))
+	for (const stream of followed) {
+		if (!streams.has(stream.user_id)) streams.set(stream.user_id, stream)
 	}
-	const login = stream.user_login || stream.user_name
-	return { ok: true, url: `https://twitch.tv/${login}`, stream }
+	return [...streams.values()]
+}
+
+/** A random stream with `viewerLimit` viewers or fewer, or any of them when none is that small or the limit is null. */
+export function pickStream(streams: readonly TwitchStream[], viewerLimit: number | null = LOW_VIEWER_LIMIT, random: () => number = Math.random): TwitchStream | null {
+	const small = viewerLimit === null ? [] : streams.filter((candidate) => isLowViewerStream(candidate, viewerLimit))
+	return pickRandomItem(small.length > 0 ? small : streams, random)
 }
 
 export async function listFollowedJackboxStreams(options: {

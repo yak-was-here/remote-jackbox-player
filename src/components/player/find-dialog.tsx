@@ -167,8 +167,8 @@ export function FindDialog({ player }: { player: PlayerController }) {
 	const nothingToPick = player.browse.status !== 'ready' || player.browse.streams.length === 0
 
 	return (
-		// Waits for the full screen question, so the two are never up together.
-		<Dialog open={player.findOpen && !player.fullscreenPrompt} onOpenChange={player.onFindOpenChange}>
+		// Waits for the full screen question and the blocker warning, so they are never up together.
+		<Dialog open={player.findOpen && !player.fullscreenPrompt && !player.blockerPrompt} onOpenChange={player.onFindOpenChange}>
 			<DialogContent id="find" className="flex max-h-[85dvh] flex-col sm:max-w-xl">
 				<DialogHeader>
 					<DialogTitle>Find a stream</DialogTitle>

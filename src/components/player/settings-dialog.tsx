@@ -1,5 +1,16 @@
 import { useRef } from 'react'
 
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+	AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
@@ -117,9 +128,23 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 						</Button>
 					)}
 				</div>
-				<Button id="resetSettingsButton" type="button" size="sm" variant="outline" onClick={player.onResetSettings}>
-					Reset settings
-				</Button>
+				<AlertDialog>
+					<AlertDialogTrigger asChild>
+						<Button id="resetSettingsButton" type="button" size="sm" variant="outline">
+							Reset settings
+						</Button>
+					</AlertDialogTrigger>
+					<AlertDialogContent>
+						<AlertDialogHeader>
+							<AlertDialogTitle>Reset settings?</AlertDialogTitle>
+							<AlertDialogDescription>Every setting goes back to its default. Twitch stays connected.</AlertDialogDescription>
+						</AlertDialogHeader>
+						<AlertDialogFooter>
+							<AlertDialogCancel>Cancel</AlertDialogCancel>
+							<AlertDialogAction onClick={player.onResetSettings}>Reset</AlertDialogAction>
+						</AlertDialogFooter>
+					</AlertDialogContent>
+				</AlertDialog>
 			</DialogContent>
 		</Dialog>
 	)

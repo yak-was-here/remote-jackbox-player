@@ -387,7 +387,26 @@ test.describe('settings', () => {
 		})
 		await openReadyPlayer(page)
 		await openSettings(page)
-		await page.getByRole('button', { name: 'Reset settings' }).click()
+		const reset = page.getByRole('button', { name: 'Reset settings' })
+		const confirm = page.getByRole('alertdialog', { name: 'Reset settings?' })
+		const invert = page.getByRole('switch', { name: 'Invert UI' })
+
+		// Backing out changes nothing, and leaves Settings open.
+		await reset.click()
+		await confirm.getByRole('button', { name: 'Cancel' }).click()
+		await expect(confirm).toHaveCount(0)
+		await expect(invert).toBeChecked()
+		await reset.click()
+		// Until it has focus, Escape still belongs to Settings.
+		await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused()
+		await page.keyboard.press('Escape')
+		await expect(confirm).toHaveCount(0)
+		await expect(page.locator('#settings')).toBeVisible()
+		await expect(invert).toBeChecked()
+
+		await reset.click()
+		await confirm.getByRole('button', { name: 'Reset', exact: true }).click()
+		await expect(confirm).toHaveCount(0)
 
 		await expect(page.locator('#player')).toHaveAttribute('data-view', isMobile ? 'swap' : 'split')
 		await expect(page.getByRole('slider', { name: 'Prefer streams with' })).toHaveAttribute('aria-valuetext', '8 or less')

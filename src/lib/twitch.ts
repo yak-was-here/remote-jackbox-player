@@ -352,6 +352,13 @@ export function byViewers(streams: readonly TwitchStream[]): TwitchStream[] {
 	return [...streams].sort((left, right) => left.viewer_count - right.viewer_count)
 }
 
+export type StreamSort = 'viewers' | 'name'
+
+export function sortStreams(streams: readonly TwitchStream[], sort: StreamSort): TwitchStream[] {
+	if (sort === 'viewers') return byViewers(streams)
+	return [...streams].sort((left, right) => left.user_name.localeCompare(right.user_name, undefined, { sensitivity: 'base' }))
+}
+
 export interface GameStreams {
 	gameId: string
 	gameName: string
@@ -359,9 +366,9 @@ export interface GameStreams {
 }
 
 /** One group for each category that has a stream, in the order the categories are listed. */
-export function groupByGame(streams: readonly TwitchStream[], games: readonly JackboxGame[] = JACKBOX_GAMES): GameStreams[] {
+export function groupByGame(streams: readonly TwitchStream[], games: readonly JackboxGame[] = JACKBOX_GAMES, sort: StreamSort = 'viewers'): GameStreams[] {
 	return games
-		.map((game) => ({ gameId: game.game_id, gameName: game.game_name, streams: byViewers(streams.filter((stream) => stream.game_id === game.game_id)) }))
+		.map((game) => ({ gameId: game.game_id, gameName: game.game_name, streams: sortStreams(streams.filter((stream) => stream.game_id === game.game_id), sort) }))
 		.filter((group) => group.streams.length > 0)
 }
 

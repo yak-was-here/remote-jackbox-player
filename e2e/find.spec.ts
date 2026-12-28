@@ -173,3 +173,27 @@ test('shows a long list a page at a time', async ({ page }) => {
 	expect(await names(page, '#followedStreams')).toEqual([many[total - 1].user_login])
 	await expect(followed.getByRole('button', { name: 'Next page' })).toBeDisabled()
 })
+
+test('brings the lists up to date on Refresh', async ({ page }) => {
+	await signIn(page)
+	await openFind(page)
+	await expect(page.locator('#followedStreams .findStream')).toHaveCount(1)
+
+	// What is live has changed since the dialog opened. The answer is held back to see the wait.
+	let answer = () => {}
+	const held = new Promise<void>((resolve) => (answer = resolve))
+	await page.route('https://api.twitch.tv/helix/streams**', async (route) => {
+		await held
+		await route.fulfill({ json: { data: [live('newcomer', 2)], pagination: {} } })
+	})
+	const refresh = page.getByRole('button', { name: 'Refresh streams' })
+	await refresh.click()
+	await expect(refresh).toBeDisabled()
+	// The old list stays up while the new one is on its way.
+	await expect(page.locator('#allStreams .findStream').first()).toBeVisible()
+
+	answer()
+	await expect.poll(() => names(page, '#allStreams')).toEqual(['newcomer'])
+	expect(await names(page, '#followedStreams')).toEqual(['newcomer'])
+	await expect(refresh).toBeEnabled()
+})

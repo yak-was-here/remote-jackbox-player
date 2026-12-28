@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, LoaderCircle, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, LoaderCircle, RefreshCw, Search } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -189,7 +189,7 @@ export function FindDialog({ player }: { player: PlayerController }) {
 								</p>
 								{player.findMessage ? <p role="alert">{player.findMessage}</p> : null}
 							</div>
-							<div className="flex items-center justify-between gap-2">
+							<div className="flex flex-wrap items-center justify-between gap-2">
 								<div role="group" aria-label="Group streams" className="flex gap-2">
 									{groupings.map((option) => (
 										<Button
@@ -204,18 +204,31 @@ export function FindDialog({ player }: { player: PlayerController }) {
 										</Button>
 									))}
 								</div>
-								<Select value={sort} onValueChange={(value) => setSort(value === 'name' ? 'name' : 'viewers')}>
-									<SelectTrigger id="sortSelect" aria-label="Sort streams" className="w-40 shrink-0">
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent position="popper" align="end">
-										{sorts.map((option) => (
-											<SelectItem key={option.value} value={option.value}>
-												{option.label}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
+								<div className="ml-auto flex items-center gap-2">
+									<Button
+										id="refreshStreamsButton"
+										type="button"
+										size="icon-sm"
+										variant="outline"
+										aria-label="Refresh streams"
+										disabled={player.refreshing || player.browse.status === 'loading'}
+										onClick={player.onRefreshStreams}
+									>
+										<RefreshCw className={player.refreshing ? 'animate-spin motion-reduce:animate-none' : undefined} />
+									</Button>
+									<Select value={sort} onValueChange={(value) => setSort(value === 'name' ? 'name' : 'viewers')}>
+										<SelectTrigger id="sortSelect" aria-label="Sort streams" className="w-36 shrink-0">
+											<SelectValue />
+										</SelectTrigger>
+										<SelectContent position="popper" align="end">
+											{sorts.map((option) => (
+												<SelectItem key={option.value} value={option.value}>
+													{option.label}
+												</SelectItem>
+											))}
+										</SelectContent>
+									</Select>
+								</div>
 							</div>
 							<StreamLists player={player} grouping={grouping} sort={sort} />
 						</>

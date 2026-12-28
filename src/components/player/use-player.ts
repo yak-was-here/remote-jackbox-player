@@ -138,6 +138,7 @@ export function usePlayer(search: PlayerSearch) {
 	const [menuOpen, setMenuOpen] = useState(true)
 	const [shareNotice, setShareNotice] = useState(false)
 	const [findOpen, setFindOpen] = useState(false)
+	const [refreshing, setRefreshing] = useState(false)
 	const [browse, setBrowse] = useState<Browse>({ status: 'loading' })
 	const [findMessage, setFindMessage] = useState<string | null>(null)
 	const [searching, setSearching] = useState(false)
@@ -271,11 +272,12 @@ export function usePlayer(search: PlayerSearch) {
 		)
 	}
 
-	async function loadStreams() {
+	/** `keepList` leaves what is showing in place until the new answer arrives. */
+	async function loadStreams(keepList = false) {
 		const request = ++browseRequest.current
 		const token = sessionRef.current.token
 		if (!token) return
-		setBrowse({ status: 'loading' })
+		if (!keepList) setBrowse({ status: 'loading' })
 		// The user id and permissions come from validation, which may not have answered yet.
 		if (sessionRef.current.userId === null) await refreshValidation(token)
 		const { userId, scopes } = sessionRef.current
@@ -298,6 +300,13 @@ export function usePlayer(search: PlayerSearch) {
 			// Twitch also answers "unauthorized" when the follows permission was never given.
 			followedProblem: followed === null || (!followed.ok && followed.reason === 'unauthorized') ? 'access' : followed.ok ? null : 'error',
 		})
+	}
+
+	async function refreshStreams() {
+		setFindMessage(null)
+		setRefreshing(true)
+		await loadStreams(true)
+		setRefreshing(false)
 	}
 
 	function showStreamPane() {
@@ -532,6 +541,7 @@ export function usePlayer(search: PlayerSearch) {
 		panesRef,
 		shareNotice,
 		findOpen,
+		refreshing,
 		browse,
 		findMessage,
 		statusMessage,
@@ -600,6 +610,9 @@ export function usePlayer(search: PlayerSearch) {
 			if (open) return
 			pickRequest.current += 1
 			setSearching(false)
+		},
+		onRefreshStreams() {
+			void refreshStreams()
 		},
 		onPickForMe() {
 			void pickForMe()

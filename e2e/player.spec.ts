@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 
 async function openReadyPlayer(page: Page) {
 	await page.goto('/')
@@ -362,34 +362,37 @@ test.describe('settings', () => {
 		const naughty = page.getByRole('switch', { name: 'Include The Jackbox Naughty Pack' })
 		await expect(naughty).not.toBeChecked()
 		await naughty.click()
-		await page.getByRole('switch', { name: 'Swap UI' }).click()
+		await page.getByRole('switch', { name: 'Invert UI' }).click()
 
 		await page.reload()
 		await openReadyPlayer(page)
 		await openSettings(page)
 		await expect(preferSmall).not.toBeChecked()
 		await expect(page.getByRole('switch', { name: 'Include The Jackbox Naughty Pack' })).toBeChecked()
-		await expect(page.getByRole('switch', { name: 'Swap UI' })).toBeChecked()
+		await expect(page.getByRole('switch', { name: 'Invert UI' })).toBeChecked()
 	})
 
-	test('Swap UI moves the menu right and the pane buttons left', async ({ page }) => {
+	test('Invert UI moves the menu right and the pane buttons left', async ({ page }) => {
 		await openReadyPlayer(page)
 		const left = async (selector: string) => Math.round((await page.locator(selector).boundingBox())?.x ?? -1)
 		await expect.poll(() => left('#menuButton')).toBe(0)
 		await expect.poll(() => left('#streamControls')).toBe(350)
 
 		await openSettings(page)
-		await page.getByRole('switch', { name: 'Swap UI' }).click()
+		await page.getByRole('switch', { name: 'Invert UI' }).click()
 		await page.keyboard.press('Escape')
 		await expect.poll(() => left('#menuButton')).toBe(350)
 		await expect.poll(() => left('#streamControls')).toBe(0)
 	})
 
-	test('sits right above the menu close button', async ({ page }) => {
+	test('puts reload, then settings, above the menu close button', async ({ page }) => {
 		await openReadyPlayer(page)
 		const close = await page.getByRole('button', { name: 'Close menu' }).boundingBox()
+		const reload = await page.locator('#menuItems .menuItem:last-child button').boundingBox()
 		const settings = await page.locator('#settingsButton').boundingBox()
-		expect(Math.round((settings?.y ?? 0) + (settings?.height ?? 0))).toBe(Math.round(close?.y ?? -1))
+		const bottom = (box: typeof close) => Math.round((box?.y ?? 0) + (box?.height ?? 0))
+		expect(bottom(reload)).toBe(Math.round(close?.y ?? -1))
+		expect(bottom(settings)).toBe(Math.round(reload?.y ?? -1))
 	})
 
 	test('offers to connect Twitch', async ({ page }) => {
@@ -456,6 +459,7 @@ test('marks the game once it is used, until it is reloaded', async ({ page }) =>
 	await page.frameLocator('#gameFrame').getByLabel('Room code').click()
 	await expect(touched).toHaveCount(1)
 
+	await openViewMenu(page)
 	await page.locator('#reloadGameButton').click()
 	await page.getByRole('button', { name: 'Reload', exact: true }).click()
 	await expect(touched).toHaveCount(0)
@@ -477,4 +481,67 @@ test('slides the URL bar in from the top', async ({ page }) => {
 
 	await openViewMenu(page)
 	await expect.poll(bar).toEqual([0, 0, width, 40])
+})
+
+test('reloads the pane that is showing, and closes the menu', async ({ page }) => {
+	await page.route('https://jackbox.tv/**', (route) => route.fulfill({ contentType: 'text/html', body: 'game' }))
+	await page.addInitScript(() => localStorage.setItem('rjp-activeView', 'swap'))
+	await openReadyPlayer(page)
+	await openViewMenu(page)
+	const menu = page.locator('#menuButton')
+	const stream = page.getByRole('button', { name: 'Reload Stream' })
+	const game = page.getByRole('button', { name: 'Reload Game' })
+	await expect(game).toHaveCount(0)
+
+	await stream.click()
+	await expect(menu).toHaveAttribute('aria-expanded', 'false')
+
+	await openViewMenu(page)
+	// Picking swap view again brings the game to the front.
+	await page.locator('#setupSwapViewButton').click()
+	await expect(stream).toHaveCount(0)
+	await game.click()
+	await expect(menu).toHaveAttribute('aria-expanded', 'false')
+	await page.getByRole('button', { name: 'Cancel' }).click()
+	await expect(page.getByRole('tooltip')).toHaveCount(0)
+})
+
+test.describe('menu on a phone held sideways', () => {
+	test.use({ viewport: { width: 740, height: 340 }, hasTouch: true, isMobile: true })
+
+	test('stays below the URL bar in split view', async ({ page }) => {
+		await page.addInitScript(() => localStorage.setItem('rjp-activeView', 'split'))
+		await openReadyPlayer(page)
+		await openViewMenu(page)
+		const menu = await page.locator('#menuItems').boundingBox()
+		expect(menu?.y).toBeGreaterThanOrEqual(40)
+	})
+})
+
+test('closes the menu and URL bar when the stream or game is clicked into', async ({ page }) => {
+	const frame = (route: Route) => route.fulfill({ contentType: 'text/html', body: '<input aria-label="Field" style="margin-top:200px">' })
+	await page.route('https://jackbox.tv/**', frame)
+	await page.route('https://example.com/**', frame)
+	await page.addInitScript(() => localStorage.setItem('rjp-activeView', 'split'))
+	await openReadyPlayer(page)
+	await page.locator('#streamURL').fill('https://example.com/live')
+	const menu = page.locator('#menuButton')
+	const bar = async () => Math.round((await page.locator('#streamURLBar').boundingBox())?.y ?? -1)
+
+	for (const id of ['#gameFrame', '#unknownStream', '#gameFrame', '#gameFrame']) {
+		await openViewMenu(page)
+		await page.frameLocator(id).getByLabel('Field').click()
+		await expect(menu).toHaveAttribute('aria-expanded', 'false')
+		await expect.poll(bar).toBe(-40)
+	}
+
+	// From one frame straight into the other, which tells the page nothing.
+	await openViewMenu(page)
+	await page.frameLocator('#unknownStream').getByLabel('Field').click()
+	await menu.click()
+	await page.frameLocator('#gameFrame').getByLabel('Field').click()
+	await expect(menu).toHaveAttribute('aria-expanded', 'false')
+	// The URL field must not take focus back.
+	await page.waitForTimeout(1200)
+	await expect(page.locator('#streamURL')).not.toBeFocused()
 })

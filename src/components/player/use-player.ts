@@ -138,6 +138,7 @@ export function usePlayer(search: PlayerSearch) {
 	const draftRef = useRef(initialUrl)
 	const followedCountRef = useRef(0)
 	const peekTimer = useRef<number | undefined>(undefined)
+	const focusTimer = useRef<number | undefined>(undefined)
 	const shareTimer = useRef<number | undefined>(undefined)
 	const followedTimer = useRef<number | undefined>(undefined)
 	const inputRef = useRef<HTMLInputElement>(null)
@@ -214,6 +215,13 @@ export function usePlayer(search: PlayerSearch) {
 	function closeUi() {
 		setUiOpen(false)
 		setMenuOpen(false)
+	}
+
+	function closeMenu() {
+		// Opening the menu focuses the URL field a moment later, which must not happen once it is closed.
+		window.clearTimeout(focusTimer.current)
+		closeUi()
+		inputRef.current?.blur()
 	}
 
 	function peekUi() {
@@ -374,9 +382,23 @@ export function usePlayer(search: PlayerSearch) {
 		} else openUi()
 
 		if (!isLocalHost(window.location.hostname)) window.addEventListener('beforeunload', confirmUnload)
-		window.addEventListener('blur', noteGameTouch)
+		// Going into the stream or the game closes the menu and URL bar.
+		let focused = document.activeElement
+		const watchFocus = () => {
+			noteGameTouch()
+			const active = document.activeElement
+			if (active === focused) return
+			focused = active
+			if (active instanceof HTMLIFrameElement && active.closest('#viewPanes')) closeMenu()
+		}
+		// Focus has just left this page, so whatever frame has it now is newly entered.
+		const onBlur = () => {
+			focused = null
+			watchFocus()
+		}
+		window.addEventListener('blur', onBlur)
 		// Moving from the stream frame to the game frame tells this page nothing, so look now and then too.
-		const touchCheck = window.setInterval(noteGameTouch, 500)
+		const focusCheck = window.setInterval(watchFocus, 500)
 
 		const onResize = () => {
 			setHeight(window.innerHeight)
@@ -404,8 +426,8 @@ export function usePlayer(search: PlayerSearch) {
 		return () => {
 			window.removeEventListener('beforeunload', confirmUnload)
 			window.removeEventListener('resize', onResize)
-			window.removeEventListener('blur', noteGameTouch)
-			window.clearInterval(touchCheck)
+			window.removeEventListener('blur', onBlur)
+			window.clearInterval(focusCheck)
 			phone.removeEventListener('change', applyView)
 			window.clearInterval(interval)
 			document.removeEventListener('visibilitychange', onVisible)
@@ -544,13 +566,17 @@ export function usePlayer(search: PlayerSearch) {
 		onMenu() {
 			if (!menuOpen) {
 				openUi()
+				// Take focus back from a frame, so that going into it again is noticed.
+				if (document.activeElement instanceof HTMLIFrameElement) {
+					document.activeElement.blur()
+					window.focus()
+				}
 				if (!/Android|iPhone/i.test(navigator.userAgent)) {
-					window.setTimeout(() => inputRef.current?.focus(), 1000)
+					focusTimer.current = window.setTimeout(() => inputRef.current?.focus(), 1000)
 				}
 				return
 			}
-			closeUi()
-			inputRef.current?.blur()
+			closeMenu()
 		},
 		onSelectView(next: ViewId) {
 			if (next === 'swap' && view === 'swap') setStreamInFront((value) => !value)
@@ -588,7 +614,12 @@ export function usePlayer(search: PlayerSearch) {
 			else if (view === 'swap') setStreamInFront(false)
 		},
 		onReloadStream() {
+			closeMenu()
 			setEmbedNonce((value) => value + 1)
+		},
+		onReloadGame() {
+			closeMenu()
+			setReloadOpen(true)
 		},
 		onConfirmReloadGame() {
 			setGameNonce((value) => value + 1)

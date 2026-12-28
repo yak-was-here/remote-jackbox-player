@@ -19,6 +19,10 @@ export const Route = createRootRoute({
 			{ charSet: 'utf-8' },
 			{ name: 'viewport', content: 'width=device-width, initial-scale=1' },
 			{ title: 'Remote Jackbox Player' },
+			// Added to a home screen, the site opens without the browser bar.
+			{ name: 'mobile-web-app-capable', content: 'yes' },
+			{ name: 'apple-mobile-web-app-capable', content: 'yes' },
+			{ name: 'apple-mobile-web-app-title', content: 'Jackbox Player' },
 			{ name: 'description', content: description },
 			{ property: 'og:url', content: PRODUCTION_ORIGIN },
 			{ property: 'og:type', content: 'website' },
@@ -38,6 +42,9 @@ export const Route = createRootRoute({
 				rel: 'icon',
 				href: 'https://emojipedia-us.s3.dualstack.us-west-1.amazonaws.com/thumbs/240/google/241/video-game_1f3ae.png',
 			},
+			// Sent with cookies so it loads on a preview behind Vercel's sign-in.
+			{ rel: 'manifest', href: '/manifest.webmanifest', crossOrigin: 'use-credentials' },
+			{ rel: 'apple-touch-icon', href: '/icons/icon-180.png' },
 			{ rel: 'stylesheet', href: appCss },
 		],
 		// The ID is set only for Production in Vercel, so previews, local runs and CI are not counted.

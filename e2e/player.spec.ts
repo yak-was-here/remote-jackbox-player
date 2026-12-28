@@ -54,7 +54,7 @@ test('labels every control while the menu is open', async ({ page, isMobile }) =
 	await openReadyPlayer(page)
 	await openViewMenu(page)
 	// A phone starts in swap layout, which reloads the pane on top. Split asks which.
-	const names = ['How-To', 'Change layout', 'Settings', 'Find', isMobile ? 'Reload Stream' : 'Reload', 'Share']
+	const names = ['How-To', ...(isMobile ? ['Full screen'] : []), 'Change layout', 'Settings', 'Find', isMobile ? 'Reload Stream' : 'Reload', 'Share']
 	const tooltip = (name: string) => page.getByRole('tooltip', { name, exact: true })
 	for (const name of names) await expect(tooltip(name)).toBeVisible()
 
@@ -598,4 +598,35 @@ test('closes the menu and URL bar when the stream or game is clicked into', asyn
 	// The URL field must not take focus back.
 	await page.waitForTimeout(1200)
 	await expect(page.locator('#streamURL')).not.toBeFocused()
+})
+
+test('goes full screen and back on a phone', async ({ page, isMobile }) => {
+	await openReadyPlayer(page)
+	await openViewMenu(page)
+	const enter = page.getByRole('button', { name: 'Full screen', exact: true })
+	// A computer has its own full screen key.
+	if (!isMobile) {
+		await expect(enter).toHaveCount(0)
+		return
+	}
+	const full = () => page.evaluate(() => document.fullscreenElement !== null)
+	await enter.click()
+	await expect.poll(full).toBe(true)
+	await expect(page.locator('#menuButton')).toHaveAttribute('aria-expanded', 'false')
+
+	await openViewMenu(page)
+	await page.getByRole('button', { name: 'Exit full screen' }).click()
+	await expect.poll(full).toBe(false)
+})
+
+test('can be added to a home screen without the browser bar', async ({ page, request }) => {
+	await openReadyPlayer(page)
+	const href = await page.locator('link[rel="manifest"]').getAttribute('href')
+	const manifest = await (await request.get(href!)).json()
+	expect(manifest.display).toBe('fullscreen')
+	const touchIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href')
+	for (const src of [touchIcon!, ...manifest.icons.map((icon: { src: string }) => icon.src)]) {
+		const icon = await request.get(src)
+		expect(icon.headers()['content-type']).toBe('image/png')
+	}
 })

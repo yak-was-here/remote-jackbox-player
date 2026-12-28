@@ -1,4 +1,4 @@
-import { CircleHelp, LayoutPanelLeft, Menu, RotateCw, Search, Settings, X, type LucideIcon } from 'lucide-react'
+import { CircleHelp, LayoutPanelLeft, Maximize, Menu, Minimize, RotateCw, Search, Settings, X, type LucideIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -17,9 +17,16 @@ interface MenuItem {
 export function ViewMenu({ player }: { player: PlayerController }) {
 	// Split view shows both panes, so its reload button asks which one.
 	const reloadLabel = player.view === 'split' ? 'Reload' : player.frontPane === 'stream' ? 'Reload Stream' : 'Reload Game'
+	const fullscreen: MenuItem = {
+		id: 'fullscreenButton',
+		label: player.fullscreen ? 'Exit full screen' : 'Full screen',
+		icon: player.fullscreen ? Minimize : Maximize,
+		onClick: player.onFullscreen,
+	}
 	// Listed top to bottom, ending next to the close button.
 	const items: MenuItem[] = [
 		{ id: 'howToButton', label: 'How-To', icon: CircleHelp, onClick: player.onHowTo },
+		...(player.canFullscreen ? [fullscreen] : []),
 		{ id: 'changeLayoutButton', label: 'Change layout', icon: LayoutPanelLeft, onClick: player.onChangeLayout },
 		{ id: 'settingsButton', label: 'Settings', icon: Settings, onClick: player.onSettings },
 		{ id: 'findStreamButton', label: 'Find', icon: Search, disabled: player.searching, onClick: player.onFind },

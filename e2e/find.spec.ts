@@ -191,6 +191,81 @@ test('shows a long list a page at a time', async ({ page }) => {
 	await expect(followed.getByRole('button', { name: 'Next page' })).toBeDisabled()
 })
 
+test('leaves the scroll and the page buttons where they are from page to page', async ({ page }) => {
+	// Short enough for the dialog to scroll.
+	const viewport = page.viewportSize()!
+	await page.setViewportSize({ width: viewport.width, height: 500 })
+	// Enough for two full pages and one more, so the last page is short.
+	const total = PAGE_SIZE * 2 + 1
+	const extra = Array.from({ length: total - streams.length }, (_, index) => live(`elsewhere${index}`, index))
+	await signIn(page, extra)
+	await openFind(page)
+	const all = page.locator('#allStreams')
+	const body = page.locator('#findBody')
+	const next = all.getByRole('button', { name: 'Next page' })
+	const previous = all.getByRole('button', { name: 'Previous page' })
+	await expect(all.locator('.findStream')).toHaveCount(PAGE_SIZE)
+	// All the way down, where a shorter page would pull the scroll back.
+	await body.evaluate((element) => (element.scrollTop = element.scrollHeight))
+	// Waits for the dialog to finish growing into place.
+	await next.hover()
+	const scrolled = () => body.evaluate((element) => element.scrollTop)
+	const before = { scroll: await scrolled(), button: await next.boundingBox() }
+	expect(before.scroll).toBeGreaterThan(0)
+
+	for (const [button, shown] of [
+		[next, `${PAGE_SIZE + 1}-${PAGE_SIZE * 2}`],
+		[next, `${total}-${total}`],
+		[previous, `${PAGE_SIZE + 1}-${PAGE_SIZE * 2}`],
+		[previous, `1-${PAGE_SIZE}`],
+	] as const) {
+		await button.click()
+		await expect(all).toContainText(`${shown} of ${total}`)
+		expect(await scrolled()).toBe(before.scroll)
+		expect(await next.boundingBox()).toEqual(before.button)
+	}
+})
+
+test('finishes the turn of the Refresh icon after a quick answer', async ({ page }) => {
+	await signIn(page)
+	await openFind(page)
+	await expect(page.locator('#allStreams .findStream').first()).toBeVisible()
+	// A turn long enough to still be going once the answer has been seen.
+	await page.addStyleTag({ content: '#refreshStreamsButton svg { animation-duration: 3s !important }' })
+	await page.route('https://api.twitch.tv/helix/streams**', (route) => route.fulfill({ json: { data: [live('newcomer', 2)], pagination: {} } }))
+	const icon = page.locator('#refreshStreamsButton svg')
+
+	await page.getByRole('button', { name: 'Refresh streams' }).click()
+	await expect.poll(() => names(page, '#allStreams')).toEqual(['newcomer'])
+	await expect(icon).toHaveClass(/animate-spin/)
+	// It stops by itself once it is round.
+	await expect(icon).not.toHaveClass(/animate-spin/, { timeout: 10_000 })
+})
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+	test(`holds Refresh for a cooldown, with motion set to ${reducedMotion}`, async ({ page }) => {
+		await page.emulateMedia({ reducedMotion })
+		await page.clock.install()
+		const asked = await signIn(page)
+		await openFind(page)
+		await expect(page.locator('#allStreams .findStream').first()).toBeVisible()
+		const refresh = page.getByRole('button', { name: 'Refresh streams' })
+		const requests = asked.length
+
+		await refresh.click()
+		await expect.poll(() => asked.length).toBe(requests + 1)
+		await expect(refresh).toBeDisabled()
+		// A press while it is held asks for nothing.
+		await refresh.click({ force: true })
+		expect(asked.length).toBe(requests + 1)
+
+		await page.clock.fastForward(5000)
+		await expect(refresh).toBeEnabled()
+		await refresh.click()
+		await expect.poll(() => asked.length).toBe(requests + 2)
+	})
+}
+
 test('brings the lists up to date on Refresh', async ({ page }) => {
 	await signIn(page)
 	await openFind(page)
@@ -212,7 +287,8 @@ test('brings the lists up to date on Refresh', async ({ page }) => {
 	answer()
 	await expect.poll(() => names(page, '#allStreams')).toEqual(['newcomer'])
 	expect(await names(page, '#followedStreams')).toEqual(['newcomer'])
-	await expect(refresh).toBeEnabled()
+	// Held a little longer by the cooldown.
+	await expect(refresh).toBeEnabled({ timeout: 10_000 })
 
 	// Pick one for me chooses from the new list too.
 	await page.getByRole('button', { name: 'Pick one for me' }).click()

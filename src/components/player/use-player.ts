@@ -65,6 +65,9 @@ import { PHONE_QUERY, startingView } from '@/lib/views'
 
 export const PEEK_MS = 1250
 
+// The least time from one Refresh to the next, so Twitch is not asked over and over.
+export const REFRESH_COOLDOWN_MS = 5000
+
 export type PaneId = 'stream' | 'game'
 
 // Backup for scrollend. A timer cannot see a finger held still in a frame, so it waits longer than a short pause.
@@ -154,6 +157,7 @@ export function usePlayer(search: PlayerSearch) {
 	const [shareNotice, setShareNotice] = useState(false)
 	const [findOpen, setFindOpen] = useState(false)
 	const [refreshing, setRefreshing] = useState(false)
+	const [refreshHeld, setRefreshHeld] = useState(false)
 	const [browse, setBrowse] = useState<Browse>({ status: 'loading' })
 	const [findGrouping, setFindGrouping] = useState<StreamGrouping>('game')
 	const [findSort, setFindSort] = useState<StreamSort>('viewers')
@@ -176,6 +180,8 @@ export function usePlayer(search: PlayerSearch) {
 	const draftRef = useRef(initialUrl)
 	// Count up to drop the answer to a request that no longer matters.
 	const browseRequest = useRef(0)
+	// Read at once, where the state would lag behind a second tap.
+	const refreshHeldRef = useRef(false)
 	const peekTimer = useRef<number | undefined>(undefined)
 	const focusTimer = useRef<number | undefined>(undefined)
 	const shareTimer = useRef<number | undefined>(undefined)
@@ -317,10 +323,18 @@ export function usePlayer(search: PlayerSearch) {
 		})
 	}
 
+	/** Held until the answer is in and the cooldown is over, whichever is later. */
 	async function refreshStreams() {
+		if (refreshHeldRef.current) return
+		refreshHeldRef.current = true
+		setRefreshHeld(true)
 		setRefreshing(true)
+		const cooled = new Promise((resolve) => window.setTimeout(resolve, REFRESH_COOLDOWN_MS))
 		await loadStreams(true)
 		setRefreshing(false)
+		await cooled
+		refreshHeldRef.current = false
+		setRefreshHeld(false)
 	}
 
 	function showStreamPane() {
@@ -545,6 +559,7 @@ export function usePlayer(search: PlayerSearch) {
 		shareNotice,
 		findOpen,
 		refreshing,
+		refreshHeld,
 		browse,
 		statusMessage,
 		gameNonce,

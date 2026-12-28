@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Dices, LoaderCircle, RefreshCw } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -38,29 +38,23 @@ function StreamSection({
 	onPick: (login: string) => void
 }) {
 	const [page, setPage] = useState(0)
-	const sectionRef = useRef<HTMLElement>(null)
 	const pages = Math.ceil(streams.length / PAGE_SIZE)
 	// The list can get shorter while a later page is up.
 	const shown = Math.min(page, pages - 1)
 	const start = shown * PAGE_SIZE
-
-	function turn(to: number) {
-		setPage(to)
-		// The buttons are below the list, so start the new page from its title.
-		sectionRef.current?.scrollIntoView({ block: 'start' })
-	}
+	const rows = streams.slice(start, start + PAGE_SIZE)
 
 	return (
-		<section ref={sectionRef} id={id} aria-labelledby={`${id}-title`} className={className}>
+		<section id={id} aria-labelledby={`${id}-title`} className={className}>
 			<h3 id={`${id}-title`} className="font-medium">
 				{title}
 			</h3>
 			<ul className="flex flex-col">
-				{streams.slice(start, start + PAGE_SIZE).map((stream) => (
+				{rows.map((stream) => (
 					<li key={stream.user_id}>
 						<button
 							type="button"
-							className="findStream flex w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left hover:bg-secondary"
+							className="findStream flex min-h-18 w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left hover:bg-secondary"
 							data-stream-name={stream.user_login}
 							onClick={() => onPick(stream.user_login)}
 						>
@@ -75,21 +69,52 @@ function StreamSection({
 						</button>
 					</li>
 				))}
+				{/* A short last page keeps the height of a full one, so the page buttons stay put. */}
+				{pages > 1 ? Array.from({ length: PAGE_SIZE - rows.length }, (_, index) => <li key={index} aria-hidden="true" className="h-18" />) : null}
 			</ul>
 			{pages > 1 ? (
 				<nav aria-label={`Pages of ${title}`} className="flex items-center justify-between gap-2">
-					<Button type="button" size="sm" variant="outline" aria-label="Previous page" disabled={shown === 0} onClick={() => turn(shown - 1)}>
+					<Button type="button" size="sm" variant="outline" aria-label="Previous page" disabled={shown === 0} onClick={() => setPage(shown - 1)}>
 						<ChevronLeft />
 					</Button>
 					<span className="text-muted-foreground" aria-live="polite">
 						{start + 1}-{Math.min(start + PAGE_SIZE, streams.length)} of {streams.length}
 					</span>
-					<Button type="button" size="sm" variant="outline" aria-label="Next page" disabled={shown === pages - 1} onClick={() => turn(shown + 1)}>
+					<Button type="button" size="sm" variant="outline" aria-label="Next page" disabled={shown === pages - 1} onClick={() => setPage(shown + 1)}>
 						<ChevronRight />
 					</Button>
 				</nav>
 			) : null}
 		</section>
+	)
+}
+
+function RefreshButton({ player }: { player: PlayerController }) {
+	// Keeps the icon turning after a quick answer, until the turn it is on is done.
+	const [turning, setTurning] = useState(false)
+
+	return (
+		<Button
+			id="refreshStreamsButton"
+			type="button"
+			className="self-end"
+			size="icon-sm"
+			variant="outline"
+			aria-label="Refresh streams"
+			// Not tied to the turning, which never ends where reduced motion turns the animation off.
+			disabled={player.refreshHeld || player.browse.status === 'loading'}
+			onClick={() => {
+				setTurning(true)
+				player.onRefreshStreams()
+			}}
+		>
+			<RefreshCw
+				className={turning || player.refreshing ? 'animate-spin motion-reduce:animate-none' : undefined}
+				onAnimationIteration={() => {
+					if (!player.refreshing) setTurning(false)
+				}}
+			/>
+		</Button>
 	)
 }
 
@@ -218,18 +243,7 @@ export function FindDialog({ player }: { player: PlayerController }) {
 										</SelectContent>
 									</Select>
 								</div>
-								<Button
-									id="refreshStreamsButton"
-									type="button"
-									className="self-end"
-									size="icon-sm"
-									variant="outline"
-									aria-label="Refresh streams"
-									disabled={player.refreshing || player.browse.status === 'loading'}
-									onClick={player.onRefreshStreams}
-								>
-									<RefreshCw className={player.refreshing ? 'animate-spin motion-reduce:animate-none' : undefined} />
-								</Button>
+								<RefreshButton player={player} />
 							</div>
 							<StreamLists player={player} />
 						</>

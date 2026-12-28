@@ -8,12 +8,12 @@ import {
 	buildAuthorizeUrl,
 	consumeOauthCallbackScript,
 	createOauthState,
-	findJackboxStream,
 	gamesFor,
 	NAUGHTY_PACK_ID,
 	formatViewerCount,
 	hasFollowScope,
 	isLowViewerStream,
+	mergeStreams,
 	listFollowedJackboxStreams,
 	listJackboxStreams,
 	byViewers,
@@ -25,6 +25,7 @@ import {
 	parseStream,
 	parseValidation,
 	pickRandomItem,
+	pickStream,
 	redirectUriForLocation,
 	revokeToken,
 	validateToken,
@@ -215,9 +216,9 @@ describe('twitch requests', () => {
 		expect(await revokeToken('public-id', 'token', async () => Promise.reject(new Error('cors')))).toBe(false)
 	})
 
-	it('stops a random search on 401 instead of looping', async () => {
+	it('stops a search on 401 instead of looping', async () => {
 		let calls = 0
-		const result = await findJackboxStream({
+		const result = await listJackboxStreams({
 			token: 'token',
 			games: [JACKBOX_GAMES[0]],
 			fetchImpl: async () => {
@@ -229,9 +230,9 @@ describe('twitch requests', () => {
 		expect(calls).toBe(1)
 	})
 
-	it('stops a random search on 429', async () => {
+	it('stops a search on 429', async () => {
 		let calls = 0
-		const result = await findJackboxStream({
+		const result = await listJackboxStreams({
 			token: 'token',
 			games: JACKBOX_GAMES,
 			fetchImpl: async () => {
@@ -243,33 +244,18 @@ describe('twitch requests', () => {
 		expect(calls).toBe(1)
 	})
 
-	it('picks a low-viewer stream and skips crowded ones', async () => {
-		const result = await findJackboxStream({
-			token: 'token',
-			games: [JACKBOX_GAMES[0]],
-			random: () => 0,
-			fetchImpl: async () =>
-				jsonResponse({
-					data: [stream({ viewer_count: 40, user_login: 'big' }), stream({ id: '2', viewer_count: 2, user_login: 'small', user_name: 'Small' })],
-					pagination: {},
-				}),
-		})
-		expect(result).toMatchObject({ ok: true, url: 'https://twitch.tv/small' })
-	})
-
 	it('searches every category in one request and follows the pages', async () => {
 		const urls: URL[] = []
-		const result = await findJackboxStream({
+		const result = await listJackboxStreams({
 			token: 'token',
-			random: () => 0.99,
 			fetchImpl: async (input) => {
 				urls.push(new URL(String(input)))
 				return urls.length === 1
 					? jsonResponse({ data: [stream({ viewer_count: 3, user_login: 'first' })], pagination: { cursor: 'next' } })
-					: jsonResponse({ data: [stream({ id: '2', viewer_count: 1, user_login: 'second' })], pagination: {} })
+					: jsonResponse({ data: [stream({ id: '2', user_id: '2', viewer_count: 1, user_login: 'second' })], pagination: {} })
 			},
 		})
-		expect(result).toMatchObject({ ok: true, url: 'https://twitch.tv/second' })
+		expect(result).toMatchObject({ ok: true, streams: [{ user_login: 'first' }, { user_login: 'second' }] })
 		expect(urls).toHaveLength(2)
 		expect(urls[0].searchParams.getAll('game_id')).toEqual(JACKBOX_GAMES.map((game) => game.game_id))
 		expect(urls[1].searchParams.get('after')).toBe('next')
@@ -280,30 +266,33 @@ describe('twitch requests', () => {
 		expect(JACKBOX_GAMES.length).toBeLessThanOrEqual(100)
 	})
 
-	const found = (viewers: number[], viewerLimit?: number | null) =>
-		findJackboxStream({
-			token: 'token',
-			games: [JACKBOX_GAMES[0]],
-			viewerLimit,
-			random: () => 0,
-			fetchImpl: async () =>
-				jsonResponse({ data: viewers.map((count) => stream({ id: String(count), user_id: String(count), viewer_count: count, user_login: `viewers${count}` })), pagination: {} }),
-		})
+	const channel = (viewers: number) => stream({ user_id: String(viewers), viewer_count: viewers, user_login: `viewers${viewers}` })
+	const picked = (viewers: number[], viewerLimit?: number | null) => pickStream(viewers.map(channel), viewerLimit, () => 0)?.user_login
 
-	it('falls back to a crowded stream when no small one is live', async () => {
-		expect(await found([80])).toMatchObject({ ok: true, url: 'https://twitch.tv/viewers80' })
+	it('picks a low-viewer stream and skips crowded ones', () => {
+		expect(picked([40, 2])).toBe('viewers2')
 	})
 
-	it('picks from every stream when small ones are not preferred', async () => {
-		expect(await found([80, 2], null)).toMatchObject({ ok: true, url: 'https://twitch.tv/viewers80' })
-		expect(await found([80, 2])).toMatchObject({ ok: true, url: 'https://twitch.tv/viewers2' })
+	it('falls back to a crowded stream when no small one is live', () => {
+		expect(picked([80])).toBe('viewers80')
 	})
 
-	it('keeps to the chosen viewer limit', async () => {
-		expect(await found([80, 6, 3], 4)).toMatchObject({ ok: true, url: 'https://twitch.tv/viewers3' })
-		expect(await found([80, 6], 8)).toMatchObject({ ok: true, url: 'https://twitch.tv/viewers6' })
+	it('picks from every stream when small ones are not preferred', () => {
+		expect(picked([80, 2], null)).toBe('viewers80')
+		expect(picked([80, 2])).toBe('viewers2')
+		expect(picked([])).toBeUndefined()
+	})
+
+	it('joins the followed channels to the rest, each channel once', () => {
+		const merged = mergeStreams([channel(2), channel(40)], [stream({ user_id: '40', viewer_count: 41 }), channel(7)])
+		expect(merged.map((entry) => entry.viewer_count)).toEqual([2, 40, 7])
+	})
+
+	it('keeps to the chosen viewer limit', () => {
+		expect(picked([80, 6, 3], 4)).toBe('viewers3')
+		expect(picked([80, 6], 8)).toBe('viewers6')
 		// Nothing is small enough, so any stream will do.
-		expect(await found([80, 6], 4)).toMatchObject({ ok: true, url: 'https://twitch.tv/viewers80' })
+		expect(picked([80, 6], 4)).toBe('viewers80')
 	})
 
 	it('leaves the naughty pack out unless it is asked for', () => {
@@ -311,10 +300,6 @@ describe('twitch requests', () => {
 		expect(ids(false)).not.toContain(NAUGHTY_PACK_ID)
 		expect(ids(true)).toContain(NAUGHTY_PACK_ID)
 		expect(ids(true)).toHaveLength(ids(false).length + 1)
-	})
-
-	it('says when nothing is live', async () => {
-		expect(await found([])).toMatchObject({ ok: false, reason: 'empty' })
 	})
 
 	it('lists followed jackbox streams from the current followed-streams endpoint', async () => {
@@ -371,6 +356,12 @@ describe('twitch requests', () => {
 	it('orders streams by name, whatever the capitals', () => {
 		const streams = [stream({ user_name: 'bravo' }), stream({ user_name: 'Alpha' }), stream({ user_name: 'charlie' })]
 		expect(sortStreams(streams, 'name').map((item) => item.user_name)).toEqual(['Alpha', 'bravo', 'charlie'])
+		expect(sortStreams(streams, 'name-desc').map((item) => item.user_name)).toEqual(['charlie', 'bravo', 'Alpha'])
+	})
+
+	it('orders streams from the most viewers down', () => {
+		const streams = [stream({ viewer_count: 3 }), stream({ viewer_count: 90 }), stream({ viewer_count: 12 })]
+		expect(sortStreams(streams, 'viewers-desc').map((item) => item.viewer_count)).toEqual([90, 12, 3])
 	})
 
 	it('asks Twitch for a small thumbnail', () => {

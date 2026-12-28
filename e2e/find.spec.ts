@@ -145,15 +145,22 @@ test('no longer drops a list down from the stream URL field', async ({ page }) =
 	await expect(page.locator('#followedStreamsList')).toHaveCount(0)
 })
 
-test('sorts by fewest viewers or by name', async ({ page }) => {
+test('sorts by viewers or name, either way round', async ({ page }) => {
 	await signIn(page)
 	await openFind(page)
 	const sort = page.getByRole('combobox', { name: 'Sort streams' })
-	await expect(sort).toContainText('Fewest viewers')
-	await sort.click()
-	await page.getByRole('option', { name: 'A to Z' }).click()
-	await expect(page.locator('#allStreams .findStream').first()).toHaveAttribute('data-stream-name', 'crowded')
-	expect(await allNames(page, '#allStreams')).toEqual(['crowded', 'friend', 'quiet', 'quips'])
+	await expect(sort).toContainText('Viewers: low to high')
+	for (const [option, order] of [
+		['Viewers: high to low', ['crowded', 'friend', 'quips', 'quiet']],
+		['Name: A to Z', ['crowded', 'friend', 'quiet', 'quips']],
+		['Name: Z to A', ['quips', 'quiet', 'friend', 'crowded']],
+		['Viewers: low to high', ['quiet', 'quips', 'friend', 'crowded']],
+	] as const) {
+		await sort.click()
+		await page.getByRole('option', { name: option }).click()
+		await expect(page.locator('#allStreams .findStream').first()).toHaveAttribute('data-stream-name', order[0])
+		expect(await allNames(page, '#allStreams')).toEqual(order)
+	}
 })
 
 test('shows a long list a page at a time', async ({ page }) => {
@@ -196,14 +203,68 @@ test('brings the lists up to date on Refresh', async ({ page }) => {
 	await expect.poll(() => names(page, '#allStreams')).toEqual(['newcomer'])
 	expect(await names(page, '#followedStreams')).toEqual(['newcomer'])
 	await expect(refresh).toBeEnabled()
-})
 
-test('picks from what is live at the time, not from the lists on screen', async ({ page }) => {
-	await signIn(page)
-	await openFind(page)
-	await expect(page.locator('#allStreams .findStream').first()).toHaveAttribute('data-stream-name', 'quiet')
-
-	await page.route('https://api.twitch.tv/helix/streams**', (route) => route.fulfill({ json: { data: [live('newcomer', 2)], pagination: {} } }))
+	// Pick one for me chooses from the new list too.
 	await page.getByRole('button', { name: 'Pick one for me' }).click()
 	await expect(page).toHaveURL(/twitch\.tv%2Fnewcomer/)
+})
+
+test('picks only from the streams listed', async ({ page }) => {
+	const asked = await signIn(page)
+	await openFind(page)
+	await expect(page.locator('#allStreams .findStream').first()).toHaveAttribute('data-stream-name', 'quiet')
+	const requests = asked.length
+
+	// Someone new going live is not picked until the lists have been brought up to date.
+	await page.route('https://api.twitch.tv/helix/streams**', (route) => route.fulfill({ json: { data: [live('newcomer', 2)], pagination: {} } }))
+	await page.getByRole('button', { name: 'Pick one for me' }).click()
+	await expect(page).toHaveURL(/twitch\.tv%2Fquiet/)
+	expect(asked.length).toBe(requests)
+})
+
+test('lists a followed channel the search missed with all the others', async ({ page }) => {
+	await signIn(page, [live('elsewhere', 1)])
+	await openFind(page)
+	await expect.poll(() => names(page, '#followedStreams')).toEqual(['elsewhere'])
+	expect(await allNames(page, '#allStreams')).toEqual(['elsewhere', 'quiet', 'quips', 'friend', 'crowded'])
+})
+
+test('has nothing to pick when nothing is live', async ({ page }) => {
+	await signIn(page, [])
+	await page.route('https://api.twitch.tv/helix/streams?**', (route) => route.fulfill({ json: { data: [], pagination: {} } }))
+	await openFind(page)
+	await expect(page.locator('#find')).toContainText('No Jackbox streams are live right now.')
+	await expect(page.getByRole('button', { name: 'Pick one for me' })).toBeDisabled()
+})
+
+test('remembers the grouping and order', async ({ page }) => {
+	await signIn(page)
+	await openFind(page)
+	const byGame = page.getByRole('button', { name: 'By game' })
+	const sort = page.getByRole('combobox', { name: 'Sort streams' })
+	await byGame.click()
+	await sort.click()
+	await page.getByRole('option', { name: 'Name: Z to A' }).click()
+	await expect(sort).toContainText('Name: Z to A')
+
+	await openFind(page)
+	await expect(byGame).toHaveAttribute('aria-pressed', 'true')
+	await expect(sort).toContainText('Name: Z to A')
+
+	// Reset settings puts both back, without a reload.
+	await page.keyboard.press('Escape')
+	await expect(page.getByRole('dialog')).toHaveCount(0)
+	const menu = page.locator('#menuButton')
+	if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click()
+	await page.locator('#settingsButton').click()
+	await page.getByRole('button', { name: 'Reset settings' }).click()
+	const confirm = page.getByRole('alertdialog')
+	await confirm.getByRole('button', { name: 'Reset', exact: true }).click()
+	await expect(confirm).toHaveCount(0)
+	await page.locator('#settings').getByRole('button', { name: 'Close' }).click()
+	await expect(page.locator('#settings')).toHaveCount(0)
+	if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click()
+	await page.locator('#findStreamButton').click()
+	await expect(page.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+	await expect(sort).toContainText('Viewers: low to high')
 })

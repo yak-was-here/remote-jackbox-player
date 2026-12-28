@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PAGE_SIZE } from '@/lib/paging'
-import { formatViewerCount, gamesFor, groupByGame, sortStreams, thumbnailFor, type StreamSort, type TwitchStream } from '@/lib/twitch'
+import { STREAM_SORTS, type StreamGrouping, type StreamSort } from '@/lib/storage'
+import { formatViewerCount, gamesFor, groupByGame, sortStreams, thumbnailFor, type TwitchStream } from '@/lib/twitch'
 
 import { TwitchGlyph } from './twitch-glyph'
 import type { PlayerController } from './use-player'
@@ -13,14 +14,14 @@ import type { PlayerController } from './use-player'
 const groupings = [
 	{ value: 'all', label: 'All' },
 	{ value: 'game', label: 'By game' },
-] as const
+] satisfies Array<{ value: StreamGrouping; label: string }>
 
-type Grouping = (typeof groupings)[number]['value']
-
-const sorts: Array<{ value: StreamSort; label: string }> = [
-	{ value: 'viewers', label: 'Fewest viewers' },
-	{ value: 'name', label: 'A to Z' },
-]
+const sortLabels: Record<StreamSort, string> = {
+	viewers: 'Viewers: low to high',
+	'viewers-desc': 'Viewers: high to low',
+	name: 'Name: A to Z',
+	'name-desc': 'Name: Z to A',
+}
 
 /** A titled list of streams, a page at a time. Give it a new key to go back to the first page. */
 function StreamSection({
@@ -92,8 +93,8 @@ function StreamSection({
 	)
 }
 
-function StreamLists({ player, grouping, sort }: { player: PlayerController; grouping: Grouping; sort: StreamSort }) {
-	const { browse } = player
+function StreamLists({ player }: { player: PlayerController }) {
+	const { browse, findGrouping: grouping, findSort: sort } = player
 	if (browse.status === 'loading') {
 		return (
 			<div role="status" className="flex items-center justify-center gap-2 py-6 text-muted-foreground">
@@ -105,16 +106,17 @@ function StreamLists({ player, grouping, sort }: { player: PlayerController; gro
 	if (browse.status === 'error') return <p role="alert">{browse.message}</p>
 
 	const section = 'flex flex-col gap-1'
+	const followed = browse.streams.filter((stream) => browse.followedIds.includes(stream.user_id))
 
 	return (
 		<>
-			{browse.followedProblem === null && browse.followed.length > 0 ? (
+			{browse.followedProblem === null && followed.length > 0 ? (
 				<StreamSection
 					key={`followed-${sort}`}
 					id="followedStreams"
 					title="Channels you follow"
 					className={section}
-					streams={sortStreams(browse.followed, sort)}
+					streams={sortStreams(followed, sort)}
 					onPick={player.onPickStream}
 				/>
 			) : (
@@ -133,7 +135,7 @@ function StreamLists({ player, grouping, sort }: { player: PlayerController; gro
 					)}
 				</section>
 			)}
-			{browse.all.length === 0 ? (
+			{browse.streams.length === 0 ? (
 				<p className="text-muted-foreground">No Jackbox streams are live right now.</p>
 			) : grouping === 'all' ? (
 				<StreamSection
@@ -141,11 +143,11 @@ function StreamLists({ player, grouping, sort }: { player: PlayerController; gro
 					id="allStreams"
 					title="All streams"
 					className={section}
-					streams={sortStreams(browse.all, sort)}
+					streams={sortStreams(browse.streams, sort)}
 					onPick={player.onPickStream}
 				/>
 			) : (
-				groupByGame(browse.all, gamesFor(player.includeNaughty), sort).map((group) => (
+				groupByGame(browse.streams, gamesFor(player.includeNaughty), sort).map((group) => (
 					<StreamSection
 						key={`${group.gameId}-${sort}`}
 						id={`game-${group.gameId}`}
@@ -161,9 +163,8 @@ function StreamLists({ player, grouping, sort }: { player: PlayerController; gro
 }
 
 export function FindDialog({ player }: { player: PlayerController }) {
-	const [grouping, setGrouping] = useState<Grouping>('all')
-	const [sort, setSort] = useState<StreamSort>('viewers')
 	const preference = player.viewerLimit === null ? 'No viewer preference.' : `Prefers streams with ${player.viewerLimit} or less viewers.`
+	const nothingToPick = player.browse.status !== 'ready' || player.browse.streams.length === 0
 
 	return (
 		// Waits for the full screen question, so the two are never up together.
@@ -178,8 +179,8 @@ export function FindDialog({ player }: { player: PlayerController }) {
 					{player.authed ? (
 						<>
 							<div className="flex flex-col gap-1">
-								<Button id="pickStreamButton" type="button" disabled={player.searching} onClick={player.onPickForMe}>
-									<Search data-icon="inline-start" /> {player.searching ? 'Finding...' : 'Pick one for me'}
+								<Button id="pickStreamButton" type="button" disabled={nothingToPick} onClick={player.onPickForMe}>
+									<Search data-icon="inline-start" /> Pick one for me
 								</Button>
 								<p className="text-muted-foreground">
 									{preference}{' '}
@@ -187,7 +188,6 @@ export function FindDialog({ player }: { player: PlayerController }) {
 										Change
 									</Button>
 								</p>
-								{player.findMessage ? <p role="alert">{player.findMessage}</p> : null}
 							</div>
 							<div className="flex flex-wrap items-center justify-between gap-2">
 								<div role="group" aria-label="Group streams" className="flex gap-2">
@@ -196,9 +196,9 @@ export function FindDialog({ player }: { player: PlayerController }) {
 											key={option.value}
 											type="button"
 											size="sm"
-											variant={grouping === option.value ? 'default' : 'outline'}
-											aria-pressed={grouping === option.value}
-											onClick={() => setGrouping(option.value)}
+											variant={player.findGrouping === option.value ? 'default' : 'outline'}
+											aria-pressed={player.findGrouping === option.value}
+											onClick={() => player.onFindGrouping(option.value)}
 										>
 											{option.label}
 										</Button>
@@ -216,21 +216,21 @@ export function FindDialog({ player }: { player: PlayerController }) {
 									>
 										<RefreshCw className={player.refreshing ? 'animate-spin motion-reduce:animate-none' : undefined} />
 									</Button>
-									<Select value={sort} onValueChange={(value) => setSort(value === 'name' ? 'name' : 'viewers')}>
-										<SelectTrigger id="sortSelect" aria-label="Sort streams" className="w-36 shrink-0">
+									<Select value={player.findSort} onValueChange={(value) => player.onFindSort(STREAM_SORTS.find((sort) => sort === value) ?? 'viewers')}>
+										<SelectTrigger id="sortSelect" aria-label="Sort streams" className="shrink-0">
 											<SelectValue />
 										</SelectTrigger>
 										<SelectContent position="popper" align="end">
-											{sorts.map((option) => (
-												<SelectItem key={option.value} value={option.value}>
-													{option.label}
+											{STREAM_SORTS.map((value) => (
+												<SelectItem key={value} value={value}>
+													{sortLabels[value]}
 												</SelectItem>
 											))}
 										</SelectContent>
 									</Select>
 								</div>
 							</div>
-							<StreamLists player={player} grouping={grouping} sort={sort} />
+							<StreamLists player={player} />
 						</>
 					) : (
 						<div className="flex flex-col items-center gap-3 text-center">

@@ -121,9 +121,9 @@ export const STREAM_SORTS = ['viewers', 'viewers-desc', 'name', 'name-desc'] as 
 
 export type StreamSort = (typeof STREAM_SORTS)[number]
 
-/** How the find dialog lists streams: all together unless By game was picked. */
+/** How the find dialog lists streams: by game unless All was picked. */
 export function readFindGrouping(store: KeyValueStore): StreamGrouping {
-	return store.getItem(STORAGE_KEYS.findGrouping) === 'game' ? 'game' : 'all'
+	return store.getItem(STORAGE_KEYS.findGrouping) === 'all' ? 'all' : 'game'
 }
 
 export function writeFindGrouping(store: KeyValueStore, grouping: StreamGrouping): void {

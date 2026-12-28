@@ -155,7 +155,7 @@ export function usePlayer(search: PlayerSearch) {
 	const [findOpen, setFindOpen] = useState(false)
 	const [refreshing, setRefreshing] = useState(false)
 	const [browse, setBrowse] = useState<Browse>({ status: 'loading' })
-	const [findGrouping, setFindGrouping] = useState<StreamGrouping>('all')
+	const [findGrouping, setFindGrouping] = useState<StreamGrouping>('game')
 	const [findSort, setFindSort] = useState<StreamSort>('viewers')
 	const [statusMessage, setStatusMessage] = useState<string | null>(null)
 	const [gameNonce, setGameNonce] = useState(0)

@@ -22,8 +22,18 @@ const live = (login: string, viewers: number, gameId = '493174', gameName = 'Jac
 
 const streams = [live('crowded', 90), live('quiet', 3), live('quips', 20, '490414', 'Quiplash'), live('friend', 40)]
 
-/** Twitch, with someone signed in who follows one of the live channels. */
-async function signIn(page: Page, followed = [live('friend', 40), live('other', 1, '1', 'Chess')]) {
+/**
+ * Twitch, with someone signed in who follows one of the live channels. Most tests read the one long
+ * list, so All is picked for them unless `showAll` is false.
+ */
+async function signIn(page: Page, followed = [live('friend', 40), live('other', 1, '1', 'Chess')], showAll = true) {
+	if (showAll) {
+		await page.addInitScript(() => {
+			if (sessionStorage.getItem('grouped')) return
+			sessionStorage.setItem('grouped', 'true')
+			localStorage.setItem('rjp-findGrouping', 'all')
+		})
+	}
 	const asked: URL[] = []
 	await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.fulfill({ contentType: 'text/html', body: 'stub' }))
 	await page.route('https://id.twitch.tv/oauth2/validate', (route) =>
@@ -237,18 +247,23 @@ test('has nothing to pick when nothing is live', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Pick one for me' })).toBeDisabled()
 })
 
-test('remembers the grouping and order', async ({ page }) => {
-	await signIn(page)
+test('lists by game at first, and remembers the grouping and order', async ({ page }) => {
+	await signIn(page, undefined, false)
 	await openFind(page)
 	const byGame = page.getByRole('button', { name: 'By game' })
+	const all = page.getByRole('button', { name: 'All' })
 	const sort = page.getByRole('combobox', { name: 'Sort streams' })
-	await byGame.click()
+	await expect(byGame).toHaveAttribute('aria-pressed', 'true')
+	await expect(page.locator('#game-493174')).toBeVisible()
+	// By game comes first of the two.
+	await expect(page.getByRole('group', { name: 'Group streams' }).getByRole('button')).toHaveText(['By game', 'All'])
+	await all.click()
 	await sort.click()
 	await page.getByRole('option', { name: 'Name: Z to A' }).click()
 	await expect(sort).toContainText('Name: Z to A')
 
 	await openFind(page)
-	await expect(byGame).toHaveAttribute('aria-pressed', 'true')
+	await expect(all).toHaveAttribute('aria-pressed', 'true')
 	await expect(sort).toContainText('Name: Z to A')
 
 	// Reset settings puts both back, without a reload.
@@ -265,6 +280,6 @@ test('remembers the grouping and order', async ({ page }) => {
 	await expect(page.locator('#settings')).toHaveCount(0)
 	if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click()
 	await page.locator('#findStreamButton').click()
-	await expect(page.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+	await expect(byGame).toHaveAttribute('aria-pressed', 'true')
 	await expect(sort).toContainText('Viewers: low to high')
 })

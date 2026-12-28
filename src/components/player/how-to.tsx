@@ -82,15 +82,15 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 							</a>
 						</Button>
 						<p className="text-center">
+							<a href="https://www.yak-was-here.com/work/remote-jackbox-player" target="_blank" rel="noopener noreferrer">
+								About this project
+							</a>
+							<br />
 							Created by{' '}
 							<a href="https://www.yak-was-here.com/" target="_blank" rel="noopener noreferrer">
 								yak
 							</a>
 							<br />
-							<a href="https://www.yak-was-here.com/work/remote-jackbox-player" target="_blank" rel="noopener noreferrer">
-								About this project
-							</a>
-							<span aria-hidden="true"> · </span>
 							<a href="https://x.com/yak_was_here" target="_blank" rel="noopener noreferrer">
 								X
 							</a>

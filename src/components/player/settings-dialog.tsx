@@ -149,7 +149,7 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 					</div>
 					<AlertDialog>
 						<AlertDialogTrigger asChild>
-							<Button id="resetSettingsButton" type="button" size="sm" variant="outline">
+							<Button id="resetSettingsButton" type="button" size="sm" variant="destructive">
 								Reset settings
 							</Button>
 						</AlertDialogTrigger>
@@ -160,7 +160,9 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 							</AlertDialogHeader>
 							<AlertDialogFooter>
 								<AlertDialogCancel>Cancel</AlertDialogCancel>
-								<AlertDialogAction onClick={player.onResetSettings}>Reset</AlertDialogAction>
+								<AlertDialogAction variant="destructive" onClick={player.onResetSettings}>
+									Reset
+								</AlertDialogAction>
 							</AlertDialogFooter>
 						</AlertDialogContent>
 					</AlertDialog>

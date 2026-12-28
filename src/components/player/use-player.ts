@@ -135,6 +135,8 @@ export function usePlayer(search: PlayerSearch) {
 	const [followedStreams, setFollowedStreams] = useState<FollowedJackboxStream[]>([])
 	const [followedNeedsAuth, setFollowedNeedsAuth] = useState(false)
 	const [height, setHeight] = useState<number | null>(null)
+	const [canFullscreen, setCanFullscreen] = useState(false)
+	const [fullscreen, setFullscreen] = useState(false)
 	// Which pane scroll and swipe views are showing.
 	const [shownPane, setShownPane] = useState<PaneId>('stream')
 
@@ -340,6 +342,11 @@ export function usePlayer(search: PlayerSearch) {
 		setSplitRatio(readSplitRatio(local))
 		phone.addEventListener('change', applyView)
 
+		// Offered on phones and tablets. An iPhone cannot do it, and a computer has its own key.
+		setCanFullscreen(Boolean(document.fullscreenEnabled) && window.matchMedia('(pointer: coarse)').matches)
+		const onFullscreenChange = () => setFullscreen(document.fullscreenElement !== null)
+		document.addEventListener('fullscreenchange', onFullscreenChange)
+
 		const storedToken = readToken(local)
 		if (storedToken) {
 			sessionRef.current = { ...emptySession(), token: storedToken, expiresAt: null }
@@ -438,6 +445,7 @@ export function usePlayer(search: PlayerSearch) {
 			window.removeEventListener('blur', onBlur)
 			window.clearInterval(focusCheck)
 			phone.removeEventListener('change', applyView)
+			document.removeEventListener('fullscreenchange', onFullscreenChange)
 			window.clearInterval(interval)
 			document.removeEventListener('visibilitychange', onVisible)
 			stopPeek()
@@ -503,6 +511,8 @@ export function usePlayer(search: PlayerSearch) {
 		followedStreams,
 		followedNeedsAuth,
 		height,
+		canFullscreen,
+		fullscreen,
 		resolution,
 		inputRef,
 		setReloadOpen,
@@ -550,6 +560,12 @@ export function usePlayer(search: PlayerSearch) {
 				setShareNotice(false)
 				closeUi()
 			}, 3000)
+		},
+		onFullscreen() {
+			closeMenu()
+			const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+			// A browser may refuse, which leaves things as they were.
+			change.catch(() => undefined)
 		},
 		onFind() {
 			void findStream()

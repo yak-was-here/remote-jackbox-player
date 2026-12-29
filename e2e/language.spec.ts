@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { LOCALES } from '../src/i18n/locales'
 import { MESSAGES } from '../src/i18n/messages'
 import { OG_LOCALES, sharePicture } from '../src/i18n/share'
+import { SESSION_KEYS, STORAGE_KEYS } from '../src/lib/storage'
 import { openAsInstalled } from './no-prompt'
 
 const { en, es, de, fr, ru } = MESSAGES
@@ -69,7 +70,7 @@ const list = '[data-slot="select-content"]'
 
 async function pickLanguage(page: Page, name: string) {
 	await page.locator('#languageSelect').click()
-	await page.getByRole('option', { name }).click()
+	await page.getByRole('option', { name, exact: true }).click()
 	await closed(page, list)
 }
 
@@ -110,7 +111,10 @@ test('renders a shared link’s head in the language its address names, and the 
 		}
 		for (const name of ['property="og:image:alt"', 'name="twitter:image:alt"']) expect(html).toContain(`<meta ${name} content="${messages['share.imageAlt']}"`)
 		for (const name of ['property="og:image"', 'name="twitter:image"']) expect(html).toContain(`<meta ${name} content="${site}${sharePicture(lang)}"`)
-		for (const name of ['property="og:url"', 'property="twitter:url"']) expect(html).toContain(`<meta ${name} content="${site}/?lang=${lang}"`)
+		// A preview card is clicked through to the stream. A search engine is told of the page without it.
+		for (const name of ['property="og:url"', 'property="twitter:url"']) {
+			expect(html).toContain(`<meta ${name} content="${site}/?streamURL=https%3A%2F%2Ftwitch.tv%2Fsomechannel&amp;lang=${lang}"`)
+		}
 		expect(html).toContain(`<link rel="canonical" href="${site}/?lang=${lang}"`)
 		expect(html).toContain('<title>Remote Jackbox Player</title>')
 		expect(html).toContain(`<meta property="og:locale" content="${OG_LOCALES[lang]}"`)
@@ -120,6 +124,10 @@ test('renders a shared link’s head in the language its address names, and the 
 		const picture = await request.get(sharePicture(lang))
 		expect(picture.headers()['content-type'], lang).toBe('image/png')
 	}
+
+	const plain = readable(await (await request.get('/?streamURL=https%3A%2F%2Ftwitch.tv%2Fsomechannel')).text())
+	expect(plain).toContain(`<meta property="og:url" content="${site}/?streamURL=https%3A%2F%2Ftwitch.tv%2Fsomechannel"`)
+	expect(plain).toContain(`<link rel="canonical" href="${site}"`)
 
 	for (const path of ['/', '/?lang=pt']) {
 		const html = readable(await (await request.get(path, { headers: { 'Accept-Language': 'de' } })).text())
@@ -142,7 +150,7 @@ test.describe('on a German device', () => {
 		expect(await stored(page, 'rjp-language')).toBeNull()
 	})
 
-	test('shares a link that names German, and keeps the name while the stream changes', async ({ page }) => {
+	test('names German in the address and in a shared link, whatever the address said', async ({ page }) => {
 		await openReady(page, '/?lang=fr&streamURL=https%3A%2F%2Ftwitch.tv%2Fsomechannel')
 		// The address's language is for the card only.
 		await expect(page.locator('html')).toHaveAttribute('lang', 'de')
@@ -158,8 +166,8 @@ test.describe('on a German device', () => {
 		await page.locator('#streamURL').fill('https://twitch.tv/anotherchannel')
 		await page.locator('#streamURL').press('Enter')
 		await expect(page).toHaveURL(/anotherchannel/)
-		expect(new URL(page.url()).searchParams.get('lang')).toBe('fr')
-		await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'fr_FR')
+		expect(new URL(page.url()).searchParams.get('lang')).toBe('de')
+		await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'de_DE')
 	})
 
 	test('goes back to German on reset', async ({ page }) => {
@@ -207,7 +215,7 @@ test.describe('on a German device', () => {
 		await openReady(page)
 		await expect(page.locator('#braveNotice')).toBeVisible()
 		await check('Brave notice')
-		await page.locator('#braveNotice [data-slot="alert-dialog-action"]').click()
+		await page.locator('#braveNotice [data-slot="alert-dialog-cancel"]').click()
 		await expect(page.locator('#braveNotice')).toHaveCount(0)
 
 		// A phone closes the menu shortly after load, which this waits out.
@@ -223,6 +231,13 @@ test.describe('on a German device', () => {
 		await escape(page, '#howTo')
 
 		await fromMenu(page, '#findStreamButton')
+		await expect(page.locator('#anyViewersButton')).toBeVisible()
+		await check('Find with nothing under 8 viewers')
+		await page.locator('#viewerFilterSelect').click()
+		await expect(page.locator(list)).toBeVisible()
+		await check('Find viewers')
+		await page.getByRole('option', { name: de['find.viewersAny'] }).click()
+		await closed(page, list)
 		await expect(page.locator('#find .findStream').first()).toBeVisible()
 		await check('Find')
 		await page.locator('#languageFilterButton').click()
@@ -268,6 +283,8 @@ test.describe('on a Russian device', () => {
 		await expect(page.locator('html')).toHaveAttribute('lang', 'ru')
 		await expect(page.locator('#startPane')).toContainText(ru['start.intro'])
 		await fromMenu(page, '#findStreamButton')
+		await expect(page.locator('#pickStreamButton')).toHaveText('Зайти туда, где меньше 8 зрителей')
+		await filterViewers(page, ru['find.viewersAny'])
 		const all = page.locator('#allStreams')
 		await expect(all).toContainText('3 зрителя')
 		await all.getByRole('button', { name: ru['find.nextPage'] }).click()
@@ -357,6 +374,13 @@ async function signedIn(page: Page) {
 	})
 	await openReady(page)
 	await fromMenu(page, '#findStreamButton')
+	await filterViewers(page, en['find.viewersAny'])
+}
+
+async function filterViewers(page: Page, name: string) {
+	await page.locator('#viewerFilterSelect').click()
+	await page.getByRole('option', { name, exact: true }).click()
+	await closed(page, list)
 }
 
 /** Every channel in the list of all streams, turning its pages. */
@@ -412,11 +436,132 @@ test('lists streams in the app language until others are picked', async ({ page 
 	await ready(page)
 	await fromMenu(page, '#findStreamButton')
 	await expect(trigger).toHaveText('German')
+	await filterViewers(page, en['find.viewersAny'])
 	expect(await listed(page)).toEqual(['german'])
 
 	// The French stream has few enough viewers to be preferred, but it is not listed.
 	await page.locator('#pickStreamButton').click()
 	await expect(page).toHaveURL(/twitch\.tv%2Fgerman/)
+})
+
+test('says which filter leaves nothing, and offers to widen it', async ({ page }) => {
+	await stubTwitch(page)
+	await page.addInitScript(() => {
+		localStorage.setItem('rjp-twitchAuthToken', 'token')
+		localStorage.setItem('rjp-findGrouping', 'all')
+	})
+	await openReady(page)
+	await fromMenu(page, '#findStreamButton')
+	const find = page.locator('#find')
+	const followed = page.locator('#followedStreams')
+	const note = followed.getByText(en['find.filterNote'])
+
+	// The only English stream has 40 viewers: both filters are on, and the viewer count is what empties the list.
+	await expect(page.locator('#noStreamsListed')).toContainText('No Jackbox streams in English under 8 viewers right now.')
+	await expect(followed).toContainText('None of them have under 8 viewers.')
+	await expect(note).toBeVisible()
+	await expect(page.locator('#pickStreamButton')).toBeDisabled()
+	await page.locator('#anyViewersButton').click()
+	expect(await listed(page)).toEqual(['english'])
+	// The language filter still limits the list.
+	await expect(note).toBeVisible()
+
+	await page.locator('#languageFilterButton').click()
+	await option(page, 'Any language').click()
+	await escape(page, '[role="menu"]')
+	await expect(note).toHaveCount(0)
+
+	await filterViewers(page, 'Under 4 viewers')
+	await expect(followed).toContainText('None of them have under 4 viewers.')
+	await page.locator('#languageFilterButton').click()
+	await option(page, 'English').click()
+	await option(page, 'German').click()
+	await escape(page, '[role="menu"]')
+	// Neither language has a stream that small, but another language does.
+	await expect(find).toContainText('No Jackbox streams in English or German under 4 viewers right now.')
+	await filterViewers(page, 'Any viewer count')
+	await expect(followed).not.toContainText('under')
+})
+
+test('says when only the two filters together hide every followed channel', async ({ page }) => {
+	await stubTwitch(page)
+	await page.route('https://api.twitch.tv/helix/streams/followed**', (route) =>
+		route.fulfill({ json: { data: [streams[0], streams[2]], pagination: {} } }),
+	)
+	await page.addInitScript(() => {
+		localStorage.setItem('rjp-twitchAuthToken', 'token')
+		localStorage.setItem('rjp-findGrouping', 'all')
+	})
+	await openReady(page)
+	await fromMenu(page, '#findStreamButton')
+	await expect(page.locator('#followedStreams')).toContainText(en['find.followedNoneMatch'])
+})
+
+test('widens both filters at once when each would leave nothing alone', async ({ page }) => {
+	await stubTwitch(page)
+	await page.route('https://api.twitch.tv/helix/streams**', (route) => route.fulfill({ json: { data: [streams[0]], pagination: {} } }))
+	await page.addInitScript(() => {
+		localStorage.setItem('rjp-twitchAuthToken', 'token')
+		localStorage.setItem('rjp-findGrouping', 'all')
+		localStorage.setItem('rjp-findLanguages', 'it')
+	})
+	await openReady(page)
+	await fromMenu(page, '#findStreamButton')
+	await expect(page.locator('#noStreamsListed')).toContainText('No Jackbox streams in Italian are live right now.')
+	await page.locator('#allStreamsButton').click()
+	await expect(page.locator('#allStreams .findStream')).toHaveCount(1)
+	await expect(page.locator('#languageFilterButton')).toHaveText(en['find.anyLanguage'])
+	await expect(page.locator('#viewerFilterSelect')).toHaveText(en['find.viewersAny'])
+})
+
+const historyLength = (page: Page) => page.evaluate(() => history.length)
+
+test('keeps the app’s language in the address, without reading it or adding to the history', async ({ page }) => {
+	await openReady(page, '/?lang=fr&streamURL=https%3A%2F%2Ftwitch.tv%2Fsomechannel')
+	await expect(page).toHaveURL(/\?lang=en&streamURL=https%3A%2F%2Ftwitch\.tv%2Fsomechannel$/)
+	await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+	expect(await stored(page, STORAGE_KEYS.language)).toBeNull()
+	await expect.poll(() => cookie(page)).toBe('en')
+
+	const entries = await historyLength(page)
+	for (const frame of ['#twitchChat', '#gameFrame']) await page.locator(frame).evaluate((element) => element.setAttribute('data-first', ''))
+	await fromMenu(page, '#settingsButton')
+	await pickLanguage(page, 'Deutsch')
+	await expect(page).toHaveURL(/\?lang=de&streamURL=https%3A%2F%2Ftwitch\.tv%2Fsomechannel$/)
+	await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', `${site}/?streamURL=https%3A%2F%2Ftwitch.tv%2Fsomechannel&lang=de`)
+	await pickLanguage(page, 'English')
+	await expect(page).toHaveURL(/\?lang=en&/)
+	expect(await historyLength(page)).toBe(entries)
+	await expect(page.locator('#twitchChat[data-first]')).toHaveCount(1)
+	await expect(page.locator('#gameFrame[data-first]')).toHaveCount(1)
+})
+
+test('names the language on a page opened without a stream', async ({ page }) => {
+	await openReady(page)
+	await expect(page).toHaveURL(/\/\?lang=en$/)
+})
+
+test('takes the Twitch sign-in from the address before naming the language in it', async ({ page }) => {
+	await stubTwitch(page)
+	await page.addInitScript(
+		({ state, action }) => {
+			if (sessionStorage.getItem('sent')) return
+			sessionStorage.setItem('sent', 'true')
+			sessionStorage.setItem(state, 'state1')
+			localStorage.setItem(action, 'https://twitch.tv/resumed')
+		},
+		{ state: SESSION_KEYS.oauthState, action: STORAGE_KEYS.afterAuthAction },
+	)
+	await openReady(page, '/#access_token=fresh&token_type=bearer&state=state1&scope=user%3Aread%3Afollows')
+	await expect(page).toHaveURL(/\/\?lang=en&streamURL=https%3A%2F%2Ftwitch\.tv%2Fresumed$/)
+	expect(await stored(page, STORAGE_KEYS.twitchAuthToken)).toBe('fresh')
+})
+
+test('still reports a failed Twitch sign-in', async ({ page }) => {
+	await page.addInitScript((state) => sessionStorage.setItem(state, 'state1'), SESSION_KEYS.oauthState)
+	await openReady(page, '/?error=server_error&state=state1')
+	await expect(page.getByRole('alert').filter({ hasText: en['status.signInFailed'] })).toBeVisible()
+	await expect(page).toHaveURL(/\/\?lang=en$/)
 })
 
 test('offers every language when the picked ones have no streams, and reset follows the app again', async ({ page }) => {

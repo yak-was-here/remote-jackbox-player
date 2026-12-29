@@ -56,7 +56,7 @@ for (const { error, alerts } of [
 		await expect.poll(() => attempts.length).toBe(1)
 		await expect(page.locator('body[data-before-sign-in]')).toHaveCount(0)
 		await waitUntilReady(page)
-		await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/)
+		await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/\?lang=en$/)
 		await expect(page.locator('#startPane')).toBeVisible()
 		// Long enough for a second redirect to start if the loop came back.
 		await page.waitForTimeout(1500)

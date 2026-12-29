@@ -15,13 +15,13 @@ import {
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { isLocale, LOCALE_NAMES, LOCALES, matchLocale } from '@/i18n/locales'
 import type { MessageKey } from '@/i18n/messages'
 import { useI18n } from '@/i18n/provider'
-import { isViewId, VIEW_IDS, VIEWER_LIMITS, type ViewerLimit, type ViewId } from '@/lib/storage'
+import { isViewId, VIEW_IDS, type ViewId } from '@/lib/storage'
 import { cn } from '@/lib/utils'
 
 import { TwitchGlyph } from './twitch-glyph'
@@ -77,9 +77,7 @@ function LanguageSetting() {
 
 export function SettingsDialog({ player }: { player: PlayerController }) {
 	const layoutRef = useRef<HTMLButtonElement>(null)
-	const viewersRef = useRef<HTMLDivElement>(null)
 	const { t } = useI18n()
-	const viewerLimitLabel = (limit: ViewerLimit) => (limit === null ? t('settings.viewersNoPreference') : t('settings.viewersLimit', { count: limit }))
 
 	return (
 		<Dialog open={player.settingsOpen} onOpenChange={player.setSettingsOpen}>
@@ -87,7 +85,7 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 				id="settings"
 				className="flex max-h-[85dvh] flex-col"
 				onOpenAutoFocus={(event) => {
-					const target = player.highlighted === 'layout' ? layoutRef.current : player.highlighted === 'viewers' ? viewersRef.current?.querySelector<HTMLElement>('[role="slider"]') : null
+					const target = player.highlighted === 'layout' ? layoutRef.current : null
 					if (!target) return
 					event.preventDefault()
 					target.focus()
@@ -98,7 +96,8 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 					<DialogDescription className="sr-only">{t('settings.description')}</DialogDescription>
 				</DialogHeader>
 				{/* Only this scrolls, so the title and close button stay. The padding leaves room for focus rings and the switches' wider tap area. */}
-				<div id="settingsBody" className="-mx-4 -my-2 flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-2">
+				<div className="-mx-4 -my-2 flex min-h-0 flex-col">
+				<ScrollArea id="settingsBody" className="px-4 py-2">
 					<LanguageSetting />
 					<div
 						id="layoutSetting"
@@ -126,36 +125,6 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 								))}
 							</SelectContent>
 						</Select>
-					</div>
-					<div
-						id="viewerSetting"
-						ref={viewersRef}
-						data-highlighted={player.highlighted === 'viewers' || undefined}
-						className={cn('-m-2 flex flex-col gap-2 rounded-lg p-2', player.highlighted === 'viewers' && 'highlight-flash')}
-					>
-						<div className="flex flex-col gap-1">
-							<span id="viewerLimitLabel" className="font-medium">
-								{t('settings.viewers')}
-							</span>
-							<p className="text-muted-foreground">{t('settings.viewersHelp')}</p>
-						</div>
-						<Slider
-							id="viewerLimitSlider"
-							className="py-2"
-							min={0}
-							max={VIEWER_LIMITS.length - 1}
-							step={1}
-							value={[VIEWER_LIMITS.indexOf(player.viewerLimit)]}
-							onValueChange={([index]) => player.onViewerLimit(VIEWER_LIMITS[index])}
-							thumbProps={{ 'aria-labelledby': 'viewerLimitLabel', 'aria-valuetext': viewerLimitLabel(player.viewerLimit) }}
-						/>
-						<div aria-hidden="true" className="grid grid-cols-3 text-xs text-muted-foreground">
-							{VIEWER_LIMITS.map((limit) => (
-								<span key={String(limit)} className={cn('first:text-left last:text-right', 'text-center', limit === player.viewerLimit && 'font-medium text-foreground')}>
-									{viewerLimitLabel(limit)}
-								</span>
-							))}
-						</div>
 					</div>
 					<div className="flex items-start justify-between gap-4">
 						<div className="flex flex-col gap-1">
@@ -193,6 +162,18 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 							</Button>
 						)}
 					</div>
+					{/* The notice is only ever about Brave. */}
+					{player.isBrave ? (
+						<div className="flex items-center justify-between gap-4">
+							<div className="flex flex-col gap-1">
+								<span className="font-medium">{t('settings.braveHelp')}</span>
+								<p className="text-muted-foreground">{t('settings.braveHelpText')}</p>
+							</div>
+							<Button id="showBraveNoticeButton" type="button" size="sm" variant="outline" onClick={player.onShowBraveNotice}>
+								{t('settings.braveShow')}
+							</Button>
+						</div>
+					) : null}
 					<AlertDialog>
 						<AlertDialogTrigger asChild>
 							<Button id="resetSettingsButton" type="button" size="sm" variant="destructive">
@@ -212,6 +193,7 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 							</AlertDialogFooter>
 						</AlertDialogContent>
 					</AlertDialog>
+				</ScrollArea>
 				</div>
 			</DialogContent>
 		</Dialog>

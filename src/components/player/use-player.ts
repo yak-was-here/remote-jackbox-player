@@ -21,7 +21,6 @@ import {
 	readToken,
 	readInvertUi,
 	readIncludeNaughty,
-	readViewerLimit,
 	readSplitRatio,
 	readView,
 	SESSION_KEYS,
@@ -30,7 +29,6 @@ import {
 	writeDisconnected,
 	writeInvertUi,
 	writeIncludeNaughty,
-	writeViewerLimit,
 	writeSplitRatio,
 	writeFindGrouping,
 	writeFindLanguages,
@@ -42,12 +40,11 @@ import {
 	type StreamSort,
 	writeToken,
 	writeView,
-	type ViewerLimit,
 	type ViewId,
 } from '@/lib/storage'
 import { DEFAULT_SPLIT } from '@/lib/split'
 import { effectiveLanguages, filterByLanguage, toggleLanguage } from '@/lib/stream-languages'
-import { documentTitleForStream, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, type StreamResolution } from '@/lib/stream-url'
+import { documentTitleForStream, isCompleteAddress, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, type StreamResolution } from '@/lib/stream-url'
 import {
 	buildAuthorizeUrl,
 	createOauthState,
@@ -59,7 +56,9 @@ import {
 	mergeStreams,
 	oauthStateMatches,
 	parseOauthCallback,
-	pickStream,
+	pickRandomItem,
+	underViewers,
+	type ViewerFilter,
 	redirectUriForLocation,
 	revokeToken,
 	TWITCH_CLIENT_ID,
@@ -75,13 +74,16 @@ export const PEEK_MS = 1250
 // The least time from one Refresh to the next, so Twitch is not asked over and over.
 export const REFRESH_COOLDOWN_MS = 5000
 
+/** How long typing has to stop before the address is loaded. */
+export const TYPING_PAUSE_MS = 1000
+
 export type PaneId = 'stream' | 'game'
 
 // Backup for scrollend. A timer cannot see a finger held still in a frame, so it waits longer than a short pause.
 export const SETTLE_MS = 800
 
 export interface PlayerSearch {
-	/** The language of a shared link's card. The head reads it; the player only carries it along. */
+	/** The app's language, named for the card a copied link makes. Only the head reads it, never the app. */
 	lang?: Locale
 	streamURL?: string
 }
@@ -157,8 +159,9 @@ export function usePlayer(search: PlayerSearch) {
 	const [chatHelpWanted, setChatHelpWanted] = useState(false)
 	const [settingsOpen, setSettingsOpen] = useState(false)
 	// The setting to point out when Settings was opened to change it.
-	const [highlighted, setHighlighted] = useState<'layout' | 'viewers' | null>(null)
-	const [viewerLimit, setViewerLimit] = useState<ViewerLimit>(8)
+	const [highlighted, setHighlighted] = useState<'layout' | null>(null)
+	// A filter for the Find list, not a setting, so a reload forgets it.
+	const [viewerFilter, setViewerFilter] = useState<ViewerFilter>(8)
 	const [includeNaughty, setIncludeNaughty] = useState(false)
 	const [invertUi, setInvertUi] = useState(false)
 	const [splitRatio, setSplitRatio] = useState(DEFAULT_SPLIT)
@@ -168,6 +171,9 @@ export function usePlayer(search: PlayerSearch) {
 	const [menuOpen, setMenuOpen] = useState(true)
 	const [shareNotice, setShareNotice] = useState(false)
 	const [findOpen, setFindOpen] = useState(false)
+	// The on-screen keyboard leaves no room for the control labels.
+	const [typingOnTouch, setTypingOnTouch] = useState(false)
+	const [isBrave, setIsBrave] = useState(false)
 	const [refreshing, setRefreshing] = useState(false)
 	const [refreshHeld, setRefreshHeld] = useState(false)
 	const [browse, setBrowse] = useState<Browse>({ status: 'loading' })
@@ -191,6 +197,7 @@ export function usePlayer(search: PlayerSearch) {
 	const sessionRef = useRef<Session>(emptySession())
 	const activeUrlRef = useRef(initialUrl)
 	const draftRef = useRef(initialUrl)
+	const typingTimer = useRef<number | undefined>(undefined)
 	// Count up to drop the answer to a request that no longer matters.
 	const browseRequest = useRef(0)
 	// Read at once, where the state would lag behind a second tap.
@@ -232,13 +239,14 @@ export function usePlayer(search: PlayerSearch) {
 	}
 
 	function pushStream(url: string) {
-		const searchUpdate: PlayerSearch = {}
-		if (search.lang) searchUpdate.lang = search.lang
+		// The address always names the app's language, for the card a copied link makes.
+		const searchUpdate: PlayerSearch = { lang: locale }
 		if (url.length > 8) searchUpdate.streamURL = url
 		void navigate({ to: '/', search: searchUpdate })
 	}
 
 	function commitUrl(raw: string, reloadGame: boolean) {
+		window.clearTimeout(typingTimer.current)
 		const normalized = normalizeStreamInput(raw)
 		draftRef.current = normalized
 		setDraft(normalized)
@@ -366,6 +374,7 @@ export function usePlayer(search: PlayerSearch) {
 	useEffect(() => {
 		const next = search.streamURL ?? ''
 		if (next === activeUrlRef.current) return
+		window.clearTimeout(typingTimer.current)
 		activeUrlRef.current = next
 		draftRef.current = next
 		setActiveUrl(next)
@@ -382,7 +391,6 @@ export function usePlayer(search: PlayerSearch) {
 		const phone = window.matchMedia(PHONE_QUERY)
 		const applyView = () => setViewState(readView(local) ?? startingView(phone.matches))
 		applyView()
-		setViewerLimit(readViewerLimit(local))
 		setIncludeNaughty(readIncludeNaughty(local))
 		setInvertUi(readInvertUi(local))
 		setSplitRatio(readSplitRatio(local))
@@ -399,6 +407,7 @@ export function usePlayer(search: PlayerSearch) {
 		// Browsers only go full screen from a tap, so ask on every load, unless told not to or opened from a home screen.
 		const installed = offerFullscreen && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
 		if (offerFullscreen && !installed && readAskFullscreen(local)) setFullscreenPrompt(true)
+		setIsBrave('brave' in navigator)
 		if (readBraveNotice(local) && 'brave' in navigator) setOnBrave(true)
 		const onFullscreenChange = () => setFullscreen(document.fullscreenElement !== null)
 		document.addEventListener('fullscreenchange', onFullscreenChange)
@@ -513,12 +522,15 @@ export function usePlayer(search: PlayerSearch) {
 		if (findOpen && authed) void loadStreams()
 	}, [findOpen, authed, includeNaughty])
 
+	// A timer left running would act on a player that is gone.
+	useEffect(() => () => window.clearTimeout(typingTimer.current), [])
+
 	const resolution: StreamResolution = resolveStreamInput(activeUrl)
 	const languageFilter = effectiveLanguages(findLanguages, locale)
 	// Waits its turn after the full screen question.
 	const braveNotice = onBrave && !fullscreenPrompt
 	// Every control is labelled while the menu is open, unless something is in front of them.
-	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt && !braveNotice
+	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt && !braveNotice && !typingOnTouch
 
 	function showPane(pane: PaneId) {
 		const panes = panesRef.current
@@ -567,7 +579,7 @@ export function usePlayer(search: PlayerSearch) {
 		settingsOpen,
 		highlighted,
 		frontPane,
-		viewerLimit,
+		viewerFilter,
 		includeNaughty,
 		invertUi,
 		splitRatio,
@@ -587,6 +599,7 @@ export function usePlayer(search: PlayerSearch) {
 		height,
 		fullscreenPrompt,
 		braveNotice,
+		isBrave,
 		askFullscreen,
 		canFullscreen,
 		fullscreen,
@@ -596,14 +609,24 @@ export function usePlayer(search: PlayerSearch) {
 		setHowToOpen,
 		setSettingsOpen,
 		stopPeek,
-		onDraftChange(value: string) {
-			commitUrl(value, true)
+		/** Pasting loads at once. Typing loads once it pauses on something that looks whole. */
+		onDraftChange(value: string, pasted = false) {
+			if (pasted) return commitUrl(value, true)
+			const next = normalizeStreamInput(value)
+			draftRef.current = next
+			setDraft(next)
+			window.clearTimeout(typingTimer.current)
+			typingTimer.current = window.setTimeout(() => {
+				if (next === '' || isCompleteAddress(next)) commitUrl(next, true)
+			}, TYPING_PAUSE_MS)
 		},
 		onDraftFocus() {
+			setTypingOnTouch(window.matchMedia('(pointer: coarse)').matches)
 			stopPeek()
 			commitUrl(draftRef.current, true)
 		},
 		onDraftBlur() {
+			setTypingOnTouch(false)
 			commitUrl(draftRef.current, true)
 		},
 		onSubmit(event: { preventDefault(): void }) {
@@ -643,10 +666,21 @@ export function usePlayer(search: PlayerSearch) {
 			setChatHelpWanted(true)
 			setHowToOpen(true)
 		},
+		/** Forgets that the notice was closed, and puts it back up. */
+		onShowBraveNotice() {
+			const store = browserLocalStorage()
+			if (store) writeBraveNotice(store, true)
+			setSettingsOpen(false)
+			setOnBrave(true)
+		},
 		onFullscreenPrompt(open: boolean) {
 			setFullscreenPrompt(open)
 		},
 		onFind() {
+			setFindOpen(true)
+		},
+		onHowToFind() {
+			setHowToOpen(false)
 			setFindOpen(true)
 		},
 		onFindOpenChange(open: boolean) {
@@ -658,7 +692,7 @@ export function usePlayer(search: PlayerSearch) {
 		// Picks from the same streams the dialog is listing, so never one that is not there to be seen.
 		onPickForMe() {
 			if (browse.status !== 'ready') return
-			const picked = pickStream(filterByLanguage(browse.streams, languageFilter), viewerLimit)
+			const picked = pickRandomItem(underViewers(filterByLanguage(browse.streams, languageFilter), viewerFilter), Math.random)
 			if (picked) openStream(`https://twitch.tv/${picked.user_login || picked.user_name}`)
 		},
 		onChatShare(sideBySide: boolean, share: number | null, save: boolean) {
@@ -698,15 +732,10 @@ export function usePlayer(search: PlayerSearch) {
 			setHighlighted('layout')
 			setSettingsOpen(true)
 		},
-		onViewerSetting() {
-			setHighlighted('viewers')
-			setSettingsOpen(true)
-		},
 		onResetSettings() {
 			const store = browserLocalStorage()
 			if (!store) return
 			clearSettings(store)
-			setViewerLimit(readViewerLimit(store))
 			setIncludeNaughty(readIncludeNaughty(store))
 			setInvertUi(readInvertUi(store))
 			setSplitRatio(readSplitRatio(store))
@@ -723,10 +752,8 @@ export function usePlayer(search: PlayerSearch) {
 			const store = browserLocalStorage()
 			if (store) writeAskFullscreen(store, value)
 		},
-		onViewerLimit(value: ViewerLimit) {
-			setViewerLimit(value)
-			const store = browserLocalStorage()
-			if (store) writeViewerLimit(store, value)
+		onViewerFilter(value: ViewerFilter) {
+			setViewerFilter(value)
 		},
 		onIncludeNaughty(value: boolean) {
 			setIncludeNaughty(value)

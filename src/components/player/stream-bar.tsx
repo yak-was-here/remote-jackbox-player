@@ -26,7 +26,8 @@ export function StreamBar({ player }: { player: PlayerController }) {
 						<FieldLabel htmlFor="streamURL" className="sr-only">
 							{t('bar.urlLabel')}
 						</FieldLabel>
-						<InputGroup className="h-10 rounded-none border-0 bg-input shadow-none">
+						{/* No focus outline: with the field against the screen edges, only a stray line under it would show. */}
+						<InputGroup className="h-10 rounded-none border-0 bg-input shadow-none has-[[data-slot=input-group-control]:focus-visible]:ring-0">
 							<InputGroupInput
 								ref={player.inputRef}
 								id="streamURL"
@@ -37,8 +38,8 @@ export function StreamBar({ player }: { player: PlayerController }) {
 								title={t('bar.urlPlaceholder')}
 								required
 								value={player.draft}
-								className="h-10 rounded-none border-0 bg-transparent text-center text-base placeholder:font-semibold"
-								onChange={(event) => player.onDraftChange(event.target.value)}
+								className="h-10 rounded-none border-0 bg-transparent text-center text-base placeholder:text-muted-foreground/60"
+								onChange={(event) => player.onDraftChange(event.target.value, /^insertFrom(Paste|Drop)/.test((event.nativeEvent as InputEvent).inputType ?? ''))}
 								onFocus={player.onDraftFocus}
 								onBlur={player.onDraftBlur}
 							/>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
 	documentTitleForStream,
+	isCompleteAddress,
 	normalizeStreamInput,
 	resolveStreamInput,
 	shareUrl,
@@ -10,6 +11,11 @@ import {
 import { layoutForView, toggleStreamInFront } from './views'
 
 describe('stream urls', () => {
+	it('knows a whole address from one still being typed', () => {
+		for (const whole of ['https://twitch.tv/bob', 'https://www.twitch.tv/b', 'https://example.com/live']) expect(isCompleteAddress(whole)).toBe(true)
+		for (const part of ['', 'https://', 'https://d', 'https://twitch.t', 'https://twitch.tv', 'https://twitch.tv/', 'https://www.tw']) expect(isCompleteAddress(part)).toBe(false)
+	})
+
 	it('adds https and strips a duplicated protocol', () => {
 		expect(normalizeStreamInput('twitch.tv/bob')).toBe('https://twitch.tv/bob')
 		expect(normalizeStreamInput('http://example.com/watch')).toBe('https://example.com/watch')
@@ -51,12 +57,12 @@ describe('stream urls', () => {
 		expect(preview.searchParams.get('streamURL')).toBe('https://twitch.tv/a')
 	})
 
-	it('names the sharer’s language in a shared link, except English', () => {
+	it('names the sharer’s language in a shared link', () => {
 		const origin = 'https://remote-jackbox-player.yak-was-here.com'
 		const german = new URL(shareUrl(origin, '/', 'https://twitch.tv/a', 'de'))
 		expect(german.searchParams.get('lang')).toBe('de')
 		expect(german.searchParams.get('streamURL')).toBe('https://twitch.tv/a')
-		expect(new URL(shareUrl(origin, '/', 'https://twitch.tv/a', 'en')).searchParams.has('lang')).toBe(false)
+		expect(new URL(shareUrl(origin, '/', 'https://twitch.tv/a', 'en')).searchParams.get('lang')).toBe('en')
 		expect(shareUrl(origin, '/', '', 'ru')).toBe(`${origin}/?lang=ru`)
 	})
 })

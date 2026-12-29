@@ -35,6 +35,11 @@ export function resolveStreamInput(raw: string): StreamResolution {
 	return { kind: 'unknown', value }
 }
 
+/** A site with an ending and something after it, so worth loading while it is still being typed. */
+export function isCompleteAddress(value: string): boolean {
+	return /^https:\/\/[^/\s]+\.[a-z]{2,}(:\d+)?\/\S+$/i.test(value)
+}
+
 export function streamCommitAction(previous: string, next: string): StreamCommit {
 	if (next !== previous && next.length > 8) return 'set'
 	if (next.length < 9) return 'clear'
@@ -50,7 +55,7 @@ export function shareUrl(origin: string, pathname: string, streamUrl: string, lo
 	const url = new URL(pathname, origin)
 	url.hash = ''
 	if (streamUrl.length > 8) url.searchParams.set('streamURL', streamUrl)
-	// The share card's language. English needs no saying.
-	if (locale !== DEFAULT_LOCALE) url.searchParams.set('lang', locale)
+	// The share card's language.
+	url.searchParams.set('lang', locale)
 	return url.toString()
 }

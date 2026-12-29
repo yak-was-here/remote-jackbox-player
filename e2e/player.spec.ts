@@ -104,6 +104,33 @@ test('keeps internal navigation on this host', async ({ page }) => {
 	expect(shared.protocol + '//' + shared.host).not.toBe('https://remote-jackbox-player.isaacyakl.com')
 })
 
+test('loads an address as it is typed, once it looks whole', async ({ page }) => {
+	await openReadyPlayer(page)
+	const input = page.locator('#streamURL')
+	await input.click()
+	await input.pressSequentially('https://d')
+	// Longer than the pause that loads an address.
+	await page.waitForTimeout(1600)
+	await expect(page).not.toHaveURL(/streamURL/)
+	await input.fill('')
+	await input.pressSequentially('https://example.com/live', { delay: 20 })
+	await expect(page).not.toHaveURL(/streamURL/)
+	await expect(page).toHaveURL(/streamURL=https%3A%2F%2Fexample.com%2Flive$/)
+	await expect(input).toBeFocused()
+})
+
+test('hides the control labels while typing on a touch screen', async ({ page, isMobile }) => {
+	await openReadyPlayer(page)
+	await openViewMenu(page)
+	const labels = page.getByRole('tooltip')
+	await expect(labels.first()).toBeVisible()
+	await page.locator('#streamURL').click()
+	if (isMobile) await expect(labels).toHaveCount(0)
+	else await expect(labels.first()).toBeVisible()
+	await page.locator('#streamURL').blur()
+	await expect(labels.first()).toBeVisible()
+})
+
 test('keeps a stream url in the address bar and the field', async ({ page }) => {
 	await openReadyPlayer(page)
 	const input = page.locator('#streamURL')
@@ -328,12 +355,6 @@ test.describe('settings', () => {
 	test('are saved and survive a reload', async ({ page }) => {
 		await openReadyPlayer(page)
 		await openSettings(page)
-		const viewers = page.getByRole('slider', { name: 'Prefer streams with' })
-		await expect(viewers).toHaveAttribute('aria-valuetext', '8 or less')
-		await viewers.press('ArrowRight')
-		await expect(viewers).toHaveAttribute('aria-valuetext', 'No preference')
-		await viewers.press('ArrowLeft')
-		await viewers.press('ArrowLeft')
 		const naughty = page.getByRole('switch', { name: 'Include The Jackbox Naughty Pack' })
 		await expect(naughty).not.toBeChecked()
 		await naughty.click()
@@ -342,7 +363,6 @@ test.describe('settings', () => {
 		await page.reload()
 		await openReadyPlayer(page)
 		await openSettings(page)
-		await expect(viewers).toHaveAttribute('aria-valuetext', '4 or less')
 		await expect(page.getByRole('switch', { name: 'Include The Jackbox Naughty Pack' })).toBeChecked()
 		await expect(page.getByRole('switch', { name: 'Invert UI' })).toBeChecked()
 	})
@@ -390,7 +410,6 @@ test.describe('settings', () => {
 			localStorage.setItem('rjp-splitRatio', '0.3')
 			localStorage.setItem('rjp-chatWidth', '0.4')
 			localStorage.setItem('rjp-chatHeight', '0.4')
-			localStorage.setItem('rjp-viewerLimit', 'any')
 			localStorage.setItem('rjp-includeNaughtyPack', 'true')
 			localStorage.setItem('rjp-invertUI', 'true')
 			localStorage.setItem('rjp-askFullscreen', 'false')
@@ -411,6 +430,8 @@ test.describe('settings', () => {
 		await reset.click()
 		// Until it has focus, Escape still belongs to Settings.
 		await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused()
+		// A dialog that is still opening does not have Escape to itself yet.
+		await page.waitForTimeout(300)
 		await page.keyboard.press('Escape')
 		await expect(confirm).toHaveCount(0)
 		await expect(page.locator('#settings')).toBeVisible()
@@ -421,12 +442,11 @@ test.describe('settings', () => {
 		await expect(confirm).toHaveCount(0)
 
 		await expect(page.locator('#player')).toHaveAttribute('data-view', isMobile ? 'swap' : 'split')
-		await expect(page.getByRole('slider', { name: 'Prefer streams with' })).toHaveAttribute('aria-valuetext', '8 or less')
 		await expect(page.getByRole('switch', { name: 'Include The Jackbox Naughty Pack' })).not.toBeChecked()
 		await expect(page.getByRole('switch', { name: 'Invert UI' })).not.toBeChecked()
 		// Only phones and tablets have this one.
 		if (isMobile) await expect(page.getByRole('switch', { name: 'Ask to play in full screen' })).toBeChecked()
-		const saved = await page.evaluate(() => Object.keys(localStorage).filter((key) => /activeView|splitRatio|chatWidth|chatHeight|viewerLimit|includeNaughty|invertUI|askFullscreen|findGrouping|findSort/.test(key)))
+		const saved = await page.evaluate(() => Object.keys(localStorage).filter((key) => /activeView|splitRatio|chatWidth|chatHeight|includeNaughty|invertUI|askFullscreen|findGrouping|findSort/.test(key)))
 		expect(saved).toEqual([])
 		if (!isMobile) await expect(page.locator('#splitDivider')).toHaveAttribute('aria-valuenow', '50')
 	})
@@ -689,7 +709,7 @@ test('can be added to a home screen without the browser bar', async ({ page, req
 	}
 })
 
-test('keeps the close button in place while a dialog scrolls', async ({ page }) => {
+test('shows a scrollbar, and keeps the close button in place, while a dialog scrolls', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 360 })
 	await openReadyPlayer(page)
 	for (const [button, dialog, body] of [
@@ -700,6 +720,9 @@ test('keeps the close button in place while a dialog scrolls', async ({ page }) 
 		await page.locator(button).click()
 		const close = page.locator(dialog).getByRole('button', { name: 'Close' })
 		await expect(close).toBeInViewport()
+		// Drawn by the page, so it is there on phones too, and only ever up and down.
+		await expect(page.locator(`${dialog} [data-slot="scroll-area-scrollbar"][data-orientation="vertical"]`)).toBeVisible()
+		expect(await page.locator(body).evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
 		// Let the dialog finish opening.
 		await page.waitForTimeout(300)
 		const before = await close.boundingBox()
@@ -712,6 +735,15 @@ test('keeps the close button in place while a dialog scrolls', async ({ page }) 
 		await close.click()
 		await expect(page.locator(dialog)).toHaveCount(0)
 	}
+})
+
+test('opens the find feature from the How-to', async ({ page }) => {
+	await openReadyPlayer(page)
+	await openViewMenu(page)
+	await page.locator('#howToButton').click()
+	await page.locator('#howToFindButton').click()
+	await expect(page.getByRole('dialog', { name: 'Find a stream' })).toBeVisible()
+	await expect(page.locator('#howTo')).toHaveCount(0)
 })
 
 test('flashes the layout setting, without a sideways scroll', async ({ page }) => {

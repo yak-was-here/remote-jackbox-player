@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { DEFAULT_LOCALE, LOCALES, type Locale } from '@/i18n/locales'
 import { MESSAGES } from '@/i18n/messages'
 import { I18nProvider, useI18n } from '@/i18n/provider'
-import { OG_LOCALES, shareLocale, sharePicture } from '@/i18n/share'
+import { OG_LOCALES, shareAddresses, shareLocale, sharePicture } from '@/i18n/share'
 
 import appCss from '../input.css?url'
 import { analyticsScripts } from '../lib/analytics'
@@ -24,8 +24,7 @@ export const Route = createRootRouteWithContext<{ locale: Locale }>()({
 		const locale = lang ?? DEFAULT_LOCALE
 		const description = MESSAGES[locale]['howTo.summary']
 		const imageAlt = MESSAGES[locale]['share.imageAlt']
-		// The language stays in the address a site is told to use, or it would read the English page instead.
-		const url = lang ? `${PRODUCTION_ORIGIN}/?lang=${lang}` : PRODUCTION_ORIGIN
+		const { canonical, card } = shareAddresses(PRODUCTION_ORIGIN, lang, (match.search as { streamURL?: unknown }).streamURL)
 		// Sites that show a shared link need the picture's full address.
 		const image = `${PRODUCTION_ORIGIN}${sharePicture(locale)}`
 
@@ -39,7 +38,7 @@ export const Route = createRootRouteWithContext<{ locale: Locale }>()({
 				{ name: 'apple-mobile-web-app-capable', content: 'yes' },
 				{ name: 'apple-mobile-web-app-title', content: 'Jackbox Player' },
 				{ name: 'description', content: description },
-				{ property: 'og:url', content: url },
+				{ property: 'og:url', content: card },
 				{ property: 'og:type', content: 'website' },
 				{ property: 'og:site_name', content: 'Remote Jackbox Player' },
 				{ property: 'og:title', content: 'Remote Jackbox Player' },
@@ -51,14 +50,14 @@ export const Route = createRootRouteWithContext<{ locale: Locale }>()({
 				{ property: 'og:image:alt', content: imageAlt },
 				{ name: 'twitter:card', content: 'summary_large_image' },
 				{ property: 'twitter:domain', content: 'remote-jackbox-player.yak-was-here.com' },
-				{ property: 'twitter:url', content: url },
+				{ property: 'twitter:url', content: card },
 				{ name: 'twitter:title', content: 'Remote Jackbox Player' },
 				{ name: 'twitter:description', content: description },
 				{ name: 'twitter:image', content: image },
 				{ name: 'twitter:image:alt', content: imageAlt },
 			],
 			links: [
-				{ rel: 'canonical', href: url },
+				{ rel: 'canonical', href: canonical },
 				// Browsers that cannot draw the SVG take the PNG.
 				{ rel: 'icon', href: '/icons/icon-32.png', type: 'image/png', sizes: '32x32' },
 				{ rel: 'icon', href: '/icons/icon.svg', type: 'image/svg+xml' },

@@ -1,21 +1,22 @@
-import { Bug, SquareText } from 'lucide-react'
+import { Bug, Search, SquareText } from 'lucide-react'
 import { useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { useI18n } from '@/i18n/provider'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import type { MessageKey } from '@/i18n/messages'
+import { useI18n } from '@/i18n/provider'
 
 import type { PlayerController } from './use-player'
 
-// Each browser maker's own instructions. A browser's name is translated only where it says more than the name.
+// Each browser maker's own instructions for making an exception for one site. Safari has no such thing.
+// A browser's name is translated only where it says more than the name.
 const cookieGuides: Array<{ brand?: string; labelKey?: MessageKey; url: string }> = [
-	{ labelKey: 'chatHelp.safariIphone', url: 'https://support.apple.com/guide/iphone/browse-the-web-privately-iphb01fc3c85/ios' },
-	{ labelKey: 'chatHelp.safariIpad', url: 'https://support.apple.com/guide/ipad/browse-the-web-privately-ipad8ea0fc1a/ipados' },
-	{ labelKey: 'chatHelp.safariMac', url: 'https://support.apple.com/guide/safari/sfri40732' },
-	{ brand: 'Chrome', url: 'https://support.google.com/chrome/answer/95647' },
+	{ brand: 'Chrome', url: 'https://support.google.com/chrome/answer/95647#:~:text=Allow%20third%2Dparty%20cookies%20for%20a%20specific%20site' },
 	{ brand: 'Firefox', url: 'https://support.mozilla.org/en-US/kb/enhanced-tracking-protection-firefox-desktop' },
-	{ brand: 'Edge', url: 'https://support.microsoft.com/edge/learn-about-tracking-prevention-in-microsoft-edge' },
+	{ brand: 'Edge', url: 'https://support.microsoft.com/edge/manage-cookies-in-microsoft-edge-view-allow-block-delete-and-use#:~:text=Allow%20cookies%20from%20a%20specific%20site' },
+	{ brand: 'Opera', url: 'https://help.opera.com/en/latest/web-preferences/#cookies' },
+	{ labelKey: 'chatHelp.operaAdBlocker', url: 'https://help.opera.com/en/latest/security-and-privacy/#adBlocker' },
 ]
 
 export function HowToDialog({ player }: { player: PlayerController }) {
@@ -35,15 +36,12 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 				}}
 			>
 				{/* Starts below the close button, which stays put while this scrolls. */}
-				<div ref={bodyRef} id="howToBody" tabIndex={-1} className="flex min-h-0 flex-col gap-4 overflow-y-auto px-8 pb-4 outline-none">
+				<ScrollArea ref={bodyRef} id="howToBody" tabIndex={-1} className="px-8 pb-4" trackClassName="right-1 bg-white/20" thumbClassName="bg-white/80">
 					<DialogTitle className="text-center text-3xl leading-tight font-bold">
 						<img src="/icons/icon-inverted.svg" alt="" width={64} height={64} className="mx-auto mb-3" />
 						Remote Jackbox Player
 					</DialogTitle>
 					<DialogDescription className="sr-only">{t('common.howToPlay')}</DialogDescription>
-					<h2 className="text-center text-sm font-medium uppercase">
-						{rich('howTo.tagline', { strong: (text) => <strong className="font-medium">{text}</strong> })}
-					</h2>
 					<p className="mt-4 text-center">
 						{t('howTo.summary')}
 					</p>
@@ -70,7 +68,15 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 						</li>
 					</ul>
 					<h2 className="mt-4 rounded bg-secondary p-1 text-center font-bold text-primary">{t('common.howToPlay')}</h2>
-					<p className="text-center">{t('howTo.stepFind')}</p>
+					<p className="text-center">
+						{rich('howTo.stepFind', {
+							find: (text) => (
+								<Button id="howToFindButton" type="button" size="sm" variant="secondary" className="mx-1 rounded-full align-middle" onClick={player.onHowToFind}>
+									<Search data-icon="inline-start" /> {text}
+								</Button>
+							),
+						})}
+					</p>
 					<p className="text-center font-bold">{t('howTo.or')}</p>
 					<p className="text-center">{t('howTo.stepPaste')}</p>
 					<p className="text-center font-bold">{t('howTo.then')}</p>
@@ -92,13 +98,8 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 						<h2 id="chatHelpTitle" className="rounded bg-secondary p-1 font-bold text-primary">
 							{t('chatHelp.title')}
 						</h2>
+						<p>{t('chatHelp.loop')}</p>
 						<p>{t('chatHelp.storage')}</p>
-						<p>
-							{t('chatHelp.brave')}{' '}
-							<a href="https://support.brave.app/hc/en-us/articles/360023646212" target="_blank" rel="noopener noreferrer">
-								{t('chatHelp.braveGuide')}
-							</a>
-						</p>
 						<p>{t('chatHelp.others')}</p>
 						<ul className="flex flex-wrap justify-center gap-x-4 gap-y-1">
 							{cookieGuides.map((guide) => (
@@ -109,6 +110,12 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 								</li>
 							))}
 						</ul>
+						<p>
+							{t('chatHelp.brave')}{' '}
+							<a href="https://support.brave.app/hc/en-us/articles/360023646212" target="_blank" rel="noopener noreferrer">
+								{t('chatHelp.braveGuide')}
+							</a>
+						</p>
 					</section>
 					<div className="mt-8 flex flex-col items-center gap-4">
 						<Button asChild variant="secondary" className="rounded-full no-underline">
@@ -116,7 +123,7 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 								{t('howTo.report')} <Bug data-icon="inline-end" />
 							</a>
 						</Button>
-						<Button asChild variant="outline" className="rounded-full text-foreground no-underline">
+						<Button asChild variant="secondary" className="rounded-full no-underline">
 							<a aria-label={t('howTo.aboutLabel')} href="https://www.yak-was-here.com/work/remote-jackbox-player" target="_blank" rel="noopener noreferrer">
 								{t('howTo.about')} <SquareText data-icon="inline-end" />
 							</a>
@@ -139,7 +146,7 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 							</a>
 						</p>
 					</div>
-				</div>
+				</ScrollArea>
 			</DialogContent>
 		</Dialog>
 	)

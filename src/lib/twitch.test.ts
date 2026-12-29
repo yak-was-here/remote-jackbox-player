@@ -11,7 +11,6 @@ import {
 	gamesFor,
 	NAUGHTY_PACK_ID,
 	hasFollowScope,
-	isLowViewerStream,
 	mergeStreams,
 	listFollowedJackboxStreams,
 	listJackboxStreams,
@@ -24,7 +23,7 @@ import {
 	parseStream,
 	parseValidation,
 	pickRandomItem,
-	pickStream,
+	underViewers,
 	redirectUriForLocation,
 	revokeToken,
 	validateToken,
@@ -174,8 +173,6 @@ describe('helix parsing', () => {
 	it('drops malformed streams instead of trusting them', () => {
 		expect(parseStream(stream())?.user_login).toBe('coolname')
 		expect(parseStream({ id: '1' })).toBeNull()
-		expect(isLowViewerStream(stream({ viewer_count: 8 }))).toBe(true)
-		expect(isLowViewerStream(stream({ viewer_count: 9 }))).toBe(false)
 	})
 
 	it('stops pagination when the cursor repeats', () => {
@@ -262,32 +259,17 @@ describe('twitch requests', () => {
 	})
 
 	const channel = (viewers: number) => stream({ user_id: String(viewers), viewer_count: viewers, user_login: `viewers${viewers}` })
-	const picked = (viewers: number[], viewerLimit?: number | null) => pickStream(viewers.map(channel), viewerLimit, () => 0)?.user_login
-
-	it('picks a low-viewer stream and skips crowded ones', () => {
-		expect(picked([40, 2])).toBe('viewers2')
-	})
-
-	it('falls back to a crowded stream when no small one is live', () => {
-		expect(picked([80])).toBe('viewers80')
-	})
-
-	it('picks from every stream when small ones are not preferred', () => {
-		expect(picked([80, 2], null)).toBe('viewers80')
-		expect(picked([80, 2])).toBe('viewers2')
-		expect(picked([])).toBeUndefined()
-	})
-
 	it('joins the followed channels to the rest, each channel once', () => {
 		const merged = mergeStreams([channel(2), channel(40)], [stream({ user_id: '40', viewer_count: 41 }), channel(7)])
 		expect(merged.map((entry) => entry.viewer_count)).toEqual([2, 40, 7])
 	})
 
-	it('keeps to the chosen viewer limit', () => {
-		expect(picked([80, 6, 3], 4)).toBe('viewers3')
-		expect(picked([80, 6], 8)).toBe('viewers6')
-		// Nothing is small enough, so any stream will do.
-		expect(picked([80, 6], 4)).toBe('viewers80')
+	it('keeps the streams under the chosen number of viewers', () => {
+		const all = [80, 8, 7, 4, 3].map(channel)
+		const counts = (limit: 4 | 8 | null) => underViewers(all, limit).map((entry) => entry.viewer_count)
+		expect(counts(null)).toEqual([80, 8, 7, 4, 3])
+		expect(counts(8)).toEqual([7, 4, 3])
+		expect(counts(4)).toEqual([3])
 	})
 
 	it('leaves the naughty pack out unless it is asked for', () => {

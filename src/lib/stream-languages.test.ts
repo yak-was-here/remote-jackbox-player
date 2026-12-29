@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { effectiveLanguages, filterByLanguage, languageOptions, streamLanguage, toggleLanguage } from './stream-languages'
-import { pickStream, type TwitchStream } from './twitch'
+import { pickRandomItem, underViewers, type TwitchStream } from './twitch'
 
 const stream = (language: string, viewers = 1): TwitchStream => ({
 	id: language,
@@ -55,7 +55,11 @@ describe('stream languages', () => {
 		expect(languageOptions(streams, 'any')).toEqual(['en', 'zh', 'other', 'de'])
 	})
 
-	it('never picks a stream the filter hides', () => {
-		for (const random of [0, 0.5, 0.99]) expect(pickStream(filterByLanguage(streams, ['en']), 8, () => random)?.language).toBe('en')
+	it('never picks a stream the filters hide', () => {
+		for (const random of [0, 0.5, 0.99]) {
+			expect(pickRandomItem(underViewers(filterByLanguage(streams, ['en']), null), () => random)?.language).toBe('en')
+			// The only English stream is too big for this filter, so there is nothing to pick.
+			expect(pickRandomItem(underViewers(filterByLanguage(streams, ['en']), 8), () => random)).toBeNull()
+		}
 	})
 })

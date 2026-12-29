@@ -352,7 +352,7 @@ export function groupByGame(streams: readonly TwitchStream[], games: readonly Ja
 		.filter((group) => group.streams.length > 0)
 }
 
-export function thumbnailFor(stream: TwitchStream, width = 80, height = 45): string {
+export function thumbnailFor(stream: TwitchStream, width = 160, height = 90): string {
 	return stream.thumbnail_url.replace('{width}', String(width)).replace('{height}', String(height))
 }
 

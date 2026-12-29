@@ -2,18 +2,19 @@ import { ChevronDown, ChevronLeft, ChevronRight, Dices, Languages, LoaderCircle,
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Locale } from '@/i18n/locales'
 import type { MessageKey } from '@/i18n/messages'
 import { useI18n } from '@/i18n/provider'
-import { PAGE_SIZE } from '@/lib/paging'
+import { MIN_PAGE_SIZE, pageSizeFor } from '@/lib/paging'
 import { STREAM_SORTS, type StreamGrouping, type StreamSort } from '@/lib/storage'
 import { filterByLanguage, languageOptions } from '@/lib/stream-languages'
 import { gamesFor, groupByGame, sortStreams, thumbnailFor, underViewers, VIEWER_FILTERS, type ApiFailure, type TwitchStream } from '@/lib/twitch'
 
+import { BrandHeader, HowToCorner } from './brand-header'
 import { TwitchGlyph } from './twitch-glyph'
 import type { PlayerController } from './use-player'
 
@@ -60,6 +61,7 @@ function StreamSection({
 	note,
 	className,
 	streams,
+	pageSize,
 	onPick,
 }: {
 	id: string
@@ -67,19 +69,20 @@ function StreamSection({
 	note?: ReactNode
 	className?: string
 	streams: TwitchStream[]
+	pageSize: number
 	onPick: (login: string) => void
 }) {
 	const [page, setPage] = useState(0)
-	const pages = Math.ceil(streams.length / PAGE_SIZE)
+	const pages = Math.ceil(streams.length / pageSize)
 	// The list can get shorter while a later page is up.
 	const shown = Math.min(page, pages - 1)
-	const start = shown * PAGE_SIZE
-	const rows = streams.slice(start, start + PAGE_SIZE)
+	const start = shown * pageSize
+	const rows = streams.slice(start, start + pageSize)
 	const { t } = useI18n()
 
 	// Fetches the next page's pictures ahead of time, so they are there when it is turned to.
 	const upcoming = streams
-		.slice(start + PAGE_SIZE, start + 2 * PAGE_SIZE)
+		.slice(start + pageSize, start + 2 * pageSize)
 		.map((stream) => thumbnailFor(stream))
 		.join('\n')
 	useEffect(() => {
@@ -101,7 +104,7 @@ function StreamSection({
 							data-stream-name={stream.user_login}
 							onClick={() => onPick(stream.user_login)}
 						>
-							<img src={thumbnailFor(stream)} alt="" width={80} height={45} className="h-auto w-24 shrink-0 rounded bg-muted" />
+							<img src={thumbnailFor(stream)} alt="" width={160} height={90} className="h-auto w-24 shrink-0 rounded bg-muted" />
 							<span className="flex min-w-0 flex-1 flex-col">
 								<span className="truncate font-medium">{stream.user_name}</span>
 								<span className="truncate text-muted-foreground">{stream.title}</span>
@@ -113,7 +116,7 @@ function StreamSection({
 					</li>
 				))}
 				{/* A short last page keeps the height of a full one, so the page buttons stay put. */}
-				{pages > 1 ? Array.from({ length: PAGE_SIZE - rows.length }, (_, index) => <li key={index} aria-hidden="true" className="h-18" />) : null}
+				{pages > 1 ? Array.from({ length: pageSize - rows.length }, (_, index) => <li key={index} aria-hidden="true" className="h-18" />) : null}
 			</ul>
 			{pages > 1 ? (
 				<nav aria-label={t('find.pagesOf', { title })} className="flex items-center justify-between gap-2">
@@ -121,7 +124,7 @@ function StreamSection({
 						<ChevronLeft />
 					</Button>
 					<span className="text-muted-foreground" aria-live="polite">
-						{t('find.pageRange', { start: start + 1, end: Math.min(start + PAGE_SIZE, streams.length), total: streams.length })}
+						{t('find.pageRange', { start: start + 1, end: Math.min(start + pageSize, streams.length), total: streams.length })}
 					</span>
 					<Button type="button" size="sm" variant="outline" aria-label={t('find.nextPage')} disabled={shown === pages - 1} onClick={() => setPage(shown + 1)}>
 						<ChevronRight />
@@ -229,6 +232,8 @@ function StreamLists({ player }: { player: PlayerController }) {
 	if (browse.status === 'error') return <p role="alert">{t(errorKey(browse.failure), { status: String(browse.failure.status) })}</p>
 
 	const section = 'flex flex-col gap-1'
+	// The height is unknown until the page is up, and Find is not open before that.
+	const pageSize = player.height === null ? MIN_PAGE_SIZE : pageSizeFor(player.height)
 	const viewers = player.viewerFilter
 	const isFollowed = (stream: TwitchStream) => browse.followedIds.includes(stream.user_id)
 	// By language first and then by viewers, so it can be told which of the two left nothing.
@@ -285,6 +290,7 @@ function StreamLists({ player }: { player: PlayerController }) {
 					note={filterNote}
 					className={section}
 					streams={sortStreams(followed, sort)}
+					pageSize={pageSize}
 					onPick={player.onPickStream}
 				/>
 			) : (
@@ -320,6 +326,7 @@ function StreamLists({ player }: { player: PlayerController }) {
 					title={t('find.allStreams')}
 					className={section}
 					streams={sortStreams(streams, sort)}
+					pageSize={pageSize}
 					onPick={player.onPickStream}
 				/>
 			) : (
@@ -330,7 +337,8 @@ function StreamLists({ player }: { player: PlayerController }) {
 						title={group.gameName}
 						className={`gameStreams ${section}`}
 						streams={group.streams}
-						onPick={player.onPickStream}
+						pageSize={pageSize}
+					onPick={player.onPickStream}
 					/>
 				))
 			)}
@@ -347,11 +355,17 @@ export function FindDialog({ player }: { player: PlayerController }) {
 	return (
 		// Waits for the full screen question and the Brave notice, so they are never up together.
 		<Dialog open={player.findOpen && !player.fullscreenPrompt && !player.braveNotice} onOpenChange={player.onFindOpenChange}>
-			<DialogContent id="find" className="flex max-h-[85dvh] flex-col sm:max-w-xl">
-				<DialogHeader>
-					<DialogTitle>{t('find.title')}</DialogTitle>
-					<DialogDescription className="sr-only">{t('find.description')}</DialogDescription>
-				</DialogHeader>
+			<DialogContent
+				id="find"
+				className="flex max-h-[85dvh] flex-col sm:max-w-xl"
+				// It opens by itself, so nothing in it should look picked already.
+				onOpenAutoFocus={(event) => {
+					event.preventDefault()
+					;(event.target as HTMLElement).focus()
+				}}
+			>
+				{/* This is the first thing a new visitor sees, so it says whose it is. */}
+				<BrandHeader title={t('find.title')} description={t('find.description')} />
 				{/* Only this scrolls, so the title and close button stay. */}
 				<div className="-mx-4 -my-2 flex min-h-0 flex-col">
 				<ScrollArea id="findBody" className="px-4 py-2">
@@ -419,6 +433,7 @@ export function FindDialog({ player }: { player: PlayerController }) {
 					)}
 				</ScrollArea>
 				</div>
+				<HowToCorner onClick={player.onHowTo} />
 			</DialogContent>
 		</Dialog>
 	)

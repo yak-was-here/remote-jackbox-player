@@ -61,10 +61,24 @@ describe('usePlayer stream url', () => {
 	})
 
 	it('closes the bar as soon as the url is submitted', () => {
-		const { result } = renderPlayer()
+		const { result } = renderPlayer({ streamURL: 'https://twitch.tv/somechannel' })
 		act(() => result.current.onDraftFocus())
 		act(() => result.current.onSubmit({ preventDefault() {} }))
-		expect(result.current.uiOpen).toBe(false)
+		expect(result.current.barOpen).toBe(false)
+	})
+
+	it('opens Find with the menu closed when there is no stream, and keeps the blank bar', () => {
+		const { result } = renderPlayer()
+		expect(result.current.findOpen).toBe(true)
+		expect(result.current.menuOpen).toBe(false)
+		act(() => result.current.onMenu())
+		act(() => result.current.onMenu())
+		expect(result.current.barOpen).toBe(true)
+	})
+
+	it('leaves Find closed for a visit with a stream', () => {
+		const { result } = renderPlayer({ streamURL: 'https://twitch.tv/somechannel' })
+		expect(result.current.findOpen).toBe(false)
 	})
 
 	it('opens a picked stream in the stream pane and closes the find dialog', () => {
@@ -181,7 +195,8 @@ describe('usePlayer failed Twitch sign-in', () => {
 		const { result } = renderPlayer()
 		expect(localStorage.getItem(STORAGE_KEYS.afterAuthAction)).toBeNull()
 		expect(result.current.statusMessage).toBe(message)
-		expect(result.current.findOpen).toBe(false)
+		// Cancelling is an ordinary visit again. A failure stays closed, so its message shows.
+		expect(result.current.findOpen).toBe(message === null)
 	})
 
 	it('says nothing when the state does not match', () => {

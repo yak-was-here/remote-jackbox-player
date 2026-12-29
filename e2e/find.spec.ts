@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { PAGE_SIZE } from '../src/lib/paging'
+import { pageSizeFor } from '../src/lib/paging'
 import { openAsInstalled } from './no-prompt'
 
 const live = (login: string, viewers: number, gameId = '493174', gameName = 'Jackbox Party Packs') => ({
@@ -54,11 +54,7 @@ async function openFind(page: Page, anyViewers = true) {
 	await page.goto('/')
 	// The first load compiles on the dev server, which can take a while when tests run side by side.
 	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/, { timeout: 15_000 })
-	const menu = page.locator('#menuButton')
-	await expect(async () => {
-		if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click()
-		await page.locator('#findStreamButton').click({ timeout: 2000 })
-	}).toPass()
+	// A visit with no stream starts in Find.
 	await expect(page.getByRole('dialog', { name: 'Find a stream' })).toBeVisible()
 	if (anyViewers) await filterViewers(page, 'Any viewer count')
 }
@@ -197,18 +193,19 @@ test('sorts by viewers or name, either way round', async ({ page }) => {
 
 test('shows a long list a page at a time', async ({ page }) => {
 	// Two full pages and one more.
-	const total = PAGE_SIZE * 2 + 1
+	const size = pageSizeFor(page.viewportSize()!.height)
+	const total = size * 2 + 1
 	const many = Array.from({ length: total }, (_, index) => live(`channel${String(index).padStart(2, '0')}`, index))
 	await signIn(page, many)
 	const fetched: string[] = []
 	page.on('request', (request) => fetched.push(request.url()))
 	await openFind(page)
 	const followed = page.locator('#followedStreams')
-	await expect(followed.locator('.findStream')).toHaveCount(PAGE_SIZE)
-	await expect(followed).toContainText(`1-${PAGE_SIZE} of ${total}`)
+	await expect(followed.locator('.findStream')).toHaveCount(size)
+	await expect(followed).toContainText(`1-${size} of ${total}`)
 	await expect(followed.getByRole('button', { name: 'Previous page' })).toBeDisabled()
 	// The second page's pictures are asked for before it is turned to.
-	await expect.poll(() => fetched).toContain(`https://static-cdn.jtvnw.net/${many[PAGE_SIZE].user_login}-80x45.jpg`)
+	await expect.poll(() => fetched).toContain(`https://static-cdn.jtvnw.net/${many[size].user_login}-160x90.jpg`)
 
 	await followed.getByRole('button', { name: 'Next page' }).click()
 	await followed.getByRole('button', { name: 'Next page' }).click()
@@ -222,7 +219,8 @@ test('leaves the scroll and the page buttons where they are from page to page', 
 	const viewport = page.viewportSize()!
 	await page.setViewportSize({ width: viewport.width, height: 500 })
 	// Enough for two full pages and one more, so the last page is short.
-	const total = PAGE_SIZE * 2 + 1
+	const size = pageSizeFor(page.viewportSize()!.height)
+	const total = size * 2 + 1
 	const extra = Array.from({ length: total - streams.length }, (_, index) => live(`elsewhere${index}`, index))
 	await signIn(page, extra)
 	await openFind(page)
@@ -230,7 +228,7 @@ test('leaves the scroll and the page buttons where they are from page to page', 
 	const body = page.locator('#findBody')
 	const next = all.getByRole('button', { name: 'Next page' })
 	const previous = all.getByRole('button', { name: 'Previous page' })
-	await expect(all.locator('.findStream')).toHaveCount(PAGE_SIZE)
+	await expect(all.locator('.findStream')).toHaveCount(size)
 	await expect(page.locator('#find [data-slot="scroll-area-scrollbar"]')).toBeVisible()
 	expect(await body.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
 	// All the way down, where a shorter page would pull the scroll back.
@@ -242,10 +240,10 @@ test('leaves the scroll and the page buttons where they are from page to page', 
 	expect(before.scroll).toBeGreaterThan(0)
 
 	for (const [button, shown] of [
-		[next, `${PAGE_SIZE + 1}-${PAGE_SIZE * 2}`],
+		[next, `${size + 1}-${size * 2}`],
 		[next, `${total}-${total}`],
-		[previous, `${PAGE_SIZE + 1}-${PAGE_SIZE * 2}`],
-		[previous, `1-${PAGE_SIZE}`],
+		[previous, `${size + 1}-${size * 2}`],
+		[previous, `1-${size}`],
 	] as const) {
 		await button.click()
 		await expect(all).toContainText(`${shown} of ${total}`)

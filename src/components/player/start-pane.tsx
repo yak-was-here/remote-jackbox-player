@@ -1,7 +1,8 @@
-import { Search } from 'lucide-react'
+import { CircleHelp, Search } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n/provider'
+import { cn } from '@/lib/utils'
 
 import { TwitchGlyph } from './twitch-glyph'
 import type { PlayerController } from './use-player'
@@ -12,7 +13,8 @@ export function StartPane({ player }: { player: PlayerController }) {
 
 	return (
 		<div id="startPane" className="absolute inset-0 overflow-y-auto">
-			<div className="flex min-h-full flex-col items-center justify-center gap-4 px-12 py-6 text-center text-lg">
+			{/* Out of focus while the controls are labelled, so the labels are easier to read. */}
+			<div className={cn('flex min-h-full flex-col items-center justify-center gap-4 px-12 py-6 text-center text-lg transition-[filter,opacity]', player.hintsOpen && 'opacity-60 blur-xs')}>
 				<h1 className="text-3xl font-bold">
 					<img src="/icons/icon-inverted.svg" alt="" width={64} height={64} className="mx-auto mb-3" />
 					Remote Jackbox Player
@@ -28,7 +30,7 @@ export function StartPane({ player }: { player: PlayerController }) {
 					</Button>
 				)}
 				<Button type="button" variant="link" className="text-inherit underline" onClick={player.onHowTo}>
-					{t('common.howToPlay')}
+					<CircleHelp data-icon="inline-start" /> {t('common.howToPlay')}
 				</Button>
 			</div>
 		</div>

@@ -36,6 +36,14 @@ async function ready(page: Page) {
 async function openReady(page: Page, path = '/') {
 	await page.goto(path)
 	await ready(page)
+	// The plain address has no stream, so the visit starts in Find. Most tests are about what is behind it.
+	if (path === '/') await closeFind(page)
+}
+
+/** By Escape, which works whatever language the close button is named in. */
+async function closeFind(page: Page) {
+	await expect(page.locator('#find')).toBeVisible()
+	await escape(page, '#find')
 }
 
 /** The stream bar shows while the menu is open. */
@@ -212,11 +220,16 @@ test.describe('on a German device', () => {
 			expect(shown.filter((text) => english.has(text)), where).toEqual([])
 		}
 
-		await openReady(page)
+		// Not openReady: here Find waits behind the Brave notice.
+		await page.goto('/')
+		await ready(page)
 		await expect(page.locator('#braveNotice')).toBeVisible()
 		await check('Brave notice')
 		await page.locator('#braveNotice [data-slot="alert-dialog-cancel"]').click()
 		await expect(page.locator('#braveNotice')).toHaveCount(0)
+		await expect(page.locator('#anyViewersButton')).toBeVisible()
+		await check('Find on a new visit')
+		await closeFind(page)
 
 		// A phone closes the menu shortly after load, which this waits out.
 		await page.waitForTimeout(1500)
@@ -433,7 +446,7 @@ test('lists streams in the app language until others are picked', async ({ page 
 	await escape(page, '[role="menu"]')
 	await page.reload()
 	await ready(page)
-	await fromMenu(page, '#findStreamButton')
+	// Find is back by itself, as this visit has no stream.
 	await expect(trigger).toHaveText('German')
 	await filterViewers(page, en['find.viewersAny'])
 	expect(await listed(page)).toEqual(['german'])

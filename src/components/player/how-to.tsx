@@ -77,6 +77,12 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 						</h2>
 						<p>{t('chatHelp.loop')}</p>
 						<p>{t('chatHelp.storage')}</p>
+						<p>
+							{t('chatHelp.brave')}{' '}
+							<a href="https://support.brave.app/hc/en-us/articles/360023646212" target="_blank" rel="noopener noreferrer">
+								{t('chatHelp.braveGuide')}
+							</a>
+						</p>
 						<p>{t('chatHelp.others')}</p>
 						<ul className="flex flex-wrap justify-center gap-x-4 gap-y-1">
 							{cookieGuides.map((guide) => (
@@ -87,12 +93,6 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 								</li>
 							))}
 						</ul>
-						<p>
-							{t('chatHelp.brave')}{' '}
-							<a href="https://support.brave.app/hc/en-us/articles/360023646212" target="_blank" rel="noopener noreferrer">
-								{t('chatHelp.braveGuide')}
-							</a>
-						</p>
 					</section>
 					<div className="mt-8 flex flex-col items-center gap-4">
 						<Button asChild variant="secondary" className="rounded-full no-underline">

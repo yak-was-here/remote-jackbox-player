@@ -36,6 +36,6 @@ describe.each(LOCALES)('the %s messages', (locale) => {
 
 it('keeps the description in the words the owner chose', () => {
 	expect(MESSAGES.en['howTo.summary']).toBe(
-		'Easily find someone streaming Jackbox games and join in all from the same website. Get into a stream with under 8 viewers, where you are more likely to get a seat.',
+		'Find and join live streamed Jackbox games from a single app. Get a player seat by joining sessions with less than 8 participants.',
 	)
 })

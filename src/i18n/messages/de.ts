@@ -61,8 +61,8 @@ export const de = {
 	'brave.ignore': 'Ignorieren',
 	'brave.fix': 'Beheben',
 
-	'howTo.summary': 'Finde ganz einfach jemanden, der Jackbox-Spiele streamt, und mach mit, alles auf derselben Website. Geh in einen Stream mit weniger als 8 Zuschauern, wo du eher einen Platz bekommst.',
-	'howTo.stepFind': 'Nutze <find>Suchen</find>, um Runden zu durchstöbern oder eine für dich auswählen zu lassen (Twitch-Konto erforderlich).',
+	'howTo.summary': 'Finde live gestreamte Jackbox-Spiele und mach mit, alles in einer einzigen App. Sichere dir einen Spielerplatz, indem du Runden mit weniger als 8 Teilnehmern beitrittst.',
+	'howTo.stepFind': 'Nutze <find>Suchen</find>, um Runden zu durchstöbern oder einem zufälligen Stream beizutreten (Twitch-Konto erforderlich).',
 	'howTo.or': 'ODER',
 	'howTo.stepPaste': 'Füge eine Stream-URL in die Leiste ein.',
 	'howTo.then': 'DANN',

@@ -652,6 +652,20 @@ test('goes full screen and back on a phone', async ({ page, isMobile }) => {
 	await expect.poll(full).toBe(false)
 })
 
+test('has its own icons and a full set of sharing tags', async ({ page, request }) => {
+	await openReadyPlayer(page)
+	for (const icon of await page.locator('link[rel="icon"]').all()) {
+		const response = await request.get((await icon.getAttribute('href'))!)
+		expect(response.headers()['content-type']).toBe(await icon.getAttribute('type'))
+	}
+	const content = (selector: string) => page.locator(selector).getAttribute('content')
+	const image = await content('meta[property="og:image"]')
+	expect(image).toBe('https://remote-jackbox-player.yak-was-here.com/share.png')
+	expect(await content('meta[name="twitter:image"]')).toBe(image)
+	const shared = await request.get(new URL(image!).pathname)
+	expect(shared.headers()['content-type']).toBe('image/png')
+})
+
 test('can be added to a home screen without the browser bar', async ({ page, request }) => {
 	await openReadyPlayer(page)
 	const href = await page.locator('link[rel="manifest"]').getAttribute('href')

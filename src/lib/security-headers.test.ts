@@ -44,7 +44,6 @@ describe('security headers', () => {
 		expect(csp).toContain('https://player.twitch.tv')
 		expect(csp).toContain('https://www.googletagmanager.com')
 		expect(csp).toContain('https://www.google-analytics.com')
-		expect(csp).toContain('https://emojipedia-us.s3.dualstack.us-west-1.amazonaws.com')
 		expect(csp).toContain('https://static-cdn.jtvnw.net')
 		expect(csp).toContain('https:')
 	})

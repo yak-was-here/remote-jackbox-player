@@ -1,31 +1,58 @@
-import { ChevronLeft, ChevronRight, Dices, LoaderCircle, RefreshCw } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Dices, Languages, LoaderCircle, RefreshCw } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import type { Locale } from '@/i18n/locales'
+import type { MessageKey } from '@/i18n/messages'
+import { useI18n } from '@/i18n/provider'
 import { MIN_PAGE_SIZE, pageSizeFor } from '@/lib/paging'
 import { STREAM_SORTS, type StreamGrouping, type StreamSort } from '@/lib/storage'
-import { formatViewerCount, gamesFor, groupByGame, sortStreams, thumbnailFor, underViewers, VIEWER_FILTERS, type TwitchStream } from '@/lib/twitch'
+import { filterByLanguage, languageOptions } from '@/lib/stream-languages'
+import { gamesFor, groupByGame, sortStreams, thumbnailFor, underViewers, VIEWER_FILTERS, type ApiFailure, type TwitchStream } from '@/lib/twitch'
 
 import { BrandHeader, HowToCorner } from './brand-header'
 import { TwitchGlyph } from './twitch-glyph'
 import type { PlayerController } from './use-player'
 
 const groupings = [
-	{ value: 'game', label: 'By game' },
-	{ value: 'all', label: 'All' },
-] satisfies Array<{ value: StreamGrouping; label: string }>
+	{ value: 'game', labelKey: 'find.byGame' },
+	{ value: 'all', labelKey: 'find.all' },
+] satisfies Array<{ value: StreamGrouping; labelKey: MessageKey }>
 
-const sortLabels: Record<StreamSort, string> = {
-	viewers: 'Viewers: low to high',
-	'viewers-desc': 'Viewers: high to low',
-	name: 'Name: A to Z',
-	'name-desc': 'Name: Z to A',
+const sortLabels: Record<StreamSort, MessageKey> = {
+	viewers: 'find.sortViewers',
+	'viewers-desc': 'find.sortViewersDesc',
+	name: 'find.sortName',
+	'name-desc': 'find.sortNameDesc',
 }
 
-const filterLabel = (limit: number | null) => (limit === null ? 'Any viewer count' : `Under ${limit} viewers`)
+/** What to say about a failed request, in the app's language. Twitch's own message is only for developers. */
+function errorKey(failure: ApiFailure): MessageKey {
+	if (failure.reason === 'unauthorized') return 'twitchError.unauthorized'
+	if (failure.reason === 'rate-limited') return 'twitchError.rateLimited'
+	if (failure.status === 0) return 'twitchError.network'
+	if (failure.status >= 200 && failure.status < 300) return 'twitchError.unexpected'
+	return 'twitchError.failed'
+}
+
+/** A Twitch language code as the app's language calls it, or the code itself where the browser has no name. */
+function languageName(code: string, locale: Locale, other: string): string {
+	if (code === 'other') return other
+	try {
+		return new Intl.DisplayNames([locale], { type: 'language' }).of(code) ?? code
+	} catch {
+		return code
+	}
+}
+
+/** For a name standing on its own, as some languages write them without a capital. */
+function capitalized(name: string, locale: Locale): string {
+	return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1)
+}
 
 /** A titled list of streams, a page at a time. Give it a new key to go back to the first page. */
 function StreamSection({
@@ -51,6 +78,7 @@ function StreamSection({
 	const shown = Math.min(page, pages - 1)
 	const start = shown * pageSize
 	const rows = streams.slice(start, start + pageSize)
+	const { t } = useI18n()
 
 	// Fetches the next page's pictures ahead of time, so they are there when it is turned to.
 	const upcoming = streams
@@ -81,7 +109,7 @@ function StreamSection({
 								<span className="truncate font-medium">{stream.user_name}</span>
 								<span className="truncate text-muted-foreground">{stream.title}</span>
 								<span className="truncate text-xs">
-									{formatViewerCount(stream.viewer_count)} · {stream.game_name}
+									{t('find.viewers', { count: stream.viewer_count })} · {stream.game_name}
 								</span>
 							</span>
 						</button>
@@ -91,14 +119,14 @@ function StreamSection({
 				{pages > 1 ? Array.from({ length: pageSize - rows.length }, (_, index) => <li key={index} aria-hidden="true" className="h-18" />) : null}
 			</ul>
 			{pages > 1 ? (
-				<nav aria-label={`Pages of ${title}`} className="flex items-center justify-between gap-2">
-					<Button type="button" size="sm" variant="outline" aria-label="Previous page" disabled={shown === 0} onClick={() => setPage(shown - 1)}>
+				<nav aria-label={t('find.pagesOf', { title })} className="flex items-center justify-between gap-2">
+					<Button type="button" size="sm" variant="outline" aria-label={t('find.previousPage')} disabled={shown === 0} onClick={() => setPage(shown - 1)}>
 						<ChevronLeft />
 					</Button>
 					<span className="text-muted-foreground" aria-live="polite">
-						{start + 1}-{Math.min(start + pageSize, streams.length)} of {streams.length}
+						{t('find.pageRange', { start: start + 1, end: Math.min(start + pageSize, streams.length), total: streams.length })}
 					</span>
-					<Button type="button" size="sm" variant="outline" aria-label="Next page" disabled={shown === pages - 1} onClick={() => setPage(shown + 1)}>
+					<Button type="button" size="sm" variant="outline" aria-label={t('find.nextPage')} disabled={shown === pages - 1} onClick={() => setPage(shown + 1)}>
 						<ChevronRight />
 					</Button>
 				</nav>
@@ -110,6 +138,7 @@ function StreamSection({
 function RefreshButton({ player }: { player: PlayerController }) {
 	// Keeps the icon turning after a quick answer, until the turn it is on is done.
 	const [turning, setTurning] = useState(false)
+	const { t } = useI18n()
 
 	return (
 		<Button
@@ -118,7 +147,7 @@ function RefreshButton({ player }: { player: PlayerController }) {
 			className="ml-auto"
 			size="sm"
 			variant="outline"
-			aria-label="Refresh streams"
+			aria-label={t('find.refreshLabel')}
 			// Not tied to the turning, which never ends where reduced motion turns the animation off.
 			disabled={player.refreshHeld || player.browse.status === 'loading'}
 			onClick={() => {
@@ -132,39 +161,132 @@ function RefreshButton({ player }: { player: PlayerController }) {
 					if (!player.refreshing) setTurning(false)
 				}}
 			/>
-			Refresh
+			{t('find.refresh')}
 		</Button>
 	)
 }
 
+/** Which languages are listed. "Any language" and picked ones shut each other out. */
+function LanguageMenu({ player }: { player: PlayerController }) {
+	const { t, locale } = useI18n()
+	const { browse, languageFilter: filter } = player
+	const name = (code: string) => capitalized(languageName(code, locale, t('find.otherLanguage')), locale)
+	// A narrow conjunction keeps the commas; a Russian unit list has none.
+	const summary = filter === 'any' ? t('find.anyLanguage') : new Intl.ListFormat(locale, { style: 'narrow', type: 'conjunction' }).format(filter.map(name))
+	// By name, with "Other" last.
+	const options = languageOptions(browse.status === 'ready' ? browse.streams : [], filter).sort(
+		(left, right) => Number(left === 'other') - Number(right === 'other') || name(left).localeCompare(name(right), locale),
+	)
+
+	return (
+		<DropdownMenu>
+			<DropdownMenuTrigger asChild>
+				<Button id="languageFilterButton" type="button" variant="outline" className="w-full justify-start font-normal sm:w-auto" aria-label={t('find.languageLabel', { languages: summary })}>
+					<Languages data-icon="inline-start" />
+					<span className="min-w-0 truncate sm:max-w-48">{summary}</span>
+					<ChevronDown data-icon="inline-end" className="ml-auto text-muted-foreground" />
+				</Button>
+			</DropdownMenuTrigger>
+			<DropdownMenuContent className="w-auto min-w-(--radix-dropdown-menu-trigger-width)">
+				{/* Stays open for more than one pick. */}
+				<DropdownMenuCheckboxItem
+					data-language="any"
+					checked={filter === 'any'}
+					onSelect={(event) => {
+						event.preventDefault()
+						player.onFindLanguage('any')
+					}}
+				>
+					{t('find.anyLanguage')}
+				</DropdownMenuCheckboxItem>
+				{options.length > 0 ? <DropdownMenuSeparator /> : null}
+				{options.map((code) => (
+					<DropdownMenuCheckboxItem
+						key={code}
+						data-language={code}
+						checked={filter !== 'any' && filter.includes(code)}
+						onSelect={(event) => {
+							event.preventDefault()
+							player.onFindLanguage(code)
+						}}
+					>
+						{name(code)}
+					</DropdownMenuCheckboxItem>
+				))}
+			</DropdownMenuContent>
+		</DropdownMenu>
+	)
+}
+
 function StreamLists({ player }: { player: PlayerController }) {
-	const { browse, findGrouping: grouping, findSort: sort } = player
+	const { browse, findGrouping: grouping, findSort: sort, languageFilter: filter } = player
+	const { t, locale } = useI18n()
 	if (browse.status === 'loading') {
 		return (
 			<div role="status" className="flex items-center justify-center gap-2 py-6 text-muted-foreground">
 				<LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" />
-				Loading
+				{t('common.loading')}
 			</div>
 		)
 	}
-	if (browse.status === 'error') return <p role="alert">{browse.message}</p>
+	if (browse.status === 'error') return <p role="alert">{t(errorKey(browse.failure), { status: String(browse.failure.status) })}</p>
 
 	const section = 'flex flex-col gap-1'
 	// The height is unknown until the page is up, and Find is not open before that.
 	const pageSize = player.height === null ? MIN_PAGE_SIZE : pageSizeFor(player.height)
-	const filter = player.viewerFilter
-	const filterNote = filter === null ? null : <p className="text-xs text-muted-foreground italic">Filters may hide some channels you follow.</p>
-	const streams = underViewers(browse.streams, filter)
-	const followed = streams.filter((stream) => browse.followedIds.includes(stream.user_id))
-	const followsHidden = followed.length === 0 && browse.streams.some((stream) => browse.followedIds.includes(stream.user_id))
+	const viewers = player.viewerFilter
+	const isFollowed = (stream: TwitchStream) => browse.followedIds.includes(stream.user_id)
+	// By language first and then by viewers, so it can be told which of the two left nothing.
+	const inLanguage = filterByLanguage(browse.streams, filter)
+	const streams = underViewers(inLanguage, viewers)
+	const followed = streams.filter(isFollowed)
+	// A picked language that every live stream is in hides nothing, so it is not spoken of.
+	const languageHides = inLanguage.length < browse.streams.length
+	const filterNote = viewers === null && !languageHides ? null : <p className="text-xs text-muted-foreground italic">{t('find.filterNote')}</p>
+	// The picked languages in words, for saying that nothing is in them.
+	const languages =
+		filter === 'any' ? '' : new Intl.ListFormat(locale, { type: 'disjunction' }).format(filter.map((code) => languageName(code, locale, t('find.otherLanguage'))))
+	// A new order or filter starts each list at its first page again.
+	const listKey = `${sort}-${viewers}-${String(filter)}`
+
+	// Why no followed channel is listed.
+	const liveFollowed = browse.streams.filter(isFollowed)
+	const noneFollowed =
+		liveFollowed.length === 0
+			? t('find.followedNone')
+			: viewers !== null && underViewers(liveFollowed, viewers).length === 0
+				? t('find.followedUnder', { count: viewers })
+				: filterByLanguage(liveFollowed, filter).length === 0
+					? t('find.followedNoneIn', { languages })
+					: t('find.followedNoneMatch')
+	// When the filters leave nothing: one message, and the button that brings something back.
+	const nothing =
+		viewers !== null && inLanguage.length > 0
+			? {
+					id: 'anyViewersButton',
+					text: languageHides ? t('find.noneUnderIn', { count: viewers, languages }) : t('find.noneUnder', { count: viewers }),
+					label: t('find.showAnyViewers'),
+					widen: () => player.onViewerFilter(null),
+				}
+			: underViewers(browse.streams, viewers).length > 0
+				? { id: 'anyLanguageButton', text: t('find.noneLiveIn', { languages }), label: t('find.showAnyLanguage'), widen: () => player.onFindLanguage('any') }
+				: {
+						id: 'allStreamsButton',
+						text: t('find.noneLiveIn', { languages }),
+						label: t('find.showAll'),
+						widen: () => {
+							player.onViewerFilter(null)
+							player.onFindLanguage('any')
+						},
+					}
 
 	return (
 		<>
 			{browse.followedProblem === null && followed.length > 0 ? (
 				<StreamSection
-					key={`followed-${sort}-${filter}`}
+					key={`followed-${listKey}`}
 					id="followedStreams"
-					title="Channels you follow"
+					title={t('find.followed')}
 					note={filterNote}
 					className={section}
 					streams={sortStreams(followed, sort)}
@@ -174,34 +296,34 @@ function StreamLists({ player }: { player: PlayerController }) {
 			) : (
 				<section id="followedStreams" aria-labelledby="followedStreams-title" className={section}>
 					<h3 id="followedStreams-title" className="font-medium">
-						Channels you follow
+						{t('find.followed')}
 					</h3>
 					{browse.followedProblem === null ? filterNote : null}
 					{browse.followedProblem === 'access' ? (
 						<Button id="authorizeTwitchAccessButton" type="button" size="sm" variant="outline" className="self-start" onClick={player.onAuthorize}>
-							Allow access to your follows <TwitchGlyph data-icon="inline-end" />
+							{t('find.allowFollows')} <TwitchGlyph data-icon="inline-end" />
 						</Button>
 					) : browse.followedProblem === 'error' ? (
-						<p className="text-muted-foreground">Could not load the channels you follow.</p>
+						<p className="text-muted-foreground">{t('find.followedError')}</p>
 					) : (
-						<p className="text-muted-foreground">{followsHidden ? `None of them have under ${filter} viewers.` : 'None of them are playing a Jackbox game.'}</p>
+						<p className="text-muted-foreground">{noneFollowed}</p>
 					)}
 				</section>
 			)}
 			{browse.streams.length === 0 ? (
-				<p className="text-muted-foreground">No Jackbox streams are live right now.</p>
+				<p className="text-muted-foreground">{t('find.noneLive')}</p>
 			) : streams.length === 0 ? (
-				<div className="flex flex-col items-start gap-2">
-					<p className="text-muted-foreground">No Jackbox streams under {filter} viewers right now.</p>
-					<Button id="anyViewersButton" type="button" size="sm" variant="outline" onClick={() => player.onViewerFilter(null)}>
-						Show any viewer count
+				<div id="noStreamsListed" className="flex flex-col items-start gap-2">
+					<p className="text-muted-foreground">{nothing.text}</p>
+					<Button id={nothing.id} type="button" size="sm" variant="outline" onClick={nothing.widen}>
+						{nothing.label}
 					</Button>
 				</div>
 			) : grouping === 'all' ? (
 				<StreamSection
-					key={`all-${sort}-${filter}`}
+					key={`all-${listKey}`}
 					id="allStreams"
-					title="All streams"
+					title={t('find.allStreams')}
 					className={section}
 					streams={sortStreams(streams, sort)}
 					pageSize={pageSize}
@@ -210,7 +332,7 @@ function StreamLists({ player }: { player: PlayerController }) {
 			) : (
 				groupByGame(streams, gamesFor(player.includeNaughty), sort).map((group) => (
 					<StreamSection
-						key={`${group.gameId}-${sort}-${filter}`}
+						key={`${group.gameId}-${listKey}`}
 						id={`game-${group.gameId}`}
 						title={group.gameName}
 						className={`gameStreams ${section}`}
@@ -225,7 +347,10 @@ function StreamLists({ player }: { player: PlayerController }) {
 }
 
 export function FindDialog({ player }: { player: PlayerController }) {
-	const nothingToPick = player.browse.status !== 'ready' || underViewers(player.browse.streams, player.viewerFilter).length === 0
+	const { t } = useI18n()
+	const filterLabel = (limit: number | null) => (limit === null ? t('find.viewersAny') : t('find.viewersUnder', { count: limit }))
+	// Says what size of stream the button will join.
+	const nothingToPick = player.browse.status !== 'ready' || underViewers(filterByLanguage(player.browse.streams, player.languageFilter), player.viewerFilter).length === 0
 
 	return (
 		// Waits for the full screen question and the Brave notice, so they are never up together.
@@ -240,20 +365,20 @@ export function FindDialog({ player }: { player: PlayerController }) {
 				}}
 			>
 				{/* This is the first thing a new visitor sees, so it says whose it is. */}
-				<BrandHeader title="Find a stream" description="Live Jackbox streams on Twitch." />
+				<BrandHeader title={t('find.title')} description={t('find.description')} />
 				{/* Only this scrolls, so the title and close button stay. */}
 				<div className="-mx-4 -my-2 flex min-h-0 flex-col">
 				<ScrollArea id="findBody" className="px-4 py-2">
 					{player.authed ? (
 						<>
 							<Button id="pickStreamButton" type="button" className="shrink-0" disabled={nothingToPick} onClick={player.onPickForMe}>
-								<Dices data-icon="inline-start" /> Join random stream
+								<Dices data-icon="inline-start" /> {t('find.joinRandom')}
 							</Button>
 							<div className="flex flex-col gap-2">
 								{/* What is listed, then the order it is listed in. */}
-								<div className="flex flex-col gap-2 sm:flex-row">
+								<div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
 									<Select value={String(player.viewerFilter)} onValueChange={(value) => player.onViewerFilter(VIEWER_FILTERS.find((limit) => String(limit) === value) ?? null)}>
-										<SelectTrigger id="viewerFilterSelect" aria-label="Filter by viewers" className="w-full sm:flex-1">
+										<SelectTrigger id="viewerFilterSelect" aria-label={t('find.filterViewers')} className="w-full sm:flex-1">
 											<SelectValue />
 										</SelectTrigger>
 										<SelectContent position="popper" align="start">
@@ -264,21 +389,22 @@ export function FindDialog({ player }: { player: PlayerController }) {
 											))}
 										</SelectContent>
 									</Select>
+									<LanguageMenu player={player} />
 									<Select value={player.findSort} onValueChange={(value) => player.onFindSort(STREAM_SORTS.find((sort) => sort === value) ?? 'viewers')}>
-										<SelectTrigger id="sortSelect" aria-label="Sort streams" className="w-full sm:flex-1">
+										<SelectTrigger id="sortSelect" aria-label={t('find.sort')} className="w-full sm:flex-1">
 											<SelectValue />
 										</SelectTrigger>
 										<SelectContent position="popper" align="end">
 											{STREAM_SORTS.map((value) => (
 												<SelectItem key={value} value={value}>
-													{sortLabels[value]}
+													{t(sortLabels[value])}
 												</SelectItem>
 											))}
 										</SelectContent>
 									</Select>
 								</div>
-								<div className="flex items-center gap-2">
-									<div role="group" aria-label="Group streams" className="flex gap-2">
+								<div className="flex flex-wrap items-center gap-2">
+									<div role="group" aria-label={t('find.group')} className="flex gap-2">
 										{groupings.map((option) => (
 											<Button
 												key={option.value}
@@ -288,7 +414,7 @@ export function FindDialog({ player }: { player: PlayerController }) {
 												aria-pressed={player.findGrouping === option.value}
 												onClick={() => player.onFindGrouping(option.value)}
 											>
-												{option.label}
+												{t(option.labelKey)}
 											</Button>
 										))}
 									</div>
@@ -299,9 +425,9 @@ export function FindDialog({ player }: { player: PlayerController }) {
 						</>
 					) : (
 						<div className="flex flex-col items-center gap-3 text-center">
-							<p>Connect your Twitch account to find and browse streams.</p>
+							<p>{t('find.connectPrompt')}</p>
 							<Button id="findConnectButton" type="button" onClick={player.onConnectToFind}>
-								Connect <TwitchGlyph data-icon="inline-end" />
+								{t('common.connect')} <TwitchGlyph data-icon="inline-end" />
 							</Button>
 						</div>
 					)}

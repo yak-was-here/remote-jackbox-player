@@ -1,6 +1,7 @@
 import { PackageOpen, Tv } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { useI18n } from '@/i18n/provider'
 import { cn } from '@/lib/utils'
 import { layoutForView } from '@/lib/views'
 
@@ -14,6 +15,7 @@ export function PaneControls({
 	player: PlayerController
 	kind: 'stream' | 'game'
 }) {
+	const { t } = useI18n()
 	const layout = layoutForView(player.view, player.streamInFront)
 	const onLeft = !player.invertUi
 	const tooltipSide = onLeft ? 'right' : 'left'
@@ -21,7 +23,7 @@ export function PaneControls({
 	// Scroll and swipe views show one pane at a time, so only its controls.
 	const paged = player.view === 'scroll' || player.view === 'swipe'
 	const offPage = paged && player.shownPane !== kind
-	const swapLabel = kind === 'stream' ? 'Show Game' : 'Show Stream'
+	const swapLabel = t(kind === 'stream' ? 'pane.showGame' : 'pane.showStream')
 	// Pictures the pane it shows: the game, or the stream.
 	const SwapIcon = kind === 'stream' ? PackageOpen : Tv
 

@@ -1,6 +1,9 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
+import type { MessageKey } from '@/i18n/messages'
+import type { Locale } from '@/i18n/locales'
+import { useI18n } from '@/i18n/provider'
 import {
 	browserLocalStorage,
 	browserSessionStorage,
@@ -12,12 +15,14 @@ import {
 	readBraveNotice,
 	readChatShare,
 	readFindGrouping,
+	readFindLanguages,
 	readFindSort,
 	readDisconnected,
 	readToken,
 	readInvertUi,
 	readIncludeNaughty,
 	readSplitRatio,
+	readUseJackboxFun,
 	readView,
 	SESSION_KEYS,
 	writeAfterAuthAction,
@@ -26,10 +31,13 @@ import {
 	writeInvertUi,
 	writeIncludeNaughty,
 	writeSplitRatio,
+	writeUseJackboxFun,
 	writeFindGrouping,
+	writeFindLanguages,
 	writeFindSort,
 	writeBraveNotice,
 	writeChatShare,
+	type FindLanguages,
 	type StreamGrouping,
 	type StreamSort,
 	writeToken,
@@ -37,7 +45,8 @@ import {
 	type ViewId,
 } from '@/lib/storage'
 import { DEFAULT_SPLIT } from '@/lib/split'
-import { documentTitleForStream, isCompleteAddress, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, type StreamResolution } from '@/lib/stream-url'
+import { effectiveLanguages, filterByLanguage, toggleLanguage } from '@/lib/stream-languages'
+import { DEFAULT_GAME_URL, documentTitleForStream, isCompleteAddress, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, UNOFFICIAL_GAME_URL, type StreamResolution } from '@/lib/stream-url'
 import {
 	buildAuthorizeUrl,
 	createOauthState,
@@ -57,6 +66,7 @@ import {
 	TWITCH_CLIENT_ID,
 	validateToken,
 	VALIDATION_INTERVAL_MS,
+	type ApiFailure,
 	type TwitchStream,
 } from '@/lib/twitch'
 import { PHONE_QUERY, startingView } from '@/lib/views'
@@ -78,6 +88,8 @@ export type PaneId = 'stream' | 'game'
 export const SETTLE_MS = 800
 
 export interface PlayerSearch {
+	/** The app's language, named for the card a copied link makes. Only the head reads it, never the app. */
+	lang?: Locale
 	streamURL?: string
 }
 
@@ -91,7 +103,7 @@ interface Session {
 /** What the find dialog has to list. */
 export type Browse =
 	| { status: 'loading' }
-	| { status: 'error'; message: string }
+	| { status: 'error'; failure: ApiFailure }
 	/** `streams` is every channel found, once each. The lists and Pick one for me all read from it. */
 	| { status: 'ready'; streams: TwitchStream[]; followedIds: string[]; followedProblem: 'access' | 'error' | null }
 
@@ -141,6 +153,7 @@ async function copyText(value: string): Promise<void> {
 
 export function usePlayer(search: PlayerSearch) {
 	const navigate = useNavigate()
+	const { locale, setPreference } = useI18n()
 	const initialUrl = search.streamURL ?? ''
 	const [view, setViewState] = useState<ViewId>('swap')
 	const [streamInFront, setStreamInFront] = useState(true)
@@ -155,6 +168,8 @@ export function usePlayer(search: PlayerSearch) {
 	// A filter for the Find list, not a setting, so a reload forgets it.
 	const [viewerFilter, setViewerFilter] = useState<ViewerFilter>(8)
 	const [includeNaughty, setIncludeNaughty] = useState(false)
+	// Null until the person is asked, and undefined until this browser's answer has been read.
+	const [useJackboxFun, setUseJackboxFun] = useState<boolean | null | undefined>(undefined)
 	const [invertUi, setInvertUi] = useState(false)
 	const [splitRatio, setSplitRatio] = useState(DEFAULT_SPLIT)
 	// The chat's share beside the video and below it.
@@ -173,7 +188,8 @@ export function usePlayer(search: PlayerSearch) {
 	const [browse, setBrowse] = useState<Browse>({ status: 'loading' })
 	const [findGrouping, setFindGrouping] = useState<StreamGrouping>('game')
 	const [findSort, setFindSort] = useState<StreamSort>('viewers')
-	const [statusMessage, setStatusMessage] = useState<string | null>(null)
+	const [findLanguages, setFindLanguages] = useState<FindLanguages>(null)
+	const [statusMessage, setStatusMessage] = useState<MessageKey | null>(null)
 	const [gameNonce, setGameNonce] = useState(0)
 	const [embedNonce, setEmbedNonce] = useState(0)
 	const [reloadOpen, setReloadOpen] = useState(false)
@@ -201,6 +217,7 @@ export function usePlayer(search: PlayerSearch) {
 	const inputRef = useRef<HTMLInputElement>(null)
 	const panesRef = useRef<HTMLDivElement>(null)
 	const settleTimer = useRef<number | undefined>(undefined)
+	const loadedGameUrlRef = useRef<string | null>(null)
 	// Find greets a visit once, though development runs the effect below twice.
 	const greetedRef = useRef(false)
 	// Set while Find waits for the help to be read.
@@ -236,7 +253,8 @@ export function usePlayer(search: PlayerSearch) {
 	}
 
 	function pushStream(url: string) {
-		const searchUpdate: PlayerSearch = {}
+		// The address always names the app's language, for the card a copied link makes.
+		const searchUpdate: PlayerSearch = { lang: locale }
 		if (url.length > 8) searchUpdate.streamURL = url
 		void navigate({ to: '/', search: searchUpdate })
 	}
@@ -329,7 +347,7 @@ export function usePlayer(search: PlayerSearch) {
 		if (!all.ok) {
 			// Forgets the token if Twitch no longer accepts it, which brings up the connect button.
 			if (all.reason === 'unauthorized') await refreshValidation(token)
-			setBrowse({ status: 'error', message: all.message })
+			setBrowse({ status: 'error', failure: all })
 			return
 		}
 		setBrowse({
@@ -388,11 +406,13 @@ export function usePlayer(search: PlayerSearch) {
 		const applyView = () => setViewState(readView(local) ?? startingView(phone.matches))
 		applyView()
 		setIncludeNaughty(readIncludeNaughty(local))
+		setUseJackboxFun(readUseJackboxFun(local))
 		setInvertUi(readInvertUi(local))
 		setSplitRatio(readSplitRatio(local))
 		setChatShare({ wide: readChatShare(local, true), tall: readChatShare(local, false) })
 		setFindGrouping(readFindGrouping(local))
 		setFindSort(readFindSort(local))
+		setFindLanguages(readFindLanguages(local))
 		setAskFullscreen(readAskFullscreen(local))
 		phone.addEventListener('change', applyView)
 		const narrowScreen = window.matchMedia(NARROW_QUERY)
@@ -440,7 +460,7 @@ export function usePlayer(search: PlayerSearch) {
 		} else if (callback?.type === 'error') {
 			if (oauthStateMatches(expectedState, callback.error.state) && callback.error.error !== 'access_denied') {
 				signInFailed = true
-				setStatusMessage('Twitch sign-in failed. Please try again.')
+				setStatusMessage('status.signInFailed')
 			}
 		}
 
@@ -527,10 +547,19 @@ export function usePlayer(search: PlayerSearch) {
 	useEffect(() => () => window.clearTimeout(typingTimer.current), [])
 
 	const resolution: StreamResolution = resolveStreamInput(activeUrl)
-	// Waits its turn after the full screen question.
-	const braveNotice = onBrave && !fullscreenPrompt
+	const languageFilter = effectiveLanguages(findLanguages, locale)
+	// The unofficial site is only for Russian, so any other language plays on the official one whatever was picked.
+	const offersJackboxFun = locale === 'ru'
+	const gameSiteUnanswered = offersJackboxFun && useJackboxFun === null
+	const chosenGameUrl = !offersJackboxFun || useJackboxFun === false ? DEFAULT_GAME_URL : useJackboxFun === true ? UNOFFICIAL_GAME_URL : null
+	if (chosenGameUrl) loadedGameUrlRef.current = chosenGameUrl
+	// Nothing loads before a site is chosen, and a game already loaded stays while the question is open.
+	const gameUrl = chosenGameUrl ?? loadedGameUrlRef.current
+	// Waits its turn after the full screen question. Other dialogs wait for it, as two arriving together hide each other from screen readers.
+	const gameSiteQuestion = gameSiteUnanswered && !fullscreenPrompt
+	const braveNotice = onBrave && !fullscreenPrompt && !gameSiteUnanswered
 	// Every control is labelled while the menu is open, unless something is in front of them.
-	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt && !braveNotice && !typingOnTouch
+	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt && !gameSiteUnanswered && !braveNotice && !typingOnTouch
 
 	function showPane(pane: PaneId) {
 		const panes = panesRef.current
@@ -570,12 +599,13 @@ export function usePlayer(search: PlayerSearch) {
 		draft,
 		findGrouping,
 		findSort,
+		languageFilter,
 		// The URL bar stays while it is blank, so there is always somewhere to paste.
 		barOpen: uiOpen || draft === '',
 		menuOpen,
 		hintsOpen,
 		startBlurred: hintsOpen && narrow,
-		howToOpen,
+		howToOpen: howToOpen && !gameSiteUnanswered,
 		chatHelpWanted,
 		settingsOpen,
 		highlighted,
@@ -588,7 +618,7 @@ export function usePlayer(search: PlayerSearch) {
 		shownPane,
 		panesRef,
 		shareNotice,
-		findOpen,
+		findOpen: findOpen && !gameSiteUnanswered,
 		refreshing,
 		refreshHeld,
 		browse,
@@ -605,6 +635,10 @@ export function usePlayer(search: PlayerSearch) {
 		canFullscreen,
 		fullscreen,
 		resolution,
+		gameUrl,
+		gameSiteQuestion,
+		offersJackboxFun,
+		useJackboxFun: useJackboxFun === true,
 		inputRef,
 		setReloadOpen,
 		/** Also brings back a Find that was waiting behind the help. */
@@ -649,7 +683,7 @@ export function usePlayer(search: PlayerSearch) {
 		async onShare() {
 			stopPeek()
 			const current = activeUrlRef.current.length > 8 ? activeUrlRef.current : draftRef.current
-			await copyText(shareUrl(window.location.origin, window.location.pathname, current))
+			await copyText(shareUrl(window.location.origin, window.location.pathname, current, locale))
 			setShareNotice(true)
 			window.clearTimeout(shareTimer.current)
 			shareTimer.current = window.setTimeout(() => {
@@ -704,7 +738,7 @@ export function usePlayer(search: PlayerSearch) {
 		// Picks from the same streams the dialog is listing, so never one that is not there to be seen.
 		onPickForMe() {
 			if (browse.status !== 'ready') return
-			const picked = pickRandomItem(underViewers(browse.streams, viewerFilter), Math.random)
+			const picked = pickRandomItem(underViewers(filterByLanguage(browse.streams, languageFilter), viewerFilter), Math.random)
 			if (picked) openStream(`https://twitch.tv/${picked.user_login || picked.user_name}`)
 		},
 		onChatShare(sideBySide: boolean, share: number | null, save: boolean) {
@@ -721,6 +755,13 @@ export function usePlayer(search: PlayerSearch) {
 			setFindSort(value)
 			const store = browserLocalStorage()
 			if (store) writeFindSort(store, value)
+		},
+		/** Once one is picked the choice is kept, and the filter stops following the app's language. */
+		onFindLanguage(picked: string) {
+			const next = toggleLanguage(languageFilter, picked)
+			setFindLanguages(next)
+			const store = browserLocalStorage()
+			if (store) writeFindLanguages(store, next)
 		},
 		onConnectToFind() {
 			startAuth(FIND_ACTION)
@@ -742,11 +783,14 @@ export function usePlayer(search: PlayerSearch) {
 			if (!store) return
 			clearSettings(store)
 			setIncludeNaughty(readIncludeNaughty(store))
+			setUseJackboxFun(readUseJackboxFun(store))
 			setInvertUi(readInvertUi(store))
 			setSplitRatio(readSplitRatio(store))
 			setChatShare({ wide: null, tall: null })
 			setFindGrouping(readFindGrouping(store))
 			setFindSort(readFindSort(store))
+			setFindLanguages(readFindLanguages(store))
+			setPreference('device')
 			setAskFullscreen(readAskFullscreen(store))
 			showView(startingView(window.matchMedia(PHONE_QUERY).matches))
 		},
@@ -762,6 +806,11 @@ export function usePlayer(search: PlayerSearch) {
 			setIncludeNaughty(value)
 			const store = browserLocalStorage()
 			if (store) writeIncludeNaughty(store, value)
+		},
+		onUseJackboxFun(value: boolean) {
+			setUseJackboxFun(value)
+			const store = browserLocalStorage()
+			if (store) writeUseJackboxFun(store, value)
 		},
 		onInvertUi(value: boolean) {
 			setInvertUi(value)

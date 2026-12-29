@@ -7,14 +7,20 @@ import {
 	clearSettings,
 	isTokenExpired,
 	readToken,
+	readFindLanguages,
 	readInvertUi,
+	readLanguage,
 	readAskFullscreen,
 	readIncludeNaughty,
 	readSplitRatio,
+	readUseJackboxFun,
 	readView,
+	writeFindLanguages,
 	writeInvertUi,
+	writeLanguage,
 	writeAskFullscreen,
 	writeIncludeNaughty,
+	writeUseJackboxFun,
 	writeSplitRatio,
 	writeToken,
 	writeView,
@@ -70,12 +76,49 @@ describe('local settings', () => {
 		expect(readAskFullscreen(store)).toBe(false)
 	})
 
+	it('keeps a picked language, and reads anything else as none', () => {
+		const store = memoryStore()
+		expect(readLanguage(store)).toBeNull()
+		writeLanguage(store, 'de')
+		expect(readLanguage(store)).toBe('de')
+		store.setItem(STORAGE_KEYS.language, 'xx')
+		expect(readLanguage(store)).toBeNull()
+		writeLanguage(store, null)
+		expect(store.getItem(STORAGE_KEYS.language)).toBeNull()
+	})
+
+	it('keeps the languages picked in Find', () => {
+		const store = memoryStore()
+		expect(readFindLanguages(store)).toBeNull()
+		writeFindLanguages(store, ['de', 'fr', 'other'])
+		expect(readFindLanguages(store)).toEqual(['de', 'fr', 'other'])
+		writeFindLanguages(store, 'any')
+		expect(readFindLanguages(store)).toBe('any')
+		for (const junk of ['', 'de,<script>', 'de,', 'english']) {
+			store.setItem(STORAGE_KEYS.findLanguages, junk)
+			expect(readFindLanguages(store), junk).toBeNull()
+		}
+		writeFindLanguages(store, null)
+		expect(store.getItem(STORAGE_KEYS.findLanguages)).toBeNull()
+	})
+
 	it('resets every setting and keeps the Twitch connection', () => {
 		// Every key the app saves, so a setting added later has to be sorted into one list or the other.
 		const store = memoryStore(Object.fromEntries(Object.values(STORAGE_KEYS).map((key) => [key, 'x'])))
 		clearSettings(store)
 		const kept = Object.values(STORAGE_KEYS).filter((key) => store.getItem(key) !== null)
 		expect(kept).toEqual([STORAGE_KEYS.twitchDisconnected, STORAGE_KEYS.twitchAuthToken, STORAGE_KEYS.afterAuthAction, STORAGE_KEYS.tokenExpiresAt])
+	})
+
+	it('remembers which game site was picked, and knows when nobody has been asked', () => {
+		const store = memoryStore()
+		expect(readUseJackboxFun(store)).toBeNull()
+		writeUseJackboxFun(store, true)
+		expect(readUseJackboxFun(store)).toBe(true)
+		writeUseJackboxFun(store, false)
+		expect(readUseJackboxFun(store)).toBe(false)
+		clearSettings(store)
+		expect(readUseJackboxFun(store)).toBeNull()
 	})
 
 	it('writes the view back to the same key', () => {

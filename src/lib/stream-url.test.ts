@@ -56,6 +56,15 @@ describe('stream urls', () => {
 		expect(preview.origin).toBe('https://remote-jackbox-player-git-preview-team-yak-was-here.vercel.app')
 		expect(preview.searchParams.get('streamURL')).toBe('https://twitch.tv/a')
 	})
+
+	it('names the sharer’s language in a shared link', () => {
+		const origin = 'https://remote-jackbox-player.yak-was-here.com'
+		const german = new URL(shareUrl(origin, '/', 'https://twitch.tv/a', 'de'))
+		expect(german.searchParams.get('lang')).toBe('de')
+		expect(german.searchParams.get('streamURL')).toBe('https://twitch.tv/a')
+		expect(new URL(shareUrl(origin, '/', 'https://twitch.tv/a', 'en')).searchParams.get('lang')).toBe('en')
+		expect(shareUrl(origin, '/', '', 'ru')).toBe(`${origin}/?lang=ru`)
+	})
 })
 
 describe('views', () => {

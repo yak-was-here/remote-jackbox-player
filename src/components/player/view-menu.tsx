@@ -1,6 +1,7 @@
 import { CircleHelp, LayoutPanelLeft, Maximize, Minimize, RotateCw, Search, Settings, X, type LucideIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { useI18n } from '@/i18n/provider'
 import { cn } from '@/lib/utils'
 
 import { Hint } from './hint'
@@ -15,22 +16,24 @@ interface MenuItem {
 }
 
 export function ViewMenu({ player }: { player: PlayerController }) {
+	const { t } = useI18n()
 	// Split view shows both panes, so its reload button asks which one.
-	const reloadLabel = player.view === 'split' ? 'Reload' : player.frontPane === 'stream' ? 'Reload Stream' : 'Reload Game'
+	const reloadLabel = t(player.view === 'split' ? 'menu.reload' : player.frontPane === 'stream' ? 'menu.reloadStream' : 'menu.reloadGame')
+	const menuLabel = t(player.menuOpen ? 'menu.close' : 'menu.open')
 	const fullscreen: MenuItem = {
 		id: 'fullscreenButton',
-		label: player.fullscreen ? 'Exit full screen' : 'Full screen',
+		label: t(player.fullscreen ? 'menu.exitFullscreen' : 'menu.fullscreen'),
 		icon: player.fullscreen ? Minimize : Maximize,
 		onClick: player.onFullscreen,
 	}
 	// Listed top to bottom, ending next to the close button.
 	const items: MenuItem[] = [
-		{ id: 'howToButton', label: 'How-to', icon: CircleHelp, onClick: player.onHowTo },
+		{ id: 'howToButton', label: t('menu.howTo'), icon: CircleHelp, onClick: player.onHowTo },
 		...(player.canFullscreen ? [fullscreen] : []),
-		{ id: 'changeLayoutButton', label: 'Change layout', icon: LayoutPanelLeft, onClick: player.onChangeLayout },
-		{ id: 'settingsButton', label: 'Settings', icon: Settings, onClick: player.onSettings },
+		{ id: 'changeLayoutButton', label: t('menu.changeLayout'), icon: LayoutPanelLeft, onClick: player.onChangeLayout },
+		{ id: 'settingsButton', label: t('menu.settings'), icon: Settings, onClick: player.onSettings },
 		{ id: 'reloadButton', label: reloadLabel, icon: RotateCw, onClick: player.onReload },
-		{ id: 'findStreamButton', label: 'Find', icon: Search, onClick: player.onFind },
+		{ id: 'findStreamButton', label: t('common.find'), icon: Search, onClick: player.onFind },
 	]
 	// The menu sits on the side away from the thumb that uses the pane buttons.
 	const onRight = !player.invertUi
@@ -69,8 +72,8 @@ export function ViewMenu({ player }: { player: PlayerController }) {
 				type="button"
 				variant="control"
 				size="control"
-				title={player.menuOpen ? 'Close menu' : 'Open menu'}
-				aria-label={player.menuOpen ? 'Close menu' : 'Open menu'}
+				title={menuLabel}
+				aria-label={menuLabel}
 				aria-expanded={player.menuOpen}
 				aria-controls="menuItems"
 				className={cn(

@@ -6,6 +6,8 @@ export default defineConfig({
 	retries: process.env.CI ? 1 : 0,
 	use: {
 		baseURL: 'http://127.0.0.1:3000',
+		// The app follows the browser's language, and the specs look for English.
+		locale: 'en-US',
 		trace: 'on-first-retry',
 	},
 	projects: [

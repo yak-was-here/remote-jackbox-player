@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 
+import { useI18n } from '@/i18n/provider'
 import { CHAT_HANDLE_PX, clampChat, SPLIT_KEY_STEP } from '@/lib/split'
 
 import { useDivider } from './use-divider'
@@ -23,6 +24,7 @@ function shareFor(chatPx: number, { sideBySide, total, width }: ReturnType<typeo
 
 /** Sits between the video and the chat, in a place twitchFrames leaves for it. */
 export function ChatDivider({ player }: { player: PlayerController }) {
+	const { t } = useI18n()
 	const ref = useRef<HTMLDivElement>(null)
 	const [shown, setShown] = useState({ sideBySide: false, percent: 0 })
 
@@ -64,7 +66,7 @@ export function ChatDivider({ player }: { player: PlayerController }) {
 			id="chatDivider"
 			role="separator"
 			tabIndex={0}
-			aria-label="Resize chat"
+			aria-label={t('pane.resizeChat')}
 			aria-orientation={shown.sideBySide ? 'vertical' : 'horizontal'}
 			aria-valuemin={0}
 			aria-valuemax={100}

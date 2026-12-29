@@ -38,7 +38,7 @@ describe('usePlayer stream url', () => {
 		act(() => void vi.advanceTimersByTime(TYPING_PAUSE_MS))
 		vi.useRealTimers()
 		expect(result.current.resolution).toMatchObject({ kind: 'twitch', channel: 'somechannel' })
-		expect(navigate).toHaveBeenLastCalledWith({ to: '/', search: { streamURL: 'https://twitch.tv/somechannel' } })
+		expect(navigate).toHaveBeenLastCalledWith({ to: '/', search: { lang: 'en', streamURL: 'https://twitch.tv/somechannel' } })
 	})
 
 	it('leaves a half-typed address alone, and loads a pasted one at once', () => {
@@ -48,7 +48,7 @@ describe('usePlayer stream url', () => {
 		act(() => void vi.advanceTimersByTime(TYPING_PAUSE_MS * 2))
 		expect(navigate).not.toHaveBeenCalled()
 		act(() => result.current.onDraftChange('https://twitch.tv/pasted', true))
-		expect(navigate).toHaveBeenLastCalledWith({ to: '/', search: { streamURL: 'https://twitch.tv/pasted' } })
+		expect(navigate).toHaveBeenLastCalledWith({ to: '/', search: { lang: 'en', streamURL: 'https://twitch.tv/pasted' } })
 		vi.useRealTimers()
 	})
 
@@ -57,7 +57,7 @@ describe('usePlayer stream url', () => {
 		act(() => result.current.onClear())
 		expect(result.current.draft).toBe('')
 		expect(result.current.resolution.kind).toBe('empty')
-		expect(navigate).toHaveBeenLastCalledWith({ to: '/', search: {} })
+		expect(navigate).toHaveBeenLastCalledWith({ to: '/', search: { lang: 'en' } })
 	})
 
 	it('closes the bar as soon as the url is submitted', () => {
@@ -167,10 +167,28 @@ describe('usePlayer layouts', () => {
 	})
 })
 
+describe('usePlayer languages', () => {
+	it('lists the app language until a choice is made, and forgets the choice on reset', () => {
+		const { result } = renderPlayer()
+		expect(result.current.languageFilter).toEqual(['en'])
+		act(() => result.current.onFindLanguage('de'))
+		expect(result.current.languageFilter).toEqual(['en', 'de'])
+		expect(localStorage.getItem(STORAGE_KEYS.findLanguages)).toBe('en,de')
+		act(() => result.current.onFindLanguage('any'))
+		expect(localStorage.getItem(STORAGE_KEYS.findLanguages)).toBe('any')
+
+		localStorage.setItem(STORAGE_KEYS.language, 'fr')
+		act(() => result.current.onResetSettings())
+		expect(result.current.languageFilter).toEqual(['en'])
+		expect(localStorage.getItem(STORAGE_KEYS.findLanguages)).toBeNull()
+		expect(localStorage.getItem(STORAGE_KEYS.language)).toBeNull()
+	})
+})
+
 describe('usePlayer failed Twitch sign-in', () => {
 	it.each([
 		['access_denied', null],
-		['server_error', 'Twitch sign-in failed. Please try again.'],
+		['server_error', 'status.signInFailed'],
 	])('drops a pending find after %s', (error, message) => {
 		localStorage.setItem(STORAGE_KEYS.afterAuthAction, 'find ')
 		returnFromTwitch(error)

@@ -12,7 +12,8 @@ import {
 	AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { DEFAULT_GAME_URL } from '@/lib/stream-url'
+import { useI18n } from '@/i18n/provider'
+import { UNOFFICIAL_GAME_URL } from '@/lib/stream-url'
 import { loadTwitchEmbed, twitchFrames, type TwitchEmbedPlayer } from '@/lib/twitch-embed'
 import { cn } from '@/lib/utils'
 import { layoutForView } from '@/lib/views'
@@ -20,6 +21,7 @@ import { layoutForView } from '@/lib/views'
 import { BraveNotice } from './brave-notice'
 import { ChatDivider } from './chat-divider'
 import { FindDialog } from './find-dialog'
+import { GameSiteDialog } from './game-site-dialog'
 import { HowToDialog } from './how-to'
 import { Loading } from './loading'
 import { PaneControls } from './pane-controls'
@@ -35,6 +37,11 @@ export function Player({ player }: { player: PlayerController }) {
 	const channel = player.resolution.kind === 'twitch' ? player.resolution.channel : ''
 	const videoRef = useRef<TwitchEmbedPlayer | null>(null)
 	const resumeRef = useRef(false)
+	const { t } = useI18n()
+	// Read when the chat frame is made, which is later than the effect that asks for it.
+	const chatTitle = t('pane.chatFrame')
+	const chatTitleRef = useRef(chatTitle)
+	chatTitleRef.current = chatTitle
 	// Where the chat's divider goes, among frames that are made outside React.
 	const [dividerSlot, setDividerSlot] = useState<Element | null>(null)
 	// Twitch pauses a video that something covers, and leaves it paused. A dialog or the other pane
@@ -42,6 +49,7 @@ export function Player({ player }: { player: PlayerController }) {
 	const paged = player.view === 'scroll' || player.view === 'swipe'
 	const hidden =
 		player.braveNotice ||
+		player.gameSiteQuestion ||
 		player.settingsOpen ||
 		player.howToOpen ||
 		player.findOpen ||
@@ -49,17 +57,19 @@ export function Player({ player }: { player: PlayerController }) {
 		(player.view === 'swap' && !player.streamInFront) ||
 		(paged && player.shownPane !== 'stream')
 	const overRef = useRef({ hidden: false, menu: false })
+	// Twitch only starts a player that nothing covers, so it is made once the questions on arrival are answered.
+	// One that is already up when a change in Settings brings the game site question is left alone.
+	const questionFirst = player.fullscreenPrompt || (player.gameSiteQuestion && !player.settingsOpen)
 
 	useEffect(() => {
-		// The full screen question would cover the player, and Twitch only starts one that nothing covers.
-		if (channel === '' || player.fullscreenPrompt) return
+		if (channel === '' || questionFirst) return
 		let cancelled = false
 		void loadTwitchEmbed()
 			.then(() => {
 				if (cancelled || !window.Twitch) return
 				const host = document.getElementById('twitchStream')
 				if (!host) return
-				const frames = twitchFrames(channel, window.location.hostname)
+				const frames = twitchFrames(channel, window.location.hostname, chatTitleRef.current)
 				host.replaceChildren(frames)
 				setDividerSlot(frames.querySelector('.chat-divider-slot'))
 				try {
@@ -92,7 +102,13 @@ export function Player({ player }: { player: PlayerController }) {
 			// React does not track the nodes Twitch adds, so remove them here.
 			document.getElementById('twitchStream')?.replaceChildren()
 		}
-	}, [channel, player.embedNonce, player.fullscreenPrompt])
+	}, [channel, player.embedNonce, questionFirst])
+
+	// A change of language renames the chat frame where it is. Making it again would reload the stream.
+	useEffect(() => {
+		const chat = document.getElementById('twitchChat')
+		if (chat) chat.title = chatTitle
+	}, [chatTitle])
 
 	// Starts it again once what covered it has gone, unless it was already stopped before that.
 	useEffect(() => {
@@ -142,7 +158,7 @@ export function Player({ player }: { player: PlayerController }) {
 						{showStart ? <StartPane player={player} /> : null}
 						{showTwitch || showUnknown ? <Loading /> : null}
 						{showUnknown && player.resolution.kind === 'unknown' ? (
-							<iframe key={player.embedNonce} id="unknownStream" title="Stream" className="absolute inset-0 size-full" src={player.resolution.value} />
+							<iframe key={player.embedNonce} id="unknownStream" title={t('pane.streamFrame')} className="absolute inset-0 size-full" src={player.resolution.value} />
 						) : null}
 						{showTwitch ? (
 							// Where the pane buttons or the menu sit over the left edge, the video stays clear of them.
@@ -167,7 +183,17 @@ export function Player({ player }: { player: PlayerController }) {
 					<section id="gamePane" className={cn('pane-background min-h-0', layout.gameClass)}>
 						<Loading />
 						{/* Positioned, so it paints over the loading notice. */}
-						<iframe id="gameFrame" title="Jackbox" className="relative z-10 size-full" src={DEFAULT_GAME_URL} key={player.gameNonce} allow="autoplay; fullscreen; screen-wake-lock" />
+						{/* A new frame for another site, so switching adds nothing to the history. */}
+						<iframe
+							id="gameFrame"
+							title="Jackbox"
+							className="relative z-10 size-full"
+							src={player.gameUrl ?? undefined}
+							key={`${player.gameNonce} ${player.gameUrl}`}
+							allow="autoplay; fullscreen; screen-wake-lock"
+							// The unofficial site is kept from sending the whole app somewhere else.
+							sandbox={player.gameUrl === UNOFFICIAL_GAME_URL ? 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads' : undefined}
+						/>
 					</section>
 				</div>
 				{showTwitch && dividerSlot ? createPortal(<ChatDivider player={player} />, dividerSlot) : null}
@@ -175,23 +201,23 @@ export function Player({ player }: { player: PlayerController }) {
 				<FindDialog player={player} />
 				<HowToDialog player={player} />
 				<SettingsDialog player={player} />
+				{/* After Settings, so it sits on top when picking Russian there brings it up. */}
+				<GameSiteDialog player={player} />
 				<AlertDialog open={player.reloadOpen} onOpenChange={player.setReloadOpen}>
 					<AlertDialogContent id="reload">
 						<AlertDialogHeader>
-							<AlertDialogTitle>{player.view === 'split' ? 'Reload which pane?' : 'Reload the game?'}</AlertDialogTitle>
-							<AlertDialogDescription>
-								{player.view === 'split' ? 'Reloading the game may lose your spot in the lobby.' : 'You may lose your spot in the lobby.'}
-							</AlertDialogDescription>
+							<AlertDialogTitle>{t(player.view === 'split' ? 'reload.whichTitle' : 'reload.gameTitle')}</AlertDialogTitle>
+							<AlertDialogDescription>{t(player.view === 'split' ? 'reload.whichBody' : 'reload.gameBody')}</AlertDialogDescription>
 						</AlertDialogHeader>
 						<AlertDialogFooter>
-							<AlertDialogCancel>Cancel</AlertDialogCancel>
+							<AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
 							{player.view === 'split' ? (
 								<>
-									<AlertDialogAction onClick={player.onReloadStream}>Stream</AlertDialogAction>
-									<AlertDialogAction onClick={player.onConfirmReloadGame}>Game</AlertDialogAction>
+									<AlertDialogAction onClick={player.onReloadStream}>{t('reload.stream')}</AlertDialogAction>
+									<AlertDialogAction onClick={player.onConfirmReloadGame}>{t('reload.game')}</AlertDialogAction>
 								</>
 							) : (
-								<AlertDialogAction onClick={player.onConfirmReloadGame}>Reload</AlertDialogAction>
+								<AlertDialogAction onClick={player.onConfirmReloadGame}>{t('reload.confirm')}</AlertDialogAction>
 							)}
 						</AlertDialogFooter>
 					</AlertDialogContent>
@@ -199,15 +225,15 @@ export function Player({ player }: { player: PlayerController }) {
 				<AlertDialog open={player.fullscreenPrompt} onOpenChange={player.onFullscreenPrompt}>
 					<AlertDialogContent id="fullscreenPrompt">
 						<AlertDialogHeader>
-							<AlertDialogTitle>Play in full screen?</AlertDialogTitle>
-							<AlertDialogDescription>It hides the browser bar, leaving more room for the stream and the game. Settings can turn this question back on.</AlertDialogDescription>
+							<AlertDialogTitle>{t('fullscreen.title')}</AlertDialogTitle>
+							<AlertDialogDescription>{t('fullscreen.body')}</AlertDialogDescription>
 						</AlertDialogHeader>
 						<AlertDialogFooter>
 							<AlertDialogCancel variant="ghost" onClick={() => player.onAskFullscreen(false)}>
-								Never
+								{t('fullscreen.never')}
 							</AlertDialogCancel>
-							<AlertDialogCancel>Not now</AlertDialogCancel>
-							<AlertDialogAction onClick={player.onAcceptFullscreen}>Full screen</AlertDialogAction>
+							<AlertDialogCancel>{t('fullscreen.notNow')}</AlertDialogCancel>
+							<AlertDialogAction onClick={player.onAcceptFullscreen}>{t('fullscreen.accept')}</AlertDialogAction>
 						</AlertDialogFooter>
 					</AlertDialogContent>
 				</AlertDialog>

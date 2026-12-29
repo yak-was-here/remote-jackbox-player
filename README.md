@@ -24,6 +24,25 @@ Created by [yak](https://www.yak-was-here.com/)
 
 Found a 🐛? Create a [new issue](https://github.com/yak-was-here/remote-jackbox-player/issues/new/choose).
 
+## Translations
+
+The app follows the device's language and has a Language setting. Any language not listed here gets English.
+
+| Language           | Code |
+| ------------------ | ---- |
+| English            | `en` |
+| Spanish (Español)  | `es` |
+| French (Français)  | `fr` |
+| German (Deutsch)   | `de` |
+| Italian (Italiano) | `it` |
+| Russian (Русский)  | `ru` |
+
+### Russian and jackbox.fun
+
+In Russian, the app asks once whether to play on the official [jackbox.tv](https://jackbox.tv/) or on [jackbox.fun](https://jackbox.fun/), with jackbox.fun picked to start. jackbox.fun is an unofficial copy of jackbox.tv that a Russian fan translation of the games uses, and it says only games in Russian work there. Jackbox Games does not run it, and neither does this project, so use it at your own risk. You can change the choice in Settings, where the switch shows only while the app is in Russian.
+
+We are looking for translators. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to fix a translation or add a language.
+
 ## Development
 
 ```bash

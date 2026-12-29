@@ -3,11 +3,14 @@ import { Link, X } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import { useI18n } from '@/i18n/provider'
 import { cn } from '@/lib/utils'
 
 import type { PlayerController } from './use-player'
 
 export function StreamBar({ player }: { player: PlayerController }) {
+	const { t } = useI18n()
+
 	return (
 		<div
 			id="streamURLBar"
@@ -21,7 +24,7 @@ export function StreamBar({ player }: { player: PlayerController }) {
 				<form id="streamURLForm" className="min-w-0 flex-1" autoComplete="off" onSubmit={player.onSubmit}>
 					<Field className="gap-0">
 						<FieldLabel htmlFor="streamURL" className="sr-only">
-							Stream URL
+							{t('bar.urlLabel')}
 						</FieldLabel>
 						{/* No focus outline: with the field against the screen edges, only a stray line under it would show. */}
 						<InputGroup className="h-10 rounded-none border-0 bg-input shadow-none has-[[data-slot=input-group-control]:focus-visible]:ring-0">
@@ -30,9 +33,9 @@ export function StreamBar({ player }: { player: PlayerController }) {
 								id="streamURL"
 								type="url"
 								name="streamURL"
-								placeholder="Enter a stream URL"
+								placeholder={t('bar.urlPlaceholder')}
 								pattern="https://.*"
-								title="Enter a stream URL"
+								title={t('bar.urlPlaceholder')}
 								required
 								value={player.draft}
 								className="h-10 rounded-none border-0 bg-transparent text-center text-base placeholder:text-muted-foreground/60"
@@ -47,8 +50,8 @@ export function StreamBar({ player }: { player: PlayerController }) {
 										type="button"
 										size="icon-sm"
 										className="size-10 rounded-none"
-										aria-label="Clear stream URL"
-										title="Clear"
+										aria-label={t('bar.clear')}
+										title={t('bar.clearShort')}
 										onMouseDown={(event) => event.preventDefault()}
 										onClick={player.onClear}
 									>
@@ -61,7 +64,7 @@ export function StreamBar({ player }: { player: PlayerController }) {
 									variant="control"
 									size="icon-sm"
 									className="player-control size-10 rounded-none rounded-r"
-									aria-label="Share"
+									aria-label={t('bar.share')}
 									onClick={() => void player.onShare()}
 								>
 									<Link />
@@ -79,14 +82,14 @@ export function StreamBar({ player }: { player: PlayerController }) {
 						player.shareNotice ? 'max-w-48 px-3' : 'max-w-0',
 					)}
 				>
-					URL Copied
+					{t('bar.copied')}
 				</div>
 			</div>
 			{/* Hangs below the bar without adding to its height, so it slides exactly as far as the panes move. */}
 			<div className={cn('absolute inset-x-0 top-full', !player.barOpen && 'invisible')}>
 				{player.statusMessage ? (
 					<Alert>
-						<AlertDescription>{player.statusMessage}</AlertDescription>
+						<AlertDescription>{t(player.statusMessage)}</AlertDescription>
 					</Alert>
 				) : null}
 			</div>

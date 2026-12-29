@@ -16,14 +16,14 @@ export const securityHeaders: Record<string, string> = {
 	'Referrer-Policy': 'strict-origin-when-cross-origin',
 	'Permissions-Policy': [
 		'accelerometer=()',
-		'autoplay=(self "https://jackbox.tv" "https://embed.twitch.tv" "https://player.twitch.tv")',
+		'autoplay=(self "https://jackbox.tv" "https://jackbox.fun" "https://embed.twitch.tv" "https://player.twitch.tv")',
 		'camera=()',
-		'fullscreen=(self "https://jackbox.tv" "https://embed.twitch.tv" "https://player.twitch.tv")',
+		'fullscreen=(self "https://jackbox.tv" "https://jackbox.fun" "https://embed.twitch.tv" "https://player.twitch.tv")',
 		'geolocation=()',
 		'gyroscope=()',
 		'microphone=()',
 		'payment=()',
-		'screen-wake-lock=(self "https://jackbox.tv" "https://embed.twitch.tv" "https://player.twitch.tv")',
+		'screen-wake-lock=(self "https://jackbox.tv" "https://jackbox.fun" "https://embed.twitch.tv" "https://player.twitch.tv")',
 		'usb=()',
 	].join(', '),
 	'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
@@ -48,7 +48,7 @@ export function contentSecurityPolicy(nonce: string): string {
 		"connect-src 'self' https://id.twitch.tv https://api.twitch.tv https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
 		// https: keeps the pasted non-Twitch stream iframe working. Jackbox and Twitch
 		// are named so the allowlist stays obvious. Their subresources stay inside the frame.
-		"frame-src 'self' https://jackbox.tv https://embed.twitch.tv https://player.twitch.tv https://www.twitch.tv https://k.twitchcdn.net https:",
+		"frame-src 'self' https://jackbox.tv https://jackbox.fun https://embed.twitch.tv https://player.twitch.tv https://www.twitch.tv https://k.twitchcdn.net https:",
 		"frame-ancestors 'none'",
 		"base-uri 'self'",
 		"form-action 'self'",

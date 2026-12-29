@@ -37,6 +37,20 @@ test('makes the player only once the full screen question is answered', async ({
 	await expect.poll(() => made(page)).toBe(1)
 })
 
+test.describe('in Russian', () => {
+	test.use({ locale: 'ru-RU' })
+
+	test('makes the player only once the game site question is answered', async ({ page }) => {
+		await page.addInitScript(() => localStorage.setItem('rjp-askFullscreen', 'false'))
+		await openStream(page)
+		await expect(page.locator('#gameSite')).toBeVisible()
+		await page.waitForTimeout(500)
+		expect(await made(page)).toBe(0)
+		await page.locator('#gameSite button').click()
+		await expect.poll(() => made(page)).toBe(1)
+	})
+})
+
 for (const screen of [
 	{ name: 'below the video', viewport: { width: 412, height: 860 }, side: 'height' as const, key: 'rjp-chatHeight' },
 	{ name: 'beside the video', viewport: { width: 1180, height: 820 }, side: 'width' as const, key: 'rjp-chatWidth' },

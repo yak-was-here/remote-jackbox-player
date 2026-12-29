@@ -8,11 +8,13 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { useI18n } from '@/i18n/provider'
 import { useRef } from 'react'
 
 import type { PlayerController } from './use-player'
 
 export function BraveNotice({ player }: { player: PlayerController }) {
+	const { t } = useI18n()
 	const fixRef = useRef<HTMLButtonElement>(null)
 
 	return (
@@ -31,16 +33,14 @@ export function BraveNotice({ player }: { player: PlayerController }) {
 				}}
 			>
 				<AlertDialogHeader>
-					<AlertDialogTitle>Twitch sign-in can't finish in the Brave browser</AlertDialogTitle>
-					<AlertDialogDescription>
-						Following or chatting in the stream may ask you to log in again and again, even after you do. The Brave browser's Shields stop the sign-in from completing, so you can't follow or chat until that is fixed.
-					</AlertDialogDescription>
+					<AlertDialogTitle>{t('brave.title')}</AlertDialogTitle>
+					<AlertDialogDescription>{t('brave.body')}</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
 					<AlertDialogCancel variant="ghost" onClick={() => player.onCloseBraveNotice(false)}>
-						Ignore
+						{t('brave.ignore')}
 					</AlertDialogCancel>
-					<AlertDialogAction ref={fixRef} onClick={() => player.onCloseBraveNotice(true)}>Fix it</AlertDialogAction>
+					<AlertDialogAction ref={fixRef} onClick={() => player.onCloseBraveNotice(true)}>{t('brave.fix')}</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>
 		</AlertDialog>

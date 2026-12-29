@@ -20,6 +20,7 @@ describe('security headers', () => {
 			const directive = policy.match(new RegExp(`${feature}=\\([^)]*\\)`))?.[0]
 			expect(directive).toContain('self')
 			expect(directive).toContain('https://jackbox.tv')
+			expect(directive).toContain('https://jackbox.fun')
 			expect(directive).toContain('https://embed.twitch.tv')
 			expect(directive).toContain('https://player.twitch.tv')
 		}
@@ -41,6 +42,7 @@ describe('security headers', () => {
 		expect(csp).toContain('https://id.twitch.tv')
 		expect(csp).toContain('https://api.twitch.tv')
 		expect(csp).toContain('https://jackbox.tv')
+		expect(csp).toContain('https://jackbox.fun')
 		expect(csp).toContain('https://player.twitch.tv')
 		expect(csp).toContain('https://www.googletagmanager.com')
 		expect(csp).toContain('https://www.google-analytics.com')

@@ -319,12 +319,6 @@ export function pickRandomItem<T>(items: readonly T[], random: () => number): T 
 	return items[index] ?? null
 }
 
-export function formatViewerCount(count: number): string {
-	if (count === 1) return '1 viewer'
-	if (count === 0) return 'No viewers'
-	return `${count.toLocaleString()} viewers`
-}
-
 /** The categories to search. The Naughty Pack is left out unless it is asked for. */
 export function gamesFor(includeNaughty: boolean, games: readonly JackboxGame[] = JACKBOX_GAMES): readonly JackboxGame[] {
 	return includeNaughty ? games : games.filter((game) => game.game_id !== NAUGHTY_PACK_ID)

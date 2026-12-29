@@ -1,5 +1,9 @@
+import { DEFAULT_LOCALE, type Locale } from '../i18n/locales'
+
 export const DOCUMENT_TITLE = 'Remote Jackbox Player'
 export const DEFAULT_GAME_URL = 'https://jackbox.tv/'
+// Not run by Jackbox Games. A copy of jackbox.tv that the Russian fan translation uses, offered only in Russian.
+export const UNOFFICIAL_GAME_URL = 'https://jackbox.fun/'
 
 export type StreamResolution =
 	| { kind: 'empty' }
@@ -49,9 +53,11 @@ export function documentTitleForStream(streamUrl: string): string {
 	return `${DOCUMENT_TITLE} - ${streamUrl}`
 }
 
-export function shareUrl(origin: string, pathname: string, streamUrl: string): string {
+export function shareUrl(origin: string, pathname: string, streamUrl: string, locale: Locale = DEFAULT_LOCALE): string {
 	const url = new URL(pathname, origin)
 	url.hash = ''
 	if (streamUrl.length > 8) url.searchParams.set('streamURL', streamUrl)
+	// The share card's language.
+	url.searchParams.set('lang', locale)
 	return url.toString()
 }

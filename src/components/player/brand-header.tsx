@@ -2,6 +2,7 @@ import { CircleHelp } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useI18n } from '@/i18n/provider'
 
 /** The logo and name over a dialog's own title. */
 export function BrandHeader({ title, description }: { title: string; description: string }) {
@@ -19,8 +20,11 @@ export function BrandHeader({ title, description }: { title: string; description
 
 /** Sits beside the close button. Put it last, so that it is not what takes focus when the dialog opens. */
 export function HowToCorner({ onClick }: { onClick: () => void }) {
+	const { t } = useI18n()
+	const label = t('menu.howTo')
+
 	return (
-		<Button type="button" variant="ghost" size="icon-sm" className="howToCorner absolute top-2 right-10" aria-label="How-to" title="How-to" onClick={onClick}>
+		<Button type="button" variant="ghost" size="icon-sm" className="howToCorner absolute top-2 right-10" aria-label={label} title={label} onClick={onClick}>
 			<CircleHelp />
 		</Button>
 	)

@@ -22,6 +22,7 @@ import {
 	readInvertUi,
 	readIncludeNaughty,
 	readSplitRatio,
+	readUseJackboxFun,
 	readView,
 	SESSION_KEYS,
 	writeAfterAuthAction,
@@ -30,6 +31,7 @@ import {
 	writeInvertUi,
 	writeIncludeNaughty,
 	writeSplitRatio,
+	writeUseJackboxFun,
 	writeFindGrouping,
 	writeFindLanguages,
 	writeFindSort,
@@ -44,7 +46,7 @@ import {
 } from '@/lib/storage'
 import { DEFAULT_SPLIT } from '@/lib/split'
 import { effectiveLanguages, filterByLanguage, toggleLanguage } from '@/lib/stream-languages'
-import { documentTitleForStream, isCompleteAddress, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, type StreamResolution } from '@/lib/stream-url'
+import { DEFAULT_GAME_URL, documentTitleForStream, isCompleteAddress, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, UNOFFICIAL_GAME_URL, type StreamResolution } from '@/lib/stream-url'
 import {
 	buildAuthorizeUrl,
 	createOauthState,
@@ -166,6 +168,8 @@ export function usePlayer(search: PlayerSearch) {
 	// A filter for the Find list, not a setting, so a reload forgets it.
 	const [viewerFilter, setViewerFilter] = useState<ViewerFilter>(8)
 	const [includeNaughty, setIncludeNaughty] = useState(false)
+	// Null until the person is asked, and undefined until this browser's answer has been read.
+	const [useJackboxFun, setUseJackboxFun] = useState<boolean | null | undefined>(undefined)
 	const [invertUi, setInvertUi] = useState(false)
 	const [splitRatio, setSplitRatio] = useState(DEFAULT_SPLIT)
 	// The chat's share beside the video and below it.
@@ -401,6 +405,7 @@ export function usePlayer(search: PlayerSearch) {
 		const applyView = () => setViewState(readView(local) ?? startingView(phone.matches))
 		applyView()
 		setIncludeNaughty(readIncludeNaughty(local))
+		setUseJackboxFun(readUseJackboxFun(local))
 		setInvertUi(readInvertUi(local))
 		setSplitRatio(readSplitRatio(local))
 		setChatShare({ wide: readChatShare(local, true), tall: readChatShare(local, false) })
@@ -542,10 +547,16 @@ export function usePlayer(search: PlayerSearch) {
 
 	const resolution: StreamResolution = resolveStreamInput(activeUrl)
 	const languageFilter = effectiveLanguages(findLanguages, locale)
-	// Waits its turn after the full screen question.
-	const braveNotice = onBrave && !fullscreenPrompt
+	// The unofficial site is only for Russian, so any other language plays on the official one whatever was picked.
+	const offersJackboxFun = locale === 'ru'
+	const gameSiteUnanswered = offersJackboxFun && useJackboxFun === null
+	// No game loads while it is not known which site to use.
+	const gameUrl = !offersJackboxFun || useJackboxFun === false ? DEFAULT_GAME_URL : useJackboxFun === true ? UNOFFICIAL_GAME_URL : null
+	// Waits its turn after the full screen question. Other dialogs wait for it, as two arriving together hide each other from screen readers.
+	const gameSiteQuestion = gameSiteUnanswered && !fullscreenPrompt
+	const braveNotice = onBrave && !fullscreenPrompt && !gameSiteUnanswered
 	// Every control is labelled while the menu is open, unless something is in front of them.
-	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt && !braveNotice && !typingOnTouch
+	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt && !gameSiteUnanswered && !braveNotice && !typingOnTouch
 
 	function showPane(pane: PaneId) {
 		const panes = panesRef.current
@@ -591,7 +602,7 @@ export function usePlayer(search: PlayerSearch) {
 		menuOpen,
 		hintsOpen,
 		startBlurred: hintsOpen && narrow,
-		howToOpen,
+		howToOpen: howToOpen && !gameSiteUnanswered,
 		chatHelpWanted,
 		settingsOpen,
 		highlighted,
@@ -604,7 +615,7 @@ export function usePlayer(search: PlayerSearch) {
 		shownPane,
 		panesRef,
 		shareNotice,
-		findOpen,
+		findOpen: findOpen && !gameSiteUnanswered,
 		refreshing,
 		refreshHeld,
 		browse,
@@ -621,6 +632,10 @@ export function usePlayer(search: PlayerSearch) {
 		canFullscreen,
 		fullscreen,
 		resolution,
+		gameUrl,
+		gameSiteQuestion,
+		offersJackboxFun,
+		useJackboxFun: useJackboxFun === true,
 		inputRef,
 		setReloadOpen,
 		/** Also brings back a Find that was waiting behind the help. */
@@ -765,6 +780,7 @@ export function usePlayer(search: PlayerSearch) {
 			if (!store) return
 			clearSettings(store)
 			setIncludeNaughty(readIncludeNaughty(store))
+			setUseJackboxFun(readUseJackboxFun(store))
 			setInvertUi(readInvertUi(store))
 			setSplitRatio(readSplitRatio(store))
 			setChatShare({ wide: null, tall: null })
@@ -787,6 +803,11 @@ export function usePlayer(search: PlayerSearch) {
 			setIncludeNaughty(value)
 			const store = browserLocalStorage()
 			if (store) writeIncludeNaughty(store, value)
+		},
+		onUseJackboxFun(value: boolean) {
+			setUseJackboxFun(value)
+			const store = browserLocalStorage()
+			if (store) writeUseJackboxFun(store, value)
 		},
 		onInvertUi(value: boolean) {
 			setInvertUi(value)

@@ -143,6 +143,8 @@ export const ru = {
 	'settings.layoutSwipe': 'Свайп',
 	'settings.naughty': 'Включать The Jackbox Naughty Pack',
 	'settings.naughtyHelp': 'Пока выключено, поиск пропускает эти игры.',
+	'settings.jackboxFun': 'Использовать jackbox.fun',
+	'settings.jackboxFunHelp': 'Неофициальный сайт, не от Jackbox Games, и только для игр на русском. Используй на свой страх и риск. При переключении игра перезагрузится, и можно потерять место в лобби.',
 	'settings.askFullscreen': 'Предлагать полный экран',
 	'settings.askFullscreenHelp': 'Спрашивает при каждом открытии приложения.',
 	'settings.invertUi': 'Перевернуть интерфейс',
@@ -157,6 +159,13 @@ export const ru = {
 	'settings.resetTitle': 'Сбросить настройки?',
 	'settings.resetBody': 'Все настройки вернутся к значениям по умолчанию. Twitch останется подключённым.',
 	'settings.resetConfirm': 'Сбросить',
+
+	'gameSite.title': 'На каком сайте играть?',
+	'gameSite.body': 'jackbox.fun — это неофициальная копия jackbox.tv для фанатского русского перевода игр. На самом сайте написано, что доступны только русскоязычные игры. Jackbox Games этим сайтом не управляет. Используй его на свой страх и риск.',
+	'gameSite.unofficial': 'jackbox.fun (неофициальный)',
+	'gameSite.official': 'jackbox.tv (официальный)',
+	'gameSite.later': 'Это можно изменить в настройках.',
+	'gameSite.continue': 'Продолжить',
 
 	'share.imageAlt': 'Remote Jackbox Player и его логотип',
 } satisfies Messages

@@ -15,6 +15,7 @@ export const STORAGE_KEYS = {
 	// The cookie with this name holds what the page last showed. This holds only a language someone picked.
 	language: 'rjp-language',
 	findLanguages: 'rjp-findLanguages',
+	useJackboxFun: 'rjp-useJackboxFun',
 	twitchDisconnected: 'rjp-twitchDisconnected',
 	twitchAuthToken: 'rjp-twitchAuthToken',
 	afterAuthAction: 'rjp-afterAuthAction',
@@ -164,10 +165,20 @@ export function writeFindLanguages(store: KeyValueStore, value: FindLanguages): 
 	else store.setItem(STORAGE_KEYS.findLanguages, value === 'any' ? value : value.join(','))
 }
 
+/** Whether Russian games use the unofficial jackbox.fun, or null if the person has not been asked. */
+export function readUseJackboxFun(store: KeyValueStore): boolean | null {
+	const value = store.getItem(STORAGE_KEYS.useJackboxFun)
+	return value === 'true' ? true : value === 'false' ? false : null
+}
+
+export function writeUseJackboxFun(store: KeyValueStore, use: boolean): void {
+	store.setItem(STORAGE_KEYS.useJackboxFun, String(use))
+}
+
 /** Forgets every choice in Settings and the find dialog, so each reads as its default again. The Twitch connection is not a setting. */
 export function clearSettings(store: KeyValueStore): void {
-	const { activeView, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight, language, findLanguages } = STORAGE_KEYS
-	for (const key of [activeView, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight, language, findLanguages]) store.removeItem(key)
+	const { activeView, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight, language, findLanguages, useJackboxFun } = STORAGE_KEYS
+	for (const key of [activeView, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight, language, findLanguages, useJackboxFun]) store.removeItem(key)
 }
 
 // Twitch signs a returning person straight back in unless it is told to ask, so remember that they disconnected.

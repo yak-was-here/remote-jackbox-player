@@ -13,12 +13,14 @@ import {
 	readAskFullscreen,
 	readIncludeNaughty,
 	readSplitRatio,
+	readUseJackboxFun,
 	readView,
 	writeFindLanguages,
 	writeInvertUi,
 	writeLanguage,
 	writeAskFullscreen,
 	writeIncludeNaughty,
+	writeUseJackboxFun,
 	writeSplitRatio,
 	writeToken,
 	writeView,
@@ -106,6 +108,17 @@ describe('local settings', () => {
 		clearSettings(store)
 		const kept = Object.values(STORAGE_KEYS).filter((key) => store.getItem(key) !== null)
 		expect(kept).toEqual([STORAGE_KEYS.twitchDisconnected, STORAGE_KEYS.twitchAuthToken, STORAGE_KEYS.afterAuthAction, STORAGE_KEYS.tokenExpiresAt])
+	})
+
+	it('remembers which game site was picked, and knows when nobody has been asked', () => {
+		const store = memoryStore()
+		expect(readUseJackboxFun(store)).toBeNull()
+		writeUseJackboxFun(store, true)
+		expect(readUseJackboxFun(store)).toBe(true)
+		writeUseJackboxFun(store, false)
+		expect(readUseJackboxFun(store)).toBe(false)
+		clearSettings(store)
+		expect(readUseJackboxFun(store)).toBeNull()
 	})
 
 	it('writes the view back to the same key', () => {

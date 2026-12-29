@@ -142,6 +142,8 @@ export const es = {
 	'settings.layoutSwipe': 'Deslizar',
 	'settings.naughty': 'Incluir The Jackbox Naughty Pack',
 	'settings.naughtyHelp': 'La función Buscar los omite mientras esto esté desactivado.',
+	'settings.jackboxFun': 'Usar jackbox.fun',
+	'settings.jackboxFunHelp': 'Sitio no oficial, ajeno a Jackbox Games y solo para juegos en ruso. Úsalo bajo tu propia responsabilidad. Al cambiar se recarga el juego y puedes perder tu sitio en la sala.',
 	'settings.askFullscreen': 'Preguntar si jugar en pantalla completa',
 	'settings.askFullscreenHelp': 'Pregunta cada vez que se abre la app.',
 	'settings.invertUi': 'Invertir interfaz',
@@ -156,6 +158,13 @@ export const es = {
 	'settings.resetTitle': '¿Restablecer los ajustes?',
 	'settings.resetBody': 'Todos los ajustes vuelven a sus valores predeterminados. Twitch sigue conectado.',
 	'settings.resetConfirm': 'Restablecer',
+
+	'gameSite.title': '¿En qué sitio quieres jugar?',
+	'gameSite.body': 'jackbox.fun es una copia no oficial de jackbox.tv para la traducción al ruso hecha por fans, y el propio sitio dice que solo admite juegos en ruso. Jackbox Games no lo gestiona. Úsalo bajo tu propia responsabilidad.',
+	'gameSite.unofficial': 'jackbox.fun (no oficial)',
+	'gameSite.official': 'jackbox.tv (oficial)',
+	'gameSite.later': 'Puedes cambiarlo en Ajustes.',
+	'gameSite.continue': 'Continuar',
 
 	'share.imageAlt': 'Remote Jackbox Player, con su logotipo',
 } satisfies Messages

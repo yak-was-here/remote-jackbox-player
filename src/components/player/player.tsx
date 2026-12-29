@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n/provider'
-import { DEFAULT_GAME_URL } from '@/lib/stream-url'
+import { UNOFFICIAL_GAME_URL } from '@/lib/stream-url'
 import { loadTwitchEmbed, twitchFrames, type TwitchEmbedPlayer } from '@/lib/twitch-embed'
 import { cn } from '@/lib/utils'
 import { layoutForView } from '@/lib/views'
@@ -21,6 +21,7 @@ import { layoutForView } from '@/lib/views'
 import { BraveNotice } from './brave-notice'
 import { ChatDivider } from './chat-divider'
 import { FindDialog } from './find-dialog'
+import { GameSiteDialog } from './game-site-dialog'
 import { HowToDialog } from './how-to'
 import { Loading } from './loading'
 import { PaneControls } from './pane-controls'
@@ -48,6 +49,7 @@ export function Player({ player }: { player: PlayerController }) {
 	const paged = player.view === 'scroll' || player.view === 'swipe'
 	const hidden =
 		player.braveNotice ||
+		player.gameSiteQuestion ||
 		player.settingsOpen ||
 		player.howToOpen ||
 		player.findOpen ||
@@ -179,7 +181,17 @@ export function Player({ player }: { player: PlayerController }) {
 					<section id="gamePane" className={cn('pane-background min-h-0', layout.gameClass)}>
 						<Loading />
 						{/* Positioned, so it paints over the loading notice. */}
-						<iframe id="gameFrame" title="Jackbox" className="relative z-10 size-full" src={DEFAULT_GAME_URL} key={player.gameNonce} allow="autoplay; fullscreen; screen-wake-lock" />
+						{/* A new frame for another site, so switching adds nothing to the history. */}
+						<iframe
+							id="gameFrame"
+							title="Jackbox"
+							className="relative z-10 size-full"
+							src={player.gameUrl ?? undefined}
+							key={`${player.gameNonce} ${player.gameUrl}`}
+							allow="autoplay; fullscreen; screen-wake-lock"
+							// The unofficial site is kept from sending the whole app somewhere else.
+							sandbox={player.gameUrl === UNOFFICIAL_GAME_URL ? 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads' : undefined}
+						/>
 					</section>
 				</div>
 				{showTwitch && dividerSlot ? createPortal(<ChatDivider player={player} />, dividerSlot) : null}
@@ -187,6 +199,8 @@ export function Player({ player }: { player: PlayerController }) {
 				<FindDialog player={player} />
 				<HowToDialog player={player} />
 				<SettingsDialog player={player} />
+				{/* After Settings, so it sits on top when picking Russian there brings it up. */}
+				<GameSiteDialog player={player} />
 				<AlertDialog open={player.reloadOpen} onOpenChange={player.setReloadOpen}>
 					<AlertDialogContent id="reload">
 						<AlertDialogHeader>

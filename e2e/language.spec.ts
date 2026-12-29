@@ -291,6 +291,8 @@ test.describe('on a Russian device', () => {
 			localStorage.setItem('rjp-twitchAuthToken', 'token')
 			localStorage.setItem('rjp-findGrouping', 'all')
 			localStorage.setItem('rjp-findLanguages', 'any')
+			// The question about which game site to use has its own tests.
+			localStorage.setItem('rjp-useJackboxFun', 'false')
 		})
 		await openReady(page)
 		await expect(page.locator('html')).toHaveAttribute('lang', 'ru')

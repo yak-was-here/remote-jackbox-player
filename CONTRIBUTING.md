@@ -27,7 +27,7 @@ A share picture is optional: a 1200 by 630 `public/share-<code>.png`, listed in 
 
 ## Wording
 
-Address the reader informally. Keep these as they are: Remote Jackbox Player, Jackbox, The Jackbox Naughty Pack, Twitch, Brave, Brave Shields, Safari, iPhone, iPad, Mac, yak, URL and "Grant storage access".
+Address the reader informally. Keep these as they are: Remote Jackbox Player, Jackbox, jackbox.tv, jackbox.fun, The Jackbox Naughty Pack, Twitch, Brave, Brave Shields, Safari, iPhone, iPad, Mac, yak, URL and "Grant storage access".
 
 ## Run the checks
 

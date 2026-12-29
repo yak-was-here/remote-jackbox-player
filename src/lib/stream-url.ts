@@ -2,6 +2,8 @@ import { DEFAULT_LOCALE, type Locale } from '../i18n/locales'
 
 export const DOCUMENT_TITLE = 'Remote Jackbox Player'
 export const DEFAULT_GAME_URL = 'https://jackbox.tv/'
+// Not run by Jackbox Games. A copy of jackbox.tv that the Russian fan translation uses, offered only in Russian.
+export const UNOFFICIAL_GAME_URL = 'https://jackbox.fun/'
 
 export type StreamResolution =
 	| { kind: 'empty' }

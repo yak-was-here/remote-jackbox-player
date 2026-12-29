@@ -131,6 +131,15 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 						</div>
 						<Switch id="includeNaughtySwitch" checked={player.includeNaughty} onCheckedChange={player.onIncludeNaughty} />
 					</div>
+					{player.offersJackboxFun ? (
+						<div className="flex items-start justify-between gap-4">
+							<div className="flex flex-col gap-1">
+								<Label htmlFor="jackboxFunSwitch">{t('settings.jackboxFun')}</Label>
+								<p className="text-muted-foreground">{t('settings.jackboxFunHelp')}</p>
+							</div>
+							<Switch id="jackboxFunSwitch" checked={player.useJackboxFun} onCheckedChange={player.onUseJackboxFun} />
+						</div>
+					) : null}
 					{/* Only where the question can be asked at all. */}
 					{player.canFullscreen ? (
 						<div className="flex items-start justify-between gap-4">

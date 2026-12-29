@@ -143,6 +143,8 @@ export const en = {
 	'settings.layoutSwipe': 'Swipe',
 	'settings.naughty': 'Include The Jackbox Naughty Pack',
 	'settings.naughtyHelp': 'The find feature skips them while this is off.',
+	'settings.jackboxFun': 'Use jackbox.fun',
+	'settings.jackboxFunHelp': 'Unofficial, not run by Jackbox Games, and only for games in Russian. Use at your own risk. Switching reloads the game, so you may lose your spot in the lobby.',
 	'settings.askFullscreen': 'Ask to play in full screen',
 	'settings.askFullscreenHelp': 'Asks each time the app is opened.',
 	'settings.invertUi': 'Invert UI',
@@ -157,6 +159,13 @@ export const en = {
 	'settings.resetTitle': 'Reset settings?',
 	'settings.resetBody': 'Every setting goes back to its default. Twitch stays connected.',
 	'settings.resetConfirm': 'Reset',
+
+	'gameSite.title': 'Which site for the game?',
+	'gameSite.body': 'jackbox.fun is an unofficial copy of jackbox.tv for the Russian fan translation of the games, and it says only games in Russian work there. Jackbox Games does not run it. Use it at your own risk.',
+	'gameSite.unofficial': 'jackbox.fun (unofficial)',
+	'gameSite.official': 'jackbox.tv (official)',
+	'gameSite.later': 'You can change this in Settings.',
+	'gameSite.continue': 'Continue',
 
 	'share.imageAlt': 'Remote Jackbox Player, with its jack logo',
 } satisfies Record<string, Message>

@@ -20,7 +20,7 @@ export const config: VercelConfig = {
 				{ key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
 				{
 					key: 'Permissions-Policy',
-					value: 'accelerometer=(), autoplay=(self "https://jackbox.tv" "https://embed.twitch.tv" "https://player.twitch.tv"), camera=(), fullscreen=(self "https://jackbox.tv" "https://embed.twitch.tv" "https://player.twitch.tv"), geolocation=(), gyroscope=(), microphone=(), payment=(), screen-wake-lock=(self "https://jackbox.tv" "https://embed.twitch.tv" "https://player.twitch.tv"), usb=()',
+					value: 'accelerometer=(), autoplay=(self "https://jackbox.tv" "https://jackbox.fun" "https://embed.twitch.tv" "https://player.twitch.tv"), camera=(), fullscreen=(self "https://jackbox.tv" "https://jackbox.fun" "https://embed.twitch.tv" "https://player.twitch.tv"), geolocation=(), gyroscope=(), microphone=(), payment=(), screen-wake-lock=(self "https://jackbox.tv" "https://jackbox.fun" "https://embed.twitch.tv" "https://player.twitch.tv"), usb=()',
 				},
 				{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
 				{ key: 'X-Frame-Options', value: 'DENY' },

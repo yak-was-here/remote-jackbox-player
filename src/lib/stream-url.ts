@@ -2,8 +2,18 @@ import { DEFAULT_LOCALE, type Locale } from '../i18n/locales'
 
 export const DOCUMENT_TITLE = 'Remote Jackbox Player'
 export const DEFAULT_GAME_URL = 'https://jackbox.tv/'
-// Not run by Jackbox Games. A copy of jackbox.tv that the Russian fan translation uses, offered only in Russian.
-export const UNOFFICIAL_GAME_URL = 'https://jackbox.fun/'
+
+/** The sites a game can be played on, in the order they are offered. Only Russian offers more than the official one. */
+export const GAME_SITES = ['ru', 'fun', 'tv'] as const
+
+export type GameSite = (typeof GAME_SITES)[number]
+
+// jackbox.tv is Jackbox Games' own. The others are not run by them.
+export const GAME_URLS: Record<GameSite, string> = {
+	ru: 'https://jackbox.ru/',
+	fun: 'https://jackbox.fun/',
+	tv: DEFAULT_GAME_URL,
+}
 
 export type StreamResolution =
 	| { kind: 'empty' }

@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n/provider'
-import { UNOFFICIAL_GAME_URL } from '@/lib/stream-url'
+import { DEFAULT_GAME_URL } from '@/lib/stream-url'
 import { loadTwitchEmbed, twitchFrames, type TwitchEmbedPlayer } from '@/lib/twitch-embed'
 import { cn } from '@/lib/utils'
 import { layoutForView } from '@/lib/views'
@@ -191,8 +191,8 @@ export function Player({ player }: { player: PlayerController }) {
 							src={player.gameUrl ?? undefined}
 							key={`${player.gameNonce} ${player.gameUrl}`}
 							allow="autoplay; fullscreen; screen-wake-lock"
-							// The unofficial site is kept from sending the whole app somewhere else.
-							sandbox={player.gameUrl === UNOFFICIAL_GAME_URL ? 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads' : undefined}
+							// An unofficial site is kept from sending the whole app somewhere else.
+							sandbox={player.gameUrl === DEFAULT_GAME_URL ? undefined : 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads'}
 						/>
 					</section>
 				</div>

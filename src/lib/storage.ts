@@ -1,5 +1,6 @@
 import { isLocale, type Locale } from '../i18n/locales'
 import { DEFAULT_SPLIT } from './split'
+import { GAME_SITES, type GameSite } from './stream-url'
 
 export const STORAGE_KEYS = {
 	activeView: 'rjp-activeView',
@@ -15,7 +16,7 @@ export const STORAGE_KEYS = {
 	// The cookie with this name holds what the page last showed. This holds only a language someone picked.
 	language: 'rjp-language',
 	findLanguages: 'rjp-findLanguages',
-	useJackboxFun: 'rjp-useJackboxFun',
+	gameSite: 'rjp-gameSite',
 	twitchDisconnected: 'rjp-twitchDisconnected',
 	twitchAuthToken: 'rjp-twitchAuthToken',
 	afterAuthAction: 'rjp-afterAuthAction',
@@ -165,20 +166,20 @@ export function writeFindLanguages(store: KeyValueStore, value: FindLanguages): 
 	else store.setItem(STORAGE_KEYS.findLanguages, value === 'any' ? value : value.join(','))
 }
 
-/** Whether Russian games use the unofficial jackbox.fun, or null if the person has not been asked. */
-export function readUseJackboxFun(store: KeyValueStore): boolean | null {
-	const value = store.getItem(STORAGE_KEYS.useJackboxFun)
-	return value === 'true' ? true : value === 'false' ? false : null
+/** The site picked for Russian games, or null if the person has not been asked. */
+export function readGameSite(store: KeyValueStore): GameSite | null {
+	const value = store.getItem(STORAGE_KEYS.gameSite)
+	return GAME_SITES.find((site) => site === value) ?? null
 }
 
-export function writeUseJackboxFun(store: KeyValueStore, use: boolean): void {
-	store.setItem(STORAGE_KEYS.useJackboxFun, String(use))
+export function writeGameSite(store: KeyValueStore, site: GameSite): void {
+	store.setItem(STORAGE_KEYS.gameSite, site)
 }
 
 /** Forgets every choice in Settings and the find dialog, so each reads as its default again. The Twitch connection is not a setting. */
 export function clearSettings(store: KeyValueStore): void {
-	const { activeView, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight, language, findLanguages, useJackboxFun } = STORAGE_KEYS
-	for (const key of [activeView, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight, language, findLanguages, useJackboxFun]) store.removeItem(key)
+	const { activeView, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight, language, findLanguages, gameSite } = STORAGE_KEYS
+	for (const key of [activeView, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight, language, findLanguages, gameSite]) store.removeItem(key)
 }
 
 // Twitch signs a returning person straight back in unless it is told to ask, so remember that they disconnected.

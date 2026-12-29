@@ -13,14 +13,14 @@ import {
 	readAskFullscreen,
 	readIncludeNaughty,
 	readSplitRatio,
-	readUseJackboxFun,
+	readGameSite,
 	readView,
 	writeFindLanguages,
 	writeInvertUi,
 	writeLanguage,
 	writeAskFullscreen,
 	writeIncludeNaughty,
-	writeUseJackboxFun,
+	writeGameSite,
 	writeSplitRatio,
 	writeToken,
 	writeView,
@@ -112,13 +112,16 @@ describe('local settings', () => {
 
 	it('remembers which game site was picked, and knows when nobody has been asked', () => {
 		const store = memoryStore()
-		expect(readUseJackboxFun(store)).toBeNull()
-		writeUseJackboxFun(store, true)
-		expect(readUseJackboxFun(store)).toBe(true)
-		writeUseJackboxFun(store, false)
-		expect(readUseJackboxFun(store)).toBe(false)
+		expect(readGameSite(store)).toBeNull()
+		for (const site of ['ru', 'fun', 'tv'] as const) {
+			writeGameSite(store, site)
+			expect(readGameSite(store)).toBe(site)
+		}
+		store.setItem(STORAGE_KEYS.gameSite, 'elsewhere')
+		expect(readGameSite(store)).toBeNull()
+		writeGameSite(store, 'ru')
 		clearSettings(store)
-		expect(readUseJackboxFun(store)).toBeNull()
+		expect(readGameSite(store)).toBeNull()
 	})
 
 	it('writes the view back to the same key', () => {

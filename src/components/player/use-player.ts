@@ -804,6 +804,18 @@ export function usePlayer(search: PlayerSearch) {
 			const store = browserLocalStorage()
 			if (done && store) writeSplitRatio(store, ratio)
 		},
+		onDismissMenu: closeMenu,
+		/** Leaves whatever is open for the URL field. */
+		onEnterUrl() {
+			findAfterHowToRef.current = false
+			setHowToOpen(false)
+			setFindOpen(false)
+			setSettingsOpen(false)
+			window.clearTimeout(focusTimer.current)
+			stopPeek()
+			setMenuOpen(false)
+			setUiOpen(true)
+		},
 		onShowGame() {
 			setSettingsOpen(false)
 			findAfterHowToRef.current = false

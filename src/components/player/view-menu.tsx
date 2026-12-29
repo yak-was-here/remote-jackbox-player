@@ -74,14 +74,14 @@ export function ViewMenu({ player }: { player: PlayerController }) {
 				aria-expanded={player.menuOpen}
 				aria-controls="menuItems"
 				className={cn(
-					'player-control pointer-events-auto rounded-none [@media(max-height:360px)]:h-8 aria-expanded:bg-accent aria-expanded:text-accent-foreground aria-expanded:shadow-inner',
+					'player-control pointer-events-auto flex rounded-none [@media(max-height:360px)]:h-8 aria-expanded:bg-accent aria-expanded:text-accent-foreground aria-expanded:shadow-inner',
 					// On the left it is beside the video, which its shadow must not reach.
 					!onRight && 'shadow-none',
-					player.menuOpen && (onRight ? 'rounded-bl' : 'rounded-br'),
+					onRight ? (player.menuOpen ? 'rounded-bl' : 'rounded-l') : player.menuOpen ? 'rounded-br' : 'rounded-r',
 				)}
 				onClick={player.onMenu}
 			>
-				{player.menuOpen ? <X /> : <img src="/icons/jack.svg" alt="" className="size-full" />}
+				{player.menuOpen ? <X /> : <img src="/icons/jack.svg" alt="" className="size-6" />}
 			</Button>
 		</div>
 	)

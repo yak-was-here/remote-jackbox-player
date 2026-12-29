@@ -30,8 +30,6 @@ export const securityHeaders: Record<string, string> = {
 	'X-Frame-Options': 'DENY',
 }
 
-const FAVICON_HOST = 'https://emojipedia-us.s3.dualstack.us-west-1.amazonaws.com'
-
 export function createCspNonce(): string {
 	return globalThis.crypto.randomUUID()
 }
@@ -45,7 +43,7 @@ export function contentSecurityPolicy(nonce: string): string {
 		// Radix dialogs and menus inject <style> tags, and the player sets style attributes
 		// (pane height, bar opacity). Those cannot take a nonce. Matches the main site.
 		"style-src 'self' 'unsafe-inline'",
-		`img-src 'self' ${FAVICON_HOST} https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://static-cdn.jtvnw.net`,
+		`img-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://static-cdn.jtvnw.net`,
 		"font-src 'self'",
 		"connect-src 'self' https://id.twitch.tv https://api.twitch.tv https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
 		// https: keeps the pasted non-Twitch stream iframe working. Jackbox and Twitch

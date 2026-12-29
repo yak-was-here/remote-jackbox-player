@@ -12,6 +12,9 @@ const description =
 
 // SEO only. The player never navigates here. In-app links, copied share URLs, and the Twitch redirect use the current origin.
 const PRODUCTION_ORIGIN = 'https://remote-jackbox-player.yak-was-here.com'
+// Sites that show a shared link need the picture's full address.
+const SHARE_IMAGE = `${PRODUCTION_ORIGIN}/share.png`
+const SHARE_IMAGE_ALT = 'Remote Jackbox Player, with its jack logo'
 
 export const Route = createRootRoute({
 	head: () => ({
@@ -26,22 +29,27 @@ export const Route = createRootRoute({
 			{ name: 'description', content: description },
 			{ property: 'og:url', content: PRODUCTION_ORIGIN },
 			{ property: 'og:type', content: 'website' },
+			{ property: 'og:site_name', content: 'Remote Jackbox Player' },
 			{ property: 'og:title', content: 'Remote Jackbox Player' },
 			{ property: 'og:description', content: description },
-			{ property: 'og:image', content: '/remote-jackbox-player-screencap.jpg' },
+			{ property: 'og:image', content: SHARE_IMAGE },
+			{ property: 'og:image:type', content: 'image/png' },
+			{ property: 'og:image:width', content: '1200' },
+			{ property: 'og:image:height', content: '630' },
+			{ property: 'og:image:alt', content: SHARE_IMAGE_ALT },
 			{ name: 'twitter:card', content: 'summary_large_image' },
 			{ property: 'twitter:domain', content: 'remote-jackbox-player.yak-was-here.com' },
 			{ property: 'twitter:url', content: PRODUCTION_ORIGIN },
 			{ name: 'twitter:title', content: 'Remote Jackbox Player' },
 			{ name: 'twitter:description', content: description },
-			{ name: 'twitter:image', content: '/remote-jackbox-player-screencap.jpg' },
+			{ name: 'twitter:image', content: SHARE_IMAGE },
+			{ name: 'twitter:image:alt', content: SHARE_IMAGE_ALT },
 		],
 		links: [
 			{ rel: 'canonical', href: PRODUCTION_ORIGIN },
-			{
-				rel: 'icon',
-				href: 'https://emojipedia-us.s3.dualstack.us-west-1.amazonaws.com/thumbs/240/google/241/video-game_1f3ae.png',
-			},
+			// Browsers that cannot draw the SVG take the PNG.
+			{ rel: 'icon', href: '/icons/icon-32.png', type: 'image/png', sizes: '32x32' },
+			{ rel: 'icon', href: '/icons/icon.svg', type: 'image/svg+xml' },
 			// Sent with cookies so it loads on a preview behind Vercel's sign-in.
 			{ rel: 'manifest', href: '/manifest.webmanifest', crossOrigin: 'use-credentials' },
 			{ rel: 'apple-touch-icon', href: '/icons/icon-180.png' },

@@ -3,21 +3,24 @@ import { useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { useI18n } from '@/i18n/provider'
+import type { MessageKey } from '@/i18n/messages'
 
 import type { PlayerController } from './use-player'
 
-// Each browser maker's own instructions.
-const cookieGuides = [
-	{ name: 'Safari on iPhone', url: 'https://support.apple.com/guide/iphone/browse-the-web-privately-iphb01fc3c85/ios' },
-	{ name: 'Safari on iPad', url: 'https://support.apple.com/guide/ipad/browse-the-web-privately-ipad8ea0fc1a/ipados' },
-	{ name: 'Safari on Mac', url: 'https://support.apple.com/guide/safari/sfri40732' },
-	{ name: 'Chrome', url: 'https://support.google.com/chrome/answer/95647' },
-	{ name: 'Firefox', url: 'https://support.mozilla.org/en-US/kb/enhanced-tracking-protection-firefox-desktop' },
-	{ name: 'Edge', url: 'https://support.microsoft.com/en-us/edge/learn-about-tracking-prevention-in-microsoft-edge' },
+// Each browser maker's own instructions. A browser's name is translated only where it says more than the name.
+const cookieGuides: Array<{ brand?: string; labelKey?: MessageKey; url: string }> = [
+	{ labelKey: 'chatHelp.safariIphone', url: 'https://support.apple.com/guide/iphone/browse-the-web-privately-iphb01fc3c85/ios' },
+	{ labelKey: 'chatHelp.safariIpad', url: 'https://support.apple.com/guide/ipad/browse-the-web-privately-ipad8ea0fc1a/ipados' },
+	{ labelKey: 'chatHelp.safariMac', url: 'https://support.apple.com/guide/safari/sfri40732' },
+	{ brand: 'Chrome', url: 'https://support.google.com/chrome/answer/95647' },
+	{ brand: 'Firefox', url: 'https://support.mozilla.org/en-US/kb/enhanced-tracking-protection-firefox-desktop' },
+	{ brand: 'Edge', url: 'https://support.microsoft.com/edge/learn-about-tracking-prevention-in-microsoft-edge' },
 ]
 
 export function HowToDialog({ player }: { player: PlayerController }) {
 	const bodyRef = useRef<HTMLDivElement>(null)
+	const { t, rich } = useI18n()
 
 	return (
 		<Dialog open={player.howToOpen} onOpenChange={player.setHowToOpen}>
@@ -37,71 +40,71 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 						<img src="/icons/icon-inverted.svg" alt="" width={64} height={64} className="mx-auto mb-3" />
 						Remote Jackbox Player
 					</DialogTitle>
-					<DialogDescription className="sr-only">How to play</DialogDescription>
+					<DialogDescription className="sr-only">{t('common.howToPlay')}</DialogDescription>
 					<h2 className="text-center text-sm font-medium uppercase">
-						Watch & play on <strong className="font-medium">one</strong> screen
+						{rich('howTo.tagline', { strong: (text) => <strong className="font-medium">{text}</strong> })}
 					</h2>
 					<p className="mt-4 text-center">
-						Easily find someone streaming Jackbox games and join in all from the same website. Get into a stream with under 8 viewers, where you are more likely to get a seat.
+						{t('howTo.summary')}
 					</p>
 					<ul className="mx-auto mt-4 flex max-w-fit flex-col gap-4 text-center">
 						<li>
 							📺
 							<br />
-							Find game sessions on Twitch
+							{t('howTo.featureFind')}
 						</li>
 						<li>
 							📱
 							<br />
-							Watch and play on your smartphone or tablet
+							{t('howTo.featurePhone')}
 						</li>
 						<li>
 							🤝🏼
 							<br />
-							Make new friends
+							{t('howTo.featureFriends')}
 						</li>
 						<li>
 							👾
 							<br />
-							Play games even if you don't own any
+							{t('howTo.featureNoGames')}
 						</li>
 					</ul>
-					<h2 className="mt-4 rounded bg-secondary p-1 text-center font-bold text-primary">How to play</h2>
-					<p className="text-center">Use the find feature in the menu to browse game sessions or have one picked for you (requires a Twitch account).</p>
-					<p className="text-center font-bold">OR</p>
-					<p className="text-center">Paste a stream URL in the field above.</p>
-					<p className="text-center font-bold">THEN</p>
+					<h2 className="mt-4 rounded bg-secondary p-1 text-center font-bold text-primary">{t('common.howToPlay')}</h2>
+					<p className="text-center">{t('howTo.stepFind')}</p>
+					<p className="text-center font-bold">{t('howTo.or')}</p>
+					<p className="text-center">{t('howTo.stepPaste')}</p>
+					<p className="text-center font-bold">{t('howTo.then')}</p>
+					<p className="text-center">{t('howTo.stepCode')}</p>
 					<p className="text-center">
-						Find or ask for the 4-letter room code.
+						{rich('howTo.stepEnter', {
+							link: (text) => (
+								<a href="#gameFrame" className="game-pane-btn" onClick={(event) => {
+									event.preventDefault()
+									player.onShowGame()
+								}}>
+									{text}
+								</a>
+							),
+						})}
 					</p>
-					<p className="text-center">
-						Enter the room code in the Jackbox{' '}
-						<a href="#gameFrame" className="game-pane-btn" onClick={(event) => {
-							event.preventDefault()
-							player.onShowGame()
-						}}>
-							game pane
-						</a>
-						.
-					</p>
-					<p className="text-center">Game on!</p>
+					<p className="text-center">{t('howTo.gameOn')}</p>
 					<section id="chatHelp" aria-labelledby="chatHelpTitle" className="mt-4 flex flex-col gap-4 text-center">
 						<h2 id="chatHelpTitle" className="rounded bg-secondary p-1 font-bold text-primary">
-							Chat or follow not working?
+							{t('chatHelp.title')}
 						</h2>
-						<p>If chat asks to use cookies, choose Grant storage access, then allow it.</p>
+						<p>{t('chatHelp.storage')}</p>
 						<p>
-							In Brave, tap the lion icon by the address bar and turn Shields off for this site.{' '}
+							{t('chatHelp.brave')}{' '}
 							<a href="https://support.brave.app/hc/en-us/articles/360023646212" target="_blank" rel="noopener noreferrer">
-								Brave's guide
+								{t('chatHelp.braveGuide')}
 							</a>
 						</p>
-						<p>In other browsers, check that cookies are not blocked for this site:</p>
+						<p>{t('chatHelp.others')}</p>
 						<ul className="flex flex-wrap justify-center gap-x-4 gap-y-1">
 							{cookieGuides.map((guide) => (
-								<li key={guide.name}>
+								<li key={guide.url}>
 									<a href={guide.url} target="_blank" rel="noopener noreferrer">
-										{guide.name}
+										{guide.labelKey ? t(guide.labelKey) : guide.brand}
 									</a>
 								</li>
 							))}
@@ -110,19 +113,22 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 					<div className="mt-8 flex flex-col items-center gap-4">
 						<Button asChild variant="secondary" className="rounded-full no-underline">
 							<a href="https://github.com/yak-was-here/remote-jackbox-player/issues/new/choose" target="_blank" rel="noopener noreferrer">
-								Report a <Bug data-icon="inline-end" />
+								{t('howTo.report')} <Bug data-icon="inline-end" />
 							</a>
 						</Button>
 						<Button asChild variant="outline" className="rounded-full text-foreground no-underline">
-							<a aria-label="About this project" href="https://www.yak-was-here.com/work/remote-jackbox-player" target="_blank" rel="noopener noreferrer">
-								About this <SquareText data-icon="inline-end" />
+							<a aria-label={t('howTo.aboutLabel')} href="https://www.yak-was-here.com/work/remote-jackbox-player" target="_blank" rel="noopener noreferrer">
+								{t('howTo.about')} <SquareText data-icon="inline-end" />
 							</a>
 						</Button>
 						<p className="text-center">
-							Created by{' '}
-							<a href="https://www.yak-was-here.com/" target="_blank" rel="noopener noreferrer">
-								yak
-							</a>
+							{rich('howTo.createdBy', {
+								link: (text) => (
+									<a href="https://www.yak-was-here.com/" target="_blank" rel="noopener noreferrer">
+										{text}
+									</a>
+								),
+							})}
 							<br />
 							<a href="https://x.com/yak_was_here" target="_blank" rel="noopener noreferrer">
 								X

@@ -1,14 +1,17 @@
-import { HeadContent, Scripts, createRootRoute, useRouter } from '@tanstack/react-router'
+import { HeadContent, Scripts, createRootRouteWithContext, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
+import type { Locale } from '@/i18n/locales'
+import { en } from '@/i18n/messages/en'
+import { I18nProvider, useI18n } from '@/i18n/provider'
 
 import appCss from '../input.css?url'
 import { analyticsScripts } from '../lib/analytics'
 import { consumeOauthCallbackScript } from '../lib/twitch'
 
-const description =
-	"Easily find someone streaming Jackbox games and join in all from the same website. Get into a stream with under 8 viewers, where you are more likely to get a seat."
+// The head stays English whatever the page's language: there is one address to index and share.
+const description = en['howTo.summary']
 
 // SEO only. The player never navigates here. In-app links, copied share URLs, and the Twitch redirect use the current origin.
 const PRODUCTION_ORIGIN = 'https://remote-jackbox-player.yak-was-here.com'
@@ -16,7 +19,7 @@ const PRODUCTION_ORIGIN = 'https://remote-jackbox-player.yak-was-here.com'
 const SHARE_IMAGE = `${PRODUCTION_ORIGIN}/share.png`
 const SHARE_IMAGE_ALT = 'Remote Jackbox Player, with its jack logo'
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{ locale: Locale }>()({
 	head: () => ({
 		meta: [
 			{ charSet: 'utf-8' },
@@ -63,37 +66,55 @@ export const Route = createRootRoute({
 })
 
 function NotFound() {
+	const { t } = useI18n()
+
 	return (
 		<main className="how-to-pane flex h-dvh w-screen flex-col items-center justify-center gap-4 px-6 text-center text-lg">
-			<h1 className="text-3xl font-bold">Page not found</h1>
-			<p>That page is not part of Remote Jackbox Player.</p>
+			<h1 className="text-3xl font-bold">{t('notFound.title')}</h1>
+			<p>{t('notFound.body')}</p>
 			<Button asChild variant="secondary" className="rounded-full">
-				<a href="/">Back home</a>
+				<a href="/">{t('notFound.home')}</a>
 			</Button>
 		</main>
 	)
 }
 
-function RootDocument({ children }: { children: ReactNode }) {
-	const nonce = useRouter().options.ssr?.nonce
+function NoScript() {
+	const { t, rich } = useI18n()
+
 	return (
-		<html lang="en">
+		<noscript>
+			<h1 className="pt-4 text-center text-3xl font-bold">{t('noScript.title')}</h1>
+			<p className="m-4 text-center">
+				{rich('noScript.body', {
+					link: (text) => (
+						<a href="https://www.whatismybrowser.com/guides/how-to-enable-javascript/" target="_blank" rel="noopener noreferrer">
+							{text}
+						</a>
+					),
+				})}
+			</p>
+		</noscript>
+	)
+}
+
+function RootDocument({ children }: { children: ReactNode }) {
+	const router = useRouter()
+	const nonce = router.options.ssr?.nonce
+	const { locale } = router.options.context
+	return (
+		<html lang={locale}>
 			<head>
 				<script nonce={nonce} dangerouslySetInnerHTML={{ __html: consumeOauthCallbackScript }} />
+				{/* What the browser renders in first, to match what the server sent. */}
+				<meta name="rjp-locale" content={locale} />
 				<HeadContent />
 			</head>
 			<body>
-				<noscript>
-					<h1 className="pt-4 text-center text-3xl font-bold">Uhhhhh...</h1>
-					<p className="m-4 text-center">
-						...yeah you're gonna need JavaScript to enjoy this. Please{' '}
-						<a href="https://www.whatismybrowser.com/guides/how-to-enable-javascript/" target="_blank" rel="noopener noreferrer">
-							enable JavaScript
-						</a>{' '}
-						so you don't miss out!
-					</p>
-				</noscript>
-				{children}
+				<I18nProvider initialLocale={locale}>
+					<NoScript />
+					{children}
+				</I18nProvider>
 				<Scripts />
 			</body>
 		</html>

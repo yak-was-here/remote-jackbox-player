@@ -1,3 +1,4 @@
+import { Languages } from 'lucide-react'
 import { useRef } from 'react'
 
 import {
@@ -17,24 +18,68 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
-import { isViewId, VIEWER_LIMITS, type ViewerLimit, type ViewId } from '@/lib/storage'
+import { isLocale, LOCALE_NAMES, LOCALES, matchLocale } from '@/i18n/locales'
+import type { MessageKey } from '@/i18n/messages'
+import { useI18n } from '@/i18n/provider'
+import { isViewId, VIEW_IDS, VIEWER_LIMITS, type ViewerLimit, type ViewId } from '@/lib/storage'
 import { cn } from '@/lib/utils'
 
 import { TwitchGlyph } from './twitch-glyph'
 import type { PlayerController } from './use-player'
 
-const layouts: Array<{ value: ViewId; label: string }> = [
-	{ value: 'swap', label: 'Swap' },
-	{ value: 'split', label: 'Split' },
-	{ value: 'scroll', label: 'Scroll' },
-	{ value: 'swipe', label: 'Swipe' },
-]
+const layoutLabels: Record<ViewId, MessageKey> = {
+	swap: 'settings.layoutSwap',
+	split: 'settings.layoutSplit',
+	scroll: 'settings.layoutScroll',
+	swipe: 'settings.layoutSwipe',
+}
 
-const viewerLimitLabel = (limit: ViewerLimit) => (limit === null ? 'No preference' : `${limit} or less`)
+// The order they are listed in.
+const layouts: ViewId[] = ['swap', ...VIEW_IDS.filter((view) => view !== 'swap')]
+
+/**
+ * First in Settings, so it can be found by someone who cannot read the current language.
+ * Its own component so it renders only while the dialog is open, when `navigator` is the browser's.
+ */
+function LanguageSetting() {
+	const { t, preference, setPreference } = useI18n()
+
+	return (
+		<div id="languageSetting" className="flex flex-col gap-2">
+			<div className="flex flex-col gap-1">
+				<Label htmlFor="languageSelect">
+					<Languages className="size-4" aria-hidden="true" />
+					{t('settings.language')}
+				</Label>
+				<p className="text-muted-foreground">{t('settings.languageHelp')}</p>
+			</div>
+			<Select
+				value={preference}
+				onValueChange={(value) => {
+					if (value === 'device' || isLocale(value)) setPreference(value)
+				}}
+			>
+				<SelectTrigger id="languageSelect" className="w-full">
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent position="popper" align="start">
+					<SelectItem value="device">{t('settings.languageDevice', { language: LOCALE_NAMES[matchLocale(navigator.languages)] })}</SelectItem>
+					{LOCALES.map((id) => (
+						<SelectItem key={id} value={id} lang={id}>
+							{LOCALE_NAMES[id]}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+		</div>
+	)
+}
 
 export function SettingsDialog({ player }: { player: PlayerController }) {
 	const layoutRef = useRef<HTMLButtonElement>(null)
 	const viewersRef = useRef<HTMLDivElement>(null)
+	const { t } = useI18n()
+	const viewerLimitLabel = (limit: ViewerLimit) => (limit === null ? t('settings.viewersNoPreference') : t('settings.viewersLimit', { count: limit }))
 
 	return (
 		<Dialog open={player.settingsOpen} onOpenChange={player.setSettingsOpen}>
@@ -49,19 +94,20 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 				}}
 			>
 				<DialogHeader>
-					<DialogTitle>Settings</DialogTitle>
-					<DialogDescription className="sr-only">Saved on this device.</DialogDescription>
+					<DialogTitle>{t('settings.title')}</DialogTitle>
+					<DialogDescription className="sr-only">{t('settings.description')}</DialogDescription>
 				</DialogHeader>
 				{/* Only this scrolls, so the title and close button stay. The padding leaves room for focus rings and the switches' wider tap area. */}
 				<div id="settingsBody" className="-mx-4 -my-2 flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-2">
+					<LanguageSetting />
 					<div
 						id="layoutSetting"
 						data-highlighted={player.highlighted === 'layout' || undefined}
 						className={cn('-m-2 flex items-start justify-between gap-4 rounded-lg p-2', player.highlighted === 'layout' && 'highlight-flash')}
 					>
 						<div className="flex flex-col gap-1">
-							<Label htmlFor="layoutSelect">Layout</Label>
-							<p className="text-muted-foreground">By default, phones use Swap and larger screens use Split. A layout you pick is remembered.</p>
+							<Label htmlFor="layoutSelect">{t('settings.layout')}</Label>
+							<p className="text-muted-foreground">{t('settings.layoutHelp')}</p>
 						</div>
 						<Select
 							value={player.view}
@@ -69,13 +115,13 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 								if (isViewId(value)) player.onSelectView(value)
 							}}
 						>
-							<SelectTrigger id="layoutSelect" ref={layoutRef} className="w-24 shrink-0">
+							<SelectTrigger id="layoutSelect" ref={layoutRef} className="w-fit min-w-24 shrink-0">
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent position="popper" align="end">
-								{layouts.map((layout) => (
-									<SelectItem key={layout.value} value={layout.value}>
-										{layout.label}
+								{layouts.map((view) => (
+									<SelectItem key={view} value={view}>
+										{t(layoutLabels[view])}
 									</SelectItem>
 								))}
 							</SelectContent>
@@ -89,9 +135,9 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 					>
 						<div className="flex flex-col gap-1">
 							<span id="viewerLimitLabel" className="font-medium">
-								Prefer streams with this many viewers
+								{t('settings.viewers')}
 							</span>
-							<p className="text-muted-foreground">The find feature picks these first, where you are more likely to get a seat.</p>
+							<p className="text-muted-foreground">{t('settings.viewersHelp')}</p>
 						</div>
 						<Slider
 							id="viewerLimitSlider"
@@ -113,8 +159,8 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 					</div>
 					<div className="flex items-start justify-between gap-4">
 						<div className="flex flex-col gap-1">
-							<Label htmlFor="includeNaughtySwitch">Include The Jackbox Naughty Pack</Label>
-							<p className="text-muted-foreground">The find feature skips them while this is off.</p>
+							<Label htmlFor="includeNaughtySwitch">{t('settings.naughty')}</Label>
+							<p className="text-muted-foreground">{t('settings.naughtyHelp')}</p>
 						</div>
 						<Switch id="includeNaughtySwitch" checked={player.includeNaughty} onCheckedChange={player.onIncludeNaughty} />
 					</div>
@@ -122,46 +168,46 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 					{player.canFullscreen ? (
 						<div className="flex items-start justify-between gap-4">
 							<div className="flex flex-col gap-1">
-								<Label htmlFor="askFullscreenSwitch">Ask to play in full screen</Label>
-								<p className="text-muted-foreground">Asks each time the app is opened.</p>
+								<Label htmlFor="askFullscreenSwitch">{t('settings.askFullscreen')}</Label>
+								<p className="text-muted-foreground">{t('settings.askFullscreenHelp')}</p>
 							</div>
 							<Switch id="askFullscreenSwitch" checked={player.askFullscreen} onCheckedChange={player.onAskFullscreen} />
 						</div>
 					) : null}
 					<div className="flex items-center justify-between gap-4">
-						<Label htmlFor="invertUiSwitch">Invert UI</Label>
+						<Label htmlFor="invertUiSwitch">{t('settings.invertUi')}</Label>
 						<Switch id="invertUiSwitch" checked={player.invertUi} onCheckedChange={player.onInvertUi} />
 					</div>
 					<div className="flex items-center justify-between gap-4">
 						<div className="flex flex-col gap-1">
-							<span className="font-medium">Twitch</span>
-							<p className="text-muted-foreground">{player.authed ? 'Connected' : 'Not connected'}</p>
+							<span className="font-medium">{t('settings.twitch')}</span>
+							<p className="text-muted-foreground">{t(player.authed ? 'settings.connected' : 'settings.notConnected')}</p>
 						</div>
 						{player.authed ? (
 							<Button id="disconnectTwitchButton" type="button" size="sm" variant="outline" onClick={() => void player.onRevoke()}>
-								Disconnect
+								{t('settings.disconnect')}
 							</Button>
 						) : (
 							<Button id="connectTwitchButton" type="button" size="sm" onClick={player.onConnect}>
-								Connect <TwitchGlyph data-icon="inline-end" />
+								{t('common.connect')} <TwitchGlyph data-icon="inline-end" />
 							</Button>
 						)}
 					</div>
 					<AlertDialog>
 						<AlertDialogTrigger asChild>
 							<Button id="resetSettingsButton" type="button" size="sm" variant="destructive">
-								Reset settings
+								{t('settings.reset')}
 							</Button>
 						</AlertDialogTrigger>
 						<AlertDialogContent>
 							<AlertDialogHeader>
-								<AlertDialogTitle>Reset settings?</AlertDialogTitle>
-								<AlertDialogDescription>Every setting goes back to its default. Twitch stays connected.</AlertDialogDescription>
+								<AlertDialogTitle>{t('settings.resetTitle')}</AlertDialogTitle>
+								<AlertDialogDescription>{t('settings.resetBody')}</AlertDialogDescription>
 							</AlertDialogHeader>
 							<AlertDialogFooter>
-								<AlertDialogCancel>Cancel</AlertDialogCancel>
+								<AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
 								<AlertDialogAction variant="destructive" onClick={player.onResetSettings}>
-									Reset
+									{t('settings.resetConfirm')}
 								</AlertDialogAction>
 							</AlertDialogFooter>
 						</AlertDialogContent>

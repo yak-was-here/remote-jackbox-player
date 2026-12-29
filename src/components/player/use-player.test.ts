@@ -139,10 +139,28 @@ describe('usePlayer layouts', () => {
 	})
 })
 
+describe('usePlayer languages', () => {
+	it('lists the app language until a choice is made, and forgets the choice on reset', () => {
+		const { result } = renderPlayer()
+		expect(result.current.languageFilter).toEqual(['en'])
+		act(() => result.current.onFindLanguage('de'))
+		expect(result.current.languageFilter).toEqual(['en', 'de'])
+		expect(localStorage.getItem(STORAGE_KEYS.findLanguages)).toBe('en,de')
+		act(() => result.current.onFindLanguage('any'))
+		expect(localStorage.getItem(STORAGE_KEYS.findLanguages)).toBe('any')
+
+		localStorage.setItem(STORAGE_KEYS.language, 'fr')
+		act(() => result.current.onResetSettings())
+		expect(result.current.languageFilter).toEqual(['en'])
+		expect(localStorage.getItem(STORAGE_KEYS.findLanguages)).toBeNull()
+		expect(localStorage.getItem(STORAGE_KEYS.language)).toBeNull()
+	})
+})
+
 describe('usePlayer failed Twitch sign-in', () => {
 	it.each([
 		['access_denied', null],
-		['server_error', 'Twitch sign-in failed. Please try again.'],
+		['server_error', 'status.signInFailed'],
 	])('drops a pending find after %s', (error, message) => {
 		localStorage.setItem(STORAGE_KEYS.afterAuthAction, 'find ')
 		returnFromTwitch(error)

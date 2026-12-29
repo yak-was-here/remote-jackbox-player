@@ -35,14 +35,14 @@ declare global {
  * The video's place and the chat, as two frames. Twitch only starts a video that nothing covers,
  * and the app's buttons float over the lower part of the pane, which is chat.
  */
-export function twitchFrames(channel: string, parent: string): HTMLDivElement {
+export function twitchFrames(channel: string, parent: string, chatTitle: string): HTMLDivElement {
 	const video = document.createElement('div')
 	video.id = 'twitchVideo'
 	video.className = 'twitch-video'
 	// A new frame each time: changing the address of an old one would add to the back button's history.
 	const chat = document.createElement('iframe')
 	chat.id = 'twitchChat'
-	chat.title = 'Stream chat'
+	chat.title = chatTitle
 	chat.className = 'twitch-chat'
 	chat.src = `https://www.twitch.tv/embed/${encodeURIComponent(channel)}/chat?parent=${encodeURIComponent(parent)}&darkpopout`
 	// The app puts its resize handle in here.

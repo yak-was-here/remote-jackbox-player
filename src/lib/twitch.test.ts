@@ -10,7 +10,6 @@ import {
 	createOauthState,
 	gamesFor,
 	NAUGHTY_PACK_ID,
-	formatViewerCount,
 	hasFollowScope,
 	isLowViewerStream,
 	mergeStreams,
@@ -186,12 +185,6 @@ describe('helix parsing', () => {
 		expect(advanceCursor(seen, null)).toBeNull()
 		expect(pickRandomItem([stream()], () => 0)?.user_login).toBe('coolname')
 		expect(pickRandomItem([], () => 0)).toBeNull()
-	})
-
-	it('formats viewer counts the way the list and title did', () => {
-		expect(formatViewerCount(0)).toBe('No viewers')
-		expect(formatViewerCount(1)).toBe('1 viewer')
-		expect(formatViewerCount(1200)).toBe('1,200 viewers')
 	})
 })
 

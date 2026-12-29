@@ -1,5 +1,6 @@
 import type { PointerEvent } from 'react'
 
+import { useI18n } from '@/i18n/provider'
 import { clampSplit, DEFAULT_SPLIT, DIVIDER_PX, SPLIT_KEY_STEP } from '@/lib/split'
 
 import { useDivider } from './use-divider'
@@ -22,6 +23,7 @@ function ratioAt(event: PointerEvent<HTMLDivElement>): number {
 }
 
 export function SplitDivider({ player }: { player: PlayerController }) {
+	const { t } = useI18n()
 	const handlers = useDivider({
 		onDrag: (event, done) => player.onSplit(ratioAt(event), done),
 		onStep: (direction, divider) => {
@@ -36,7 +38,7 @@ export function SplitDivider({ player }: { player: PlayerController }) {
 			id="splitDivider"
 			role="separator"
 			tabIndex={0}
-			aria-label="Resize panes"
+			aria-label={t('pane.resize')}
 			aria-valuemin={0}
 			aria-valuemax={100}
 			aria-valuenow={Math.round(player.splitRatio * 100)}

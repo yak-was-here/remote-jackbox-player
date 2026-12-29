@@ -11,8 +11,7 @@ export function StartPane({ player }: { player: PlayerController }) {
 		<div id="startPane" className="absolute inset-0 overflow-y-auto">
 			<div className="flex min-h-full flex-col items-center justify-center gap-4 px-12 py-6 text-center text-lg">
 				<h1 className="text-3xl font-bold">
-					🎮
-					<br />
+					<img src="/icons/icon-inverted.svg" alt="" width={64} height={64} className="mx-auto mb-3" />
 					Remote Jackbox Player
 				</h1>
 				<p className="max-w-sm">Enter a stream URL above, or connect to Twitch and use the find feature.</p>

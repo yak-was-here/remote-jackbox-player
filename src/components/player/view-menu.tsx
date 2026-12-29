@@ -1,4 +1,4 @@
-import { CircleHelp, LayoutPanelLeft, Maximize, Menu, Minimize, RotateCw, Search, Settings, X, type LucideIcon } from 'lucide-react'
+import { CircleHelp, LayoutPanelLeft, Maximize, Minimize, RotateCw, Search, Settings, X, type LucideIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -77,11 +77,11 @@ export function ViewMenu({ player }: { player: PlayerController }) {
 					'player-control pointer-events-auto rounded-none [@media(max-height:360px)]:h-8 aria-expanded:bg-accent aria-expanded:text-accent-foreground aria-expanded:shadow-inner',
 					// On the left it is beside the video, which its shadow must not reach.
 					!onRight && 'shadow-none',
-					onRight ? (player.menuOpen ? 'rounded-bl' : 'rounded-l') : player.menuOpen ? 'rounded-br' : 'rounded-r',
+					player.menuOpen && (onRight ? 'rounded-bl' : 'rounded-br'),
 				)}
 				onClick={player.onMenu}
 			>
-				{player.menuOpen ? <X /> : <Menu />}
+				{player.menuOpen ? <X /> : <img src="/icons/jack.svg" alt="" className="size-full" />}
 			</Button>
 		</div>
 	)

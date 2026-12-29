@@ -23,8 +23,7 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 				{/* Starts below the close button, which stays put while this scrolls. */}
 				<div ref={bodyRef} id="howToBody" tabIndex={-1} className="flex min-h-0 flex-col gap-4 overflow-y-auto px-8 pb-4 outline-none">
 					<DialogTitle className="text-center text-3xl leading-tight font-bold">
-						🎮
-						<br />
+						<img src="/icons/icon-inverted.svg" alt="" width={64} height={64} className="mx-auto mb-3" />
 						Remote Jackbox Player
 					</DialogTitle>
 					<DialogDescription className="sr-only">How to play</DialogDescription>

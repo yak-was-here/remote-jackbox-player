@@ -71,6 +71,9 @@ import { PHONE_QUERY, startingView } from '@/lib/views'
 
 export const PEEK_MS = 1250
 
+// Narrower than this, the control labels reach across the instructions.
+export const NARROW_QUERY = '(max-width: 767px)'
+
 // The least time from one Refresh to the next, so Twitch is not asked over and over.
 export const REFRESH_COOLDOWN_MS = 5000
 
@@ -169,6 +172,7 @@ export function usePlayer(search: PlayerSearch) {
 	const [chatShare, setChatShare] = useState<{ wide: number | null; tall: number | null }>({ wide: null, tall: null })
 	const [uiOpen, setUiOpen] = useState(true)
 	// A visit without a stream starts with the menu closed, and Find in front.
+	const [narrow, setNarrow] = useState(false)
 	const [menuOpen, setMenuOpen] = useState(initialUrl !== '')
 	const [shareNotice, setShareNotice] = useState(false)
 	const [findOpen, setFindOpen] = useState(false)
@@ -405,6 +409,10 @@ export function usePlayer(search: PlayerSearch) {
 		setFindLanguages(readFindLanguages(local))
 		setAskFullscreen(readAskFullscreen(local))
 		phone.addEventListener('change', applyView)
+		const narrowScreen = window.matchMedia(NARROW_QUERY)
+		const applyNarrow = () => setNarrow(narrowScreen.matches)
+		applyNarrow()
+		narrowScreen.addEventListener('change', applyNarrow)
 
 		// Offered on phones and tablets. An iPhone cannot do it, and a computer has its own key.
 		const offerFullscreen = Boolean(document.fullscreenEnabled) && window.matchMedia('(pointer: coarse)').matches
@@ -517,6 +525,7 @@ export function usePlayer(search: PlayerSearch) {
 			window.removeEventListener('blur', onBlur)
 			window.clearInterval(focusCheck)
 			phone.removeEventListener('change', applyView)
+			narrowScreen.removeEventListener('change', applyNarrow)
 			document.removeEventListener('fullscreenchange', onFullscreenChange)
 			window.clearInterval(interval)
 			document.removeEventListener('visibilitychange', onVisible)
@@ -581,6 +590,7 @@ export function usePlayer(search: PlayerSearch) {
 		barOpen: uiOpen || draft === '',
 		menuOpen,
 		hintsOpen,
+		startBlurred: hintsOpen && narrow,
 		howToOpen,
 		chatHelpWanted,
 		settingsOpen,

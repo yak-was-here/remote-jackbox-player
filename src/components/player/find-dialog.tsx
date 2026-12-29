@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PAGE_SIZE } from '@/lib/paging'
 import { STREAM_SORTS, type StreamGrouping, type StreamSort } from '@/lib/storage'
@@ -201,7 +202,8 @@ export function FindDialog({ player }: { player: PlayerController }) {
 					<DialogDescription className="sr-only">Live Jackbox streams on Twitch.</DialogDescription>
 				</DialogHeader>
 				{/* Only this scrolls, so the title and close button stay. */}
-				<div id="findBody" className="-mx-4 -my-2 flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-2">
+				<div className="-mx-4 -my-2 flex min-h-0 flex-col">
+				<ScrollArea id="findBody" className="px-4 py-2">
 					{player.authed ? (
 						<>
 							<div className="flex flex-col gap-1">
@@ -257,6 +259,7 @@ export function FindDialog({ player }: { player: PlayerController }) {
 							</Button>
 						</div>
 					)}
+				</ScrollArea>
 				</div>
 			</DialogContent>
 		</Dialog>

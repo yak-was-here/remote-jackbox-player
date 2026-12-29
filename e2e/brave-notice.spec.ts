@@ -13,7 +13,16 @@ async function load(page: Page) {
 	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/, { timeout: 15_000 })
 }
 
-const notice = (page: Page) => page.getByRole('alertdialog', { name: 'Chat and follow may not work in Brave' })
+/** The menu may be open already, or have closed itself. */
+async function openSettings(page: Page) {
+	const menu = page.locator('#menuButton')
+	await expect(async () => {
+		if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click()
+		await page.locator('#settingsButton').click({ timeout: 2000 })
+	}).toPass()
+}
+
+const notice = (page: Page) => page.getByRole('alertdialog', { name: "Twitch sign-in can't finish in Brave" })
 
 test('tells a Brave user once, after the full screen question', async ({ page, isMobile }) => {
 	await open(page)
@@ -23,7 +32,7 @@ test('tells a Brave user once, after the full screen question', async ({ page, i
 		await expect(page.locator('#braveNotice')).toHaveCount(0)
 		await page.getByRole('button', { name: 'Not now' }).click()
 	}
-	await page.getByRole('button', { name: 'OK' }).click()
+	await page.getByRole('button', { name: 'Ignore' }).click()
 	await expect(notice(page)).toHaveCount(0)
 	await load(page)
 	if (isMobile) await page.getByRole('button', { name: 'Not now' }).click()
@@ -34,8 +43,22 @@ test('tells a Brave user once, after the full screen question', async ({ page, i
 test('takes someone to the help, and does not come back', async ({ page, isMobile }) => {
 	await open(page)
 	if (isMobile) await page.getByRole('button', { name: 'Not now' }).click()
-	await page.getByRole('button', { name: 'Show me how' }).click()
-	await expect(page.getByRole('heading', { name: 'Chat or follow not working?' })).toBeInViewport()
+	await page.getByRole('button', { name: 'Fix it' }).click()
+	await expect(page.getByRole('heading', { name: 'Stuck logging in to Twitch?' })).toBeInViewport()
+	expect(await page.evaluate(() => localStorage.getItem('rjp-braveNotice'))).toBe('false')
+})
+
+test('can be brought back from the settings', async ({ page, isMobile }) => {
+	await open(page)
+	if (isMobile) await page.getByRole('button', { name: 'Not now' }).click()
+	await page.getByRole('button', { name: 'Ignore' }).click()
+	await openSettings(page)
+	await page.locator('#showBraveNoticeButton').click()
+	await expect(page.locator('#settings')).toHaveCount(0)
+	await expect(notice(page)).toBeVisible()
+	expect(await page.evaluate(() => localStorage.getItem('rjp-braveNotice'))).toBe('true')
+	await page.getByRole('button', { name: 'Fix it' }).click()
+	await expect(page.getByRole('heading', { name: 'Stuck logging in to Twitch?' })).toBeInViewport()
 	expect(await page.evaluate(() => localStorage.getItem('rjp-braveNotice'))).toBe('false')
 })
 
@@ -44,4 +67,7 @@ test('says nothing in other browsers', async ({ page, isMobile }) => {
 	if (isMobile) await page.getByRole('button', { name: 'Not now' }).click()
 	await page.waitForTimeout(500)
 	await expect(page.getByRole('alertdialog')).toHaveCount(0)
+	await openSettings(page)
+	await expect(page.locator('#settings')).toBeVisible()
+	await expect(page.locator('#showBraveNoticeButton')).toHaveCount(0)
 })

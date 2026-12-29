@@ -689,7 +689,7 @@ test('can be added to a home screen without the browser bar', async ({ page, req
 	}
 })
 
-test('keeps the close button in place while a dialog scrolls', async ({ page }) => {
+test('shows a scrollbar, and keeps the close button in place, while a dialog scrolls', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 360 })
 	await openReadyPlayer(page)
 	for (const [button, dialog, body] of [
@@ -700,6 +700,9 @@ test('keeps the close button in place while a dialog scrolls', async ({ page }) 
 		await page.locator(button).click()
 		const close = page.locator(dialog).getByRole('button', { name: 'Close' })
 		await expect(close).toBeInViewport()
+		// Drawn by the page, so it is there on phones too, and only ever up and down.
+		await expect(page.locator(`${dialog} [data-slot="scroll-area-scrollbar"][data-orientation="vertical"]`)).toBeVisible()
+		expect(await page.locator(body).evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
 		// Let the dialog finish opening.
 		await page.waitForTimeout(300)
 		const before = await close.boundingBox()
@@ -712,6 +715,15 @@ test('keeps the close button in place while a dialog scrolls', async ({ page }) 
 		await close.click()
 		await expect(page.locator(dialog)).toHaveCount(0)
 	}
+})
+
+test('opens the find feature from the How-to', async ({ page }) => {
+	await openReadyPlayer(page)
+	await openViewMenu(page)
+	await page.locator('#howToButton').click()
+	await page.locator('#howToFindButton').click()
+	await expect(page.getByRole('dialog', { name: 'Find a stream' })).toBeVisible()
+	await expect(page.locator('#howTo')).toHaveCount(0)
 })
 
 test('flashes the layout setting, without a sideways scroll', async ({ page }) => {

@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
@@ -53,7 +54,8 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 					<DialogDescription className="sr-only">Saved on this device.</DialogDescription>
 				</DialogHeader>
 				{/* Only this scrolls, so the title and close button stay. The padding leaves room for focus rings and the switches' wider tap area. */}
-				<div id="settingsBody" className="-mx-4 -my-2 flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-2">
+				<div className="-mx-4 -my-2 flex min-h-0 flex-col">
+				<ScrollArea id="settingsBody" className="px-4 py-2">
 					<div
 						id="layoutSetting"
 						data-highlighted={player.highlighted === 'layout' || undefined}
@@ -147,6 +149,18 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 							</Button>
 						)}
 					</div>
+					{/* The notice is only ever about Brave. */}
+					{player.isBrave ? (
+						<div className="flex items-center justify-between gap-4">
+							<div className="flex flex-col gap-1">
+								<span className="font-medium">Brave sign-in help</span>
+								<p className="text-muted-foreground">Shows the notice about Twitch sign-in again.</p>
+							</div>
+							<Button id="showBraveNoticeButton" type="button" size="sm" variant="outline" onClick={player.onShowBraveNotice}>
+								Show
+							</Button>
+						</div>
+					) : null}
 					<AlertDialog>
 						<AlertDialogTrigger asChild>
 							<Button id="resetSettingsButton" type="button" size="sm" variant="destructive">
@@ -166,6 +180,7 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 							</AlertDialogFooter>
 						</AlertDialogContent>
 					</AlertDialog>
+				</ScrollArea>
 				</div>
 			</DialogContent>
 		</Dialog>

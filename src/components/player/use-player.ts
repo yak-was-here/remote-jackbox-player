@@ -157,6 +157,7 @@ export function usePlayer(search: PlayerSearch) {
 	const [menuOpen, setMenuOpen] = useState(true)
 	const [shareNotice, setShareNotice] = useState(false)
 	const [findOpen, setFindOpen] = useState(false)
+	const [isBrave, setIsBrave] = useState(false)
 	const [refreshing, setRefreshing] = useState(false)
 	const [refreshHeld, setRefreshHeld] = useState(false)
 	const [browse, setBrowse] = useState<Browse>({ status: 'loading' })
@@ -385,6 +386,7 @@ export function usePlayer(search: PlayerSearch) {
 		// Browsers only go full screen from a tap, so ask on every load, unless told not to or opened from a home screen.
 		const installed = offerFullscreen && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
 		if (offerFullscreen && !installed && readAskFullscreen(local)) setFullscreenPrompt(true)
+		setIsBrave('brave' in navigator)
 		if (readBraveNotice(local) && 'brave' in navigator) setOnBrave(true)
 		const onFullscreenChange = () => setFullscreen(document.fullscreenElement !== null)
 		document.addEventListener('fullscreenchange', onFullscreenChange)
@@ -571,6 +573,7 @@ export function usePlayer(search: PlayerSearch) {
 		height,
 		fullscreenPrompt,
 		braveNotice,
+		isBrave,
 		askFullscreen,
 		canFullscreen,
 		fullscreen,
@@ -627,10 +630,21 @@ export function usePlayer(search: PlayerSearch) {
 			setChatHelpWanted(true)
 			setHowToOpen(true)
 		},
+		/** Forgets that the notice was closed, and puts it back up. */
+		onShowBraveNotice() {
+			const store = browserLocalStorage()
+			if (store) writeBraveNotice(store, true)
+			setSettingsOpen(false)
+			setOnBrave(true)
+		},
 		onFullscreenPrompt(open: boolean) {
 			setFullscreenPrompt(open)
 		},
 		onFind() {
+			setFindOpen(true)
+		},
+		onHowToFind() {
+			setHowToOpen(false)
 			setFindOpen(true)
 		},
 		onFindOpenChange(open: boolean) {

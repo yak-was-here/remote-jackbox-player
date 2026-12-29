@@ -21,6 +21,8 @@ export const Route = createRootRoute({
 		meta: [
 			{ charSet: 'utf-8' },
 			{ name: 'viewport', content: 'width=device-width, initial-scale=1' },
+			// The browser's own bar, in the teal at the top of the app. Same as the manifest.
+			{ name: 'theme-color', content: '#134e4a' },
 			{ title: 'Remote Jackbox Player' },
 			// Added to a home screen, the site opens without the browser bar.
 			{ name: 'mobile-web-app-capable', content: 'yes' },

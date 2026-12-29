@@ -41,38 +41,16 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 					<p className="mt-4 text-center">
 						Easily find someone streaming Jackbox games and join in all from the same website. Get into a stream with under 8 viewers, where you are more likely to get a seat.
 					</p>
-					<ul className="mx-auto mt-4 flex max-w-fit flex-col gap-4 text-center">
-						<li>
-							📺
-							<br />
-							Find game sessions on Twitch
-						</li>
-						<li>
-							📱
-							<br />
-							Watch and play on your smartphone or tablet
-						</li>
-						<li>
-							🤝🏼
-							<br />
-							Make new friends
-						</li>
-						<li>
-							👾
-							<br />
-							Play games even if you don't own any
-						</li>
-					</ul>
 					<h2 className="mt-4 rounded bg-secondary p-1 text-center font-bold text-primary">How to play</h2>
 					<p className="text-center">
 						Use{' '}
 						<Button id="howToFindButton" type="button" size="sm" variant="secondary" className="mx-1 rounded-full align-middle" onClick={player.onHowToFind}>
 							<Search data-icon="inline-start" /> Find
 						</Button>{' '}
-						to browse game sessions or have one picked for you (requires a Twitch account).
+						to browse sessions or have one picked for you (requires a Twitch account).
 					</p>
 					<p className="text-center font-bold">OR</p>
-					<p className="text-center">Paste a stream URL into the bar at the top of the screen. Open the menu if the bar is hidden.</p>
+					<p className="text-center">Paste a stream URL into the bar.</p>
 					<p className="text-center font-bold">THEN</p>
 					<p className="text-center">
 						Find or ask for the 4-letter room code.
@@ -87,7 +65,6 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 						</a>
 						.
 					</p>
-					<p className="text-center">Game on!</p>
 					<section id="chatHelp" aria-labelledby="chatHelpTitle" className="mt-4 flex flex-col gap-4 text-center">
 						<h2 id="chatHelpTitle" className="rounded bg-secondary p-1 font-bold text-primary">
 							Stuck logging in to Twitch?

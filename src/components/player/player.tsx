@@ -57,10 +57,12 @@ export function Player({ player }: { player: PlayerController }) {
 		(player.view === 'swap' && !player.streamInFront) ||
 		(paged && player.shownPane !== 'stream')
 	const overRef = useRef({ hidden: false, menu: false })
+	// Twitch only starts a player that nothing covers, so it is made once the questions on arrival are answered.
+	// One that is already up when a change in Settings brings the game site question is left alone.
+	const questionFirst = player.fullscreenPrompt || (player.gameSiteQuestion && !player.settingsOpen)
 
 	useEffect(() => {
-		// The full screen question would cover the player, and Twitch only starts one that nothing covers.
-		if (channel === '' || player.fullscreenPrompt) return
+		if (channel === '' || questionFirst) return
 		let cancelled = false
 		void loadTwitchEmbed()
 			.then(() => {
@@ -100,7 +102,7 @@ export function Player({ player }: { player: PlayerController }) {
 			// React does not track the nodes Twitch adds, so remove them here.
 			document.getElementById('twitchStream')?.replaceChildren()
 		}
-	}, [channel, player.embedNonce, player.fullscreenPrompt])
+	}, [channel, player.embedNonce, questionFirst])
 
 	// A change of language renames the chat frame where it is. Making it again would reload the stream.
 	useEffect(() => {

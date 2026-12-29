@@ -217,6 +217,7 @@ export function usePlayer(search: PlayerSearch) {
 	const inputRef = useRef<HTMLInputElement>(null)
 	const panesRef = useRef<HTMLDivElement>(null)
 	const settleTimer = useRef<number | undefined>(undefined)
+	const loadedGameUrlRef = useRef<string | null>(null)
 	// Find greets a visit once, though development runs the effect below twice.
 	const greetedRef = useRef(false)
 	// Set while Find waits for the help to be read.
@@ -550,8 +551,10 @@ export function usePlayer(search: PlayerSearch) {
 	// The unofficial site is only for Russian, so any other language plays on the official one whatever was picked.
 	const offersJackboxFun = locale === 'ru'
 	const gameSiteUnanswered = offersJackboxFun && useJackboxFun === null
-	// No game loads while it is not known which site to use.
-	const gameUrl = !offersJackboxFun || useJackboxFun === false ? DEFAULT_GAME_URL : useJackboxFun === true ? UNOFFICIAL_GAME_URL : null
+	const chosenGameUrl = !offersJackboxFun || useJackboxFun === false ? DEFAULT_GAME_URL : useJackboxFun === true ? UNOFFICIAL_GAME_URL : null
+	if (chosenGameUrl) loadedGameUrlRef.current = chosenGameUrl
+	// Nothing loads before a site is chosen, and a game already loaded stays while the question is open.
+	const gameUrl = chosenGameUrl ?? loadedGameUrlRef.current
 	// Waits its turn after the full screen question. Other dialogs wait for it, as two arriving together hide each other from screen readers.
 	const gameSiteQuestion = gameSiteUnanswered && !fullscreenPrompt
 	const braveNotice = onBrave && !fullscreenPrompt && !gameSiteUnanswered

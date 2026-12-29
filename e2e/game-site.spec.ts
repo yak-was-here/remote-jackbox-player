@@ -82,8 +82,12 @@ test('asks only once Russian is picked, on top of Settings', async ({ page }) =>
 	await page.getByRole('button', { name: 'Open menu' }).click()
 	await page.getByRole('button', { name: 'Settings' }).click()
 	await expect(page.locator('#jackboxFunSwitch')).toHaveCount(0)
+	// A game that is already loaded stays while the question is open.
+	await game(page).evaluate((frame) => (frame.dataset.first = 'true'))
 	await page.locator('#languageSelect').click()
 	await page.getByRole('option', { name: 'Русский' }).click()
+	await expect(question(page)).toBeVisible()
+	await expect(game(page)).toHaveAttribute('data-first', 'true')
 
 	await question(page).getByRole('button', { name: 'Продолжить' }).click()
 	await expect(question(page)).toHaveCount(0)

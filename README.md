@@ -26,12 +26,9 @@ Found a 🐛? Create a [new issue](https://github.com/yak-was-here/remote-jackbo
 
 ## Translations
 
-The app follows the device's language and has a Language setting. It comes in English, Spanish, French, German, Italian and Russian, with English for any other. To add a language:
+The app follows the device's language and has a Language setting. It comes in English, Spanish, French, German, Italian and Russian, with English for any other.
 
-1. Add the code to `LOCALES` and its own name to `LOCALE_NAMES` in `src/i18n/locales.ts`.
-2. Copy `src/i18n/messages/en.ts` to `<code>.ts`, translate, and end with `satisfies Messages`.
-3. Add it to `MESSAGES` in `src/i18n/messages/index.ts` (typecheck fails until it is there).
-4. Run `npm run typecheck && npm test`.
+We are looking for translators. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to fix a translation or add a language.
 
 ## Development
 

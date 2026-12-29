@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { MESSAGES } from '../src/i18n/messages'
 import { openAsInstalled } from './no-prompt'
 
-const { en, es, de, fr } = MESSAGES
+const { en, es, de, fr, ru } = MESSAGES
 
 const embedStub = `window.Twitch={Embed:class{constructor(id){document.getElementById(id).appendChild(document.createElement('iframe'))}addEventListener(){}getPlayer(){return{play(){},isPaused(){return false}}}}};window.Twitch.Embed.VIDEO_READY='ready'`
 
@@ -186,6 +186,27 @@ test.describe('on a German device', () => {
 		await fromMenu(page, '#reloadButton')
 		await expect(page.locator('#reload')).toBeVisible()
 		await check('reload')
+	})
+})
+
+test.describe('on a Russian device', () => {
+	test.use({ locale: 'ru-RU' })
+
+	test('starts in Russian and counts viewers the Russian way', async ({ page }) => {
+		await stubTwitch(page)
+		await page.addInitScript(() => {
+			localStorage.setItem('rjp-twitchAuthToken', 'token')
+			localStorage.setItem('rjp-findGrouping', 'all')
+			localStorage.setItem('rjp-findLanguages', 'any')
+		})
+		await openReady(page)
+		await expect(page.locator('html')).toHaveAttribute('lang', 'ru')
+		await expect(page.locator('#startPane')).toContainText(ru['start.intro'])
+		await fromMenu(page, '#findStreamButton')
+		const all = page.locator('#allStreams')
+		await expect(all).toContainText('3 зрителя')
+		await all.getByRole('button', { name: ru['find.nextPage'] }).click()
+		await expect(all).toContainText('40 зрителей')
 	})
 })
 

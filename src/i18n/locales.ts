@@ -1,4 +1,4 @@
-export const LOCALES = ['en', 'es', 'fr', 'de', 'it'] as const
+export const LOCALES = ['en', 'es', 'fr', 'de', 'it', 'ru'] as const
 
 export type Locale = (typeof LOCALES)[number]
 
@@ -7,7 +7,7 @@ export const DEFAULT_LOCALE: Locale = 'en'
 export const LANGUAGE_COOKIE = 'rjp-language'
 
 /** Each language in its own words, so it can be found by someone who cannot read the current one. */
-export const LOCALE_NAMES: Record<Locale, string> = { en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch', it: 'Italiano' }
+export const LOCALE_NAMES: Record<Locale, string> = { en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch', it: 'Italiano', ru: 'Русский' }
 
 export function isLocale(value: unknown): value is Locale {
 	return LOCALES.some((locale) => locale === value)

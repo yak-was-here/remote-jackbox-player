@@ -15,7 +15,7 @@ const live = (login: string, viewers: number, gameId = '493174', gameName = 'Jac
 	viewer_count: viewers,
 	started_at: '2027-01-01T00:00:00Z',
 	language: 'en',
-	thumbnail_url: 'https://static-cdn.jtvnw.net/{width}x{height}.jpg',
+	thumbnail_url: `https://static-cdn.jtvnw.net/${login}-{width}x{height}.jpg`,
 	tags: [],
 	is_mature: false,
 })
@@ -127,18 +127,17 @@ test('starts under 8 viewers, and filters the list and the pick alike until a re
 	await openFind(page, false)
 	const filter = page.getByRole('combobox', { name: 'Filter by viewers' })
 	await expect(filter).toHaveText('Under 8 viewers')
-	await expect(page.locator('#pickStreamButton')).toHaveText('Join one under 8 viewers')
+	await expect(page.locator('#pickStreamButton')).toHaveText('Join random stream')
 	await expect(page.locator('#followedStreams')).toContainText('Filters may hide some channels you follow.')
 	expect(await names(page, '#allStreams')).toEqual(['quiet'])
 	await expect(page.locator('#followedStreams')).toContainText('None of them have under 8 viewers.')
 
 	await filterViewers(page, 'Any viewer count')
-	await expect(page.locator('#pickStreamButton')).toHaveText('Join any stream')
+	await expect(page.locator('#pickStreamButton')).toHaveText('Join random stream')
 	await expect(page.locator('#followedStreams')).not.toContainText('Filters may hide')
 	await openFind(page, false)
 	await expect(filter).toHaveText('Under 8 viewers')
 	await filterViewers(page, 'Under 4 viewers')
-	await expect(page.locator('#pickStreamButton')).toHaveText('Join one under 4 viewers')
 	await page.locator('#pickStreamButton').click()
 	await expect(page.getByRole('dialog')).toHaveCount(0)
 	await expect(page).toHaveURL(/twitch\.tv%2Fquiet/)
@@ -201,11 +200,15 @@ test('shows a long list a page at a time', async ({ page }) => {
 	const total = PAGE_SIZE * 2 + 1
 	const many = Array.from({ length: total }, (_, index) => live(`channel${String(index).padStart(2, '0')}`, index))
 	await signIn(page, many)
+	const fetched: string[] = []
+	page.on('request', (request) => fetched.push(request.url()))
 	await openFind(page)
 	const followed = page.locator('#followedStreams')
 	await expect(followed.locator('.findStream')).toHaveCount(PAGE_SIZE)
 	await expect(followed).toContainText(`1-${PAGE_SIZE} of ${total}`)
 	await expect(followed.getByRole('button', { name: 'Previous page' })).toBeDisabled()
+	// The second page's pictures are asked for before it is turned to.
+	await expect.poll(() => fetched).toContain(`https://static-cdn.jtvnw.net/${many[PAGE_SIZE].user_login}-80x45.jpg`)
 
 	await followed.getByRole('button', { name: 'Next page' }).click()
 	await followed.getByRole('button', { name: 'Next page' }).click()

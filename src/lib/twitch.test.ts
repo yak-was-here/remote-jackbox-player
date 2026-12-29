@@ -349,6 +349,6 @@ describe('twitch requests', () => {
 	})
 
 	it('asks Twitch for a small thumbnail', () => {
-		expect(thumbnailFor(stream({ thumbnail_url: 'https://example.com/a-{width}x{height}.jpg' }))).toBe('https://example.com/a-160x90.jpg')
+		expect(thumbnailFor(stream({ thumbnail_url: 'https://example.com/a-{width}x{height}.jpg' }))).toBe('https://example.com/a-80x45.jpg')
 	})
 })

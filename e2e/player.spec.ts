@@ -85,6 +85,8 @@ test('starts a visit with no stream in Find, with the menu closed', async ({ pag
 	// The How-to goes on top, and closing it comes back to Find.
 	await find.getByRole('button', { name: 'How-to' }).click()
 	await expect(page.locator('#howTo')).toBeVisible()
+	// A dialog that is still opening does not have Escape to itself yet.
+	await page.waitForTimeout(300)
 	await page.keyboard.press('Escape')
 	await expect(page.locator('#howTo')).toHaveCount(0)
 	await expect(find).toBeVisible()

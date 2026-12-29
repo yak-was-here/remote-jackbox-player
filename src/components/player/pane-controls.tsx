@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react'
+import { PackageOpen, Tv } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -22,9 +22,8 @@ export function PaneControls({
 	const paged = player.view === 'scroll' || player.view === 'swipe'
 	const offPage = paged && player.shownPane !== kind
 	const swapLabel = kind === 'stream' ? 'Show Game' : 'Show Stream'
-	// Always points at the other pane: below in scroll view, otherwise the game is to the right of the stream.
-	const SwapIcon =
-		player.view === 'scroll' ? (kind === 'stream' ? ArrowDown : ArrowUp) : kind === 'stream' ? ArrowRight : ArrowLeft
+	// Pictures the pane it shows: the game, or the stream.
+	const SwapIcon = kind === 'stream' ? PackageOpen : Tv
 
 	// Split view shows both panes, so there is nothing to swap.
 	if (layout.swapVisibility === 'never') return null

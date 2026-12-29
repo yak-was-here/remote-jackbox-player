@@ -157,7 +157,8 @@ export function usePlayer(search: PlayerSearch) {
 	// The chat's share beside the video and below it.
 	const [chatShare, setChatShare] = useState<{ wide: number | null; tall: number | null }>({ wide: null, tall: null })
 	const [uiOpen, setUiOpen] = useState(true)
-	const [menuOpen, setMenuOpen] = useState(true)
+	// A visit without a stream starts with the menu closed, and Find in front.
+	const [menuOpen, setMenuOpen] = useState(initialUrl !== '')
 	const [shareNotice, setShareNotice] = useState(false)
 	const [findOpen, setFindOpen] = useState(false)
 	// The on-screen keyboard leaves no room for the control labels.
@@ -196,6 +197,10 @@ export function usePlayer(search: PlayerSearch) {
 	const inputRef = useRef<HTMLInputElement>(null)
 	const panesRef = useRef<HTMLDivElement>(null)
 	const settleTimer = useRef<number | undefined>(undefined)
+	// Find greets a visit once, though development runs the effect below twice.
+	const greetedRef = useRef(false)
+	// Set while Find waits for the help to be read.
+	const findAfterHowToRef = useRef(false)
 
 	function rememberSession(next: Session) {
 		sessionRef.current = next
@@ -411,6 +416,7 @@ export function usePlayer(search: PlayerSearch) {
 		if (callback) sessionStore.removeItem(SESSION_KEYS.oauthState)
 
 		let tokenForValidation = storedToken
+		let signInFailed = false
 		if (callback?.type === 'token' && oauthStateMatches(expectedState, callback.grant.state)) {
 			const expiresAt = callback.grant.expiresIn === null ? null : expiresAtFromSeconds(callback.grant.expiresIn)
 			writeToken(local, callback.grant.accessToken, expiresAt)
@@ -425,6 +431,7 @@ export function usePlayer(search: PlayerSearch) {
 			setAuthed(true)
 		} else if (callback?.type === 'error') {
 			if (oauthStateMatches(expectedState, callback.error.state) && callback.error.error !== 'access_denied') {
+				signInFailed = true
 				setStatusMessage('Twitch sign-in failed. Please try again.')
 			}
 		}
@@ -443,11 +450,10 @@ export function usePlayer(search: PlayerSearch) {
 		if (tokenForValidation) void refreshValidation(tokenForValidation)
 
 		const hasStream = (search.streamURL ?? '') !== '' || restored !== ''
+		// With nothing to watch yet, finding something is next. A failed sign-in has to be read first.
 		if (hasStream) peekUi()
-		else if (window.innerWidth < 768) {
-			openUi()
-			window.setTimeout(() => setMenuOpen(false), PEEK_MS)
-		} else openUi()
+		else if (!greetedRef.current && !signInFailed) setFindOpen(true)
+		greetedRef.current = true
 
 		if (!isLocalHost(window.location.hostname)) window.addEventListener('beforeunload', confirmUnload)
 		// Going into the stream or the game closes the menu and URL bar.
@@ -555,7 +561,8 @@ export function usePlayer(search: PlayerSearch) {
 		draft,
 		findGrouping,
 		findSort,
-		uiOpen,
+		// The URL bar stays while it is blank, so there is always somewhere to paste.
+		barOpen: uiOpen || draft === '',
 		menuOpen,
 		hintsOpen,
 		howToOpen,
@@ -590,7 +597,13 @@ export function usePlayer(search: PlayerSearch) {
 		resolution,
 		inputRef,
 		setReloadOpen,
-		setHowToOpen,
+		/** Also brings back a Find that was waiting behind the help. */
+		setHowToOpen(open: boolean) {
+			setHowToOpen(open)
+			if (open || !findAfterHowToRef.current) return
+			findAfterHowToRef.current = false
+			setFindOpen(true)
+		},
 		setSettingsOpen,
 		stopPeek,
 		/** Pasting loads at once. Typing loads once it pauses on something that looks whole. */
@@ -648,6 +661,9 @@ export function usePlayer(search: PlayerSearch) {
 			if (store) writeBraveNotice(store, false)
 			if (!showHelp) return
 			setChatHelpWanted(true)
+			// Two dialogs arriving together hide each other from screen readers, so Find waits its turn.
+			findAfterHowToRef.current = findOpen
+			setFindOpen(false)
 			setHowToOpen(true)
 		},
 		/** Forgets that the notice was closed, and puts it back up. */
@@ -664,6 +680,7 @@ export function usePlayer(search: PlayerSearch) {
 			setFindOpen(true)
 		},
 		onHowToFind() {
+			findAfterHowToRef.current = false
 			setHowToOpen(false)
 			setFindOpen(true)
 		},
@@ -787,7 +804,9 @@ export function usePlayer(search: PlayerSearch) {
 			if (done && store) writeSplitRatio(store, ratio)
 		},
 		onShowGame() {
+			findAfterHowToRef.current = false
 			setHowToOpen(false)
+			setFindOpen(false)
 			if (view === 'scroll' || view === 'swipe') showPane('game')
 			else if (view === 'swap') setStreamInFront(false)
 		},

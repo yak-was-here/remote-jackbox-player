@@ -13,7 +13,7 @@ export function StreamBar({ player }: { player: PlayerController }) {
 			id="streamURLBar"
 			className={cn(
 				'pointer-events-auto absolute top-0 left-0 z-50 w-full text-2xl transition-transform duration-1000',
-				player.uiOpen ? 'translate-y-0' : '-translate-y-full',
+				player.barOpen ? 'translate-y-0' : '-translate-y-full',
 			)}
 			onMouseEnter={player.stopPeek}
 		>
@@ -83,7 +83,7 @@ export function StreamBar({ player }: { player: PlayerController }) {
 				</div>
 			</div>
 			{/* Hangs below the bar without adding to its height, so it slides exactly as far as the panes move. */}
-			<div className={cn('absolute inset-x-0 top-full', !player.uiOpen && 'invisible')}>
+			<div className={cn('absolute inset-x-0 top-full', !player.barOpen && 'invisible')}>
 				{player.statusMessage ? (
 					<Alert>
 						<AlertDescription>{player.statusMessage}</AlertDescription>

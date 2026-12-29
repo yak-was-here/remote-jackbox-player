@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { closeFind } from './close-find'
 import { openAsInstalled } from './no-prompt'
 
 async function openReadyPlayer(page: Page) {
@@ -49,6 +50,7 @@ test('stays quiet after Never, until the setting is turned back on', async ({ pa
 	await page.reload()
 	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/)
 	await expect(prompt).toHaveCount(0)
+	await closeFind(page)
 
 	const menu = page.locator('#menuButton')
 	await expect(async () => {
@@ -68,6 +70,7 @@ test('asks again after Never once settings are reset', async ({ page, isMobile }
 	const prompt = page.getByRole('alertdialog', { name: 'Play in full screen?' })
 	await prompt.getByRole('button', { name: 'Never' }).click()
 	await expect(prompt).toHaveCount(0)
+	await closeFind(page)
 
 	const menu = page.locator('#menuButton')
 	await expect(async () => {

@@ -59,7 +59,7 @@ export function Player({ player }: { player: PlayerController }) {
 	const overRef = useRef({ hidden: false, menu: false })
 	// Twitch only starts a player that nothing covers, so it is made once the questions on arrival are answered.
 	// One that is already up when a change in Settings brings the game site question is left alone.
-	const questionFirst = player.fullscreenPrompt || (player.gameSiteQuestion && !player.settingsOpen)
+	const questionFirst = !player.arrived || player.fullscreenPrompt || (player.gameSiteQuestion && !player.settingsOpen)
 
 	useEffect(() => {
 		if (channel === '' || questionFirst) return

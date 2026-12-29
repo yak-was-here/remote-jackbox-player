@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SESSION_KEYS, STORAGE_KEYS } from '@/lib/storage'
 
-import { REFRESH_COOLDOWN_MS, usePlayer, type PlayerSearch } from './use-player'
+import { REFRESH_COOLDOWN_MS, TYPING_PAUSE_MS, usePlayer, type PlayerSearch } from './use-player'
 
 const navigate = vi.fn()
 
@@ -29,12 +29,27 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('usePlayer stream url', () => {
-	it('loads a typed url and puts it in the address bar', () => {
+	it('loads a typed url once typing pauses, and puts it in the address bar', () => {
+		vi.useFakeTimers()
 		const { result } = renderPlayer()
 		act(() => result.current.onDraftChange('twitch.tv/somechannel'))
 		expect(result.current.draft).toBe('https://twitch.tv/somechannel')
+		expect(navigate).not.toHaveBeenCalled()
+		act(() => void vi.advanceTimersByTime(TYPING_PAUSE_MS))
+		vi.useRealTimers()
 		expect(result.current.resolution).toMatchObject({ kind: 'twitch', channel: 'somechannel' })
 		expect(navigate).toHaveBeenLastCalledWith({ to: '/', search: { streamURL: 'https://twitch.tv/somechannel' } })
+	})
+
+	it('leaves a half-typed address alone, and loads a pasted one at once', () => {
+		vi.useFakeTimers()
+		const { result } = renderPlayer()
+		act(() => result.current.onDraftChange('https://d'))
+		act(() => void vi.advanceTimersByTime(TYPING_PAUSE_MS * 2))
+		expect(navigate).not.toHaveBeenCalled()
+		act(() => result.current.onDraftChange('https://twitch.tv/pasted', true))
+		expect(navigate).toHaveBeenLastCalledWith({ to: '/', search: { streamURL: 'https://twitch.tv/pasted' } })
+		vi.useRealTimers()
 	})
 
 	it('clears the field, the stream and the address bar', () => {

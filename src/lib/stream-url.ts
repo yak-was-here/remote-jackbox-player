@@ -33,6 +33,11 @@ export function resolveStreamInput(raw: string): StreamResolution {
 	return { kind: 'unknown', value }
 }
 
+/** A site with an ending and something after it, so worth loading while it is still being typed. */
+export function isCompleteAddress(value: string): boolean {
+	return /^https:\/\/[^/\s]+\.[a-z]{2,}(:\d+)?\/\S+$/i.test(value)
+}
+
 export function streamCommitAction(previous: string, next: string): StreamCommit {
 	if (next !== previous && next.length > 8) return 'set'
 	if (next.length < 9) return 'clear'

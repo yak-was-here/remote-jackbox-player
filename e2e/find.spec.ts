@@ -205,7 +205,7 @@ test('shows a long list a page at a time', async ({ page }) => {
 	await expect(followed).toContainText(`1-${size} of ${total}`)
 	await expect(followed.getByRole('button', { name: 'Previous page' })).toBeDisabled()
 	// The second page's pictures are asked for before it is turned to.
-	await expect.poll(() => fetched).toContain(`https://static-cdn.jtvnw.net/${many[size].user_login}-160x90.jpg`)
+	await expect.poll(() => fetched).toContainEqual(expect.stringContaining(`https://static-cdn.jtvnw.net/${many[size].user_login}-160x90.jpg?t=`))
 
 	await followed.getByRole('button', { name: 'Next page' }).click()
 	await followed.getByRole('button', { name: 'Next page' }).click()
@@ -319,6 +319,17 @@ test('brings the lists up to date on Refresh', async ({ page }) => {
 	// Pick one for me chooses from the new list too.
 	await page.locator('#pickStreamButton').click()
 	await expect(page).toHaveURL(/twitch\.tv%2Fnewcomer/)
+})
+
+test('asks for new pictures on Refresh', async ({ page }) => {
+	await signIn(page)
+	await openFind(page)
+	const picture = page.locator('#allStreams [data-stream-name="quiet"] img')
+	await expect(picture).toHaveAttribute('src', /quiet-160x90\.jpg\?t=\d+$/)
+	const before = await picture.getAttribute('src')
+
+	await page.getByRole('button', { name: 'Refresh streams' }).click()
+	await expect(picture).not.toHaveAttribute('src', before!)
 })
 
 test('picks only from the streams listed', async ({ page }) => {

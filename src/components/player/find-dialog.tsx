@@ -1,5 +1,5 @@
-import { ChevronLeft, ChevronRight, Dices, Languages, LoaderCircle, RefreshCw } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight, Dices, Languages, LoaderCircle, RefreshCw } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -77,6 +77,15 @@ function StreamSection({
 	const rows = streams.slice(start, start + PAGE_SIZE)
 	const { t } = useI18n()
 
+	// Fetches the next page's pictures ahead of time, so they are there when it is turned to.
+	const upcoming = streams
+		.slice(start + PAGE_SIZE, start + 2 * PAGE_SIZE)
+		.map((stream) => thumbnailFor(stream))
+		.join('\n')
+	useEffect(() => {
+		for (const url of upcoming.split('\n').filter(Boolean)) new Image().src = url
+	}, [upcoming])
+
 	return (
 		<section id={id} aria-labelledby={`${id}-title`} className={className}>
 			<h3 id={`${id}-title`} className="font-medium">
@@ -92,7 +101,7 @@ function StreamSection({
 							data-stream-name={stream.user_login}
 							onClick={() => onPick(stream.user_login)}
 						>
-							<img src={thumbnailFor(stream)} alt="" width={160} height={90} loading="lazy" className="h-auto w-24 shrink-0 rounded bg-muted" />
+							<img src={thumbnailFor(stream)} alt="" width={80} height={45} className="h-auto w-24 shrink-0 rounded bg-muted" />
 							<span className="flex min-w-0 flex-1 flex-col">
 								<span className="truncate font-medium">{stream.user_name}</span>
 								<span className="truncate text-muted-foreground">{stream.title}</span>
@@ -132,7 +141,7 @@ function RefreshButton({ player }: { player: PlayerController }) {
 		<Button
 			id="refreshStreamsButton"
 			type="button"
-			className="w-full sm:w-auto sm:self-end"
+			className="ml-auto"
 			size="sm"
 			variant="outline"
 			aria-label={t('find.refreshLabel')}
@@ -169,9 +178,10 @@ function LanguageMenu({ player }: { player: PlayerController }) {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
-				<Button id="languageFilterButton" type="button" size="sm" variant="outline" className="w-full sm:w-auto" aria-label={t('find.languageLabel', { languages: summary })}>
+				<Button id="languageFilterButton" type="button" variant="outline" className="w-full justify-start font-normal sm:w-auto" aria-label={t('find.languageLabel', { languages: summary })}>
 					<Languages data-icon="inline-start" />
 					<span className="min-w-0 truncate sm:max-w-48">{summary}</span>
+					<ChevronDown data-icon="inline-end" className="ml-auto text-muted-foreground" />
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent className="w-auto min-w-(--radix-dropdown-menu-trigger-width)">
@@ -332,7 +342,6 @@ export function FindDialog({ player }: { player: PlayerController }) {
 	const { t } = useI18n()
 	const filterLabel = (limit: number | null) => (limit === null ? t('find.viewersAny') : t('find.viewersUnder', { count: limit }))
 	// Says what size of stream the button will join.
-	const pickLabel = (limit: number | null) => (limit === null ? t('find.joinAny') : t('find.joinUnder', { count: limit }))
 	const nothingToPick = player.browse.status !== 'ready' || underViewers(filterByLanguage(player.browse.streams, player.languageFilter), player.viewerFilter).length === 0
 
 	return (
@@ -349,30 +358,11 @@ export function FindDialog({ player }: { player: PlayerController }) {
 					{player.authed ? (
 						<>
 							<Button id="pickStreamButton" type="button" className="shrink-0" disabled={nothingToPick} onClick={player.onPickForMe}>
-								<Dices data-icon="inline-start" /> {pickLabel(player.viewerFilter)}
+								<Dices data-icon="inline-start" /> {t('find.joinRandom')}
 							</Button>
 							<div className="flex flex-col gap-2">
-								{/* Wraps, as some languages need more room than one row has. */}
-								<div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-									<div role="group" aria-label={t('find.group')} className="flex gap-2">
-										{groupings.map((option) => (
-											<Button
-												key={option.value}
-												type="button"
-												size="sm"
-												className="flex-1 sm:flex-none"
-												variant={player.findGrouping === option.value ? 'default' : 'outline'}
-												aria-pressed={player.findGrouping === option.value}
-												onClick={() => player.onFindGrouping(option.value)}
-											>
-												{t(option.labelKey)}
-											</Button>
-										))}
-									</div>
-									<LanguageMenu player={player} />
-								</div>
 								{/* What is listed, then the order it is listed in. */}
-								<div className="flex flex-col gap-2 sm:flex-row">
+								<div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
 									<Select value={String(player.viewerFilter)} onValueChange={(value) => player.onViewerFilter(VIEWER_FILTERS.find((limit) => String(limit) === value) ?? null)}>
 										<SelectTrigger id="viewerFilterSelect" aria-label={t('find.filterViewers')} className="w-full sm:flex-1">
 											<SelectValue />
@@ -385,6 +375,7 @@ export function FindDialog({ player }: { player: PlayerController }) {
 											))}
 										</SelectContent>
 									</Select>
+									<LanguageMenu player={player} />
 									<Select value={player.findSort} onValueChange={(value) => player.onFindSort(STREAM_SORTS.find((sort) => sort === value) ?? 'viewers')}>
 										<SelectTrigger id="sortSelect" aria-label={t('find.sort')} className="w-full sm:flex-1">
 											<SelectValue />
@@ -398,7 +389,23 @@ export function FindDialog({ player }: { player: PlayerController }) {
 										</SelectContent>
 									</Select>
 								</div>
-								<RefreshButton player={player} />
+								<div className="flex flex-wrap items-center gap-2">
+									<div role="group" aria-label={t('find.group')} className="flex gap-2">
+										{groupings.map((option) => (
+											<Button
+												key={option.value}
+												type="button"
+												size="sm"
+												variant={player.findGrouping === option.value ? 'default' : 'outline'}
+												aria-pressed={player.findGrouping === option.value}
+												onClick={() => player.onFindGrouping(option.value)}
+											>
+												{t(option.labelKey)}
+											</Button>
+										))}
+									</div>
+									<RefreshButton player={player} />
+								</div>
 							</div>
 							<StreamLists player={player} />
 						</>

@@ -45,28 +45,6 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 					<p className="mt-4 text-center">
 						{t('howTo.summary')}
 					</p>
-					<ul className="mx-auto mt-4 flex max-w-fit flex-col gap-4 text-center">
-						<li>
-							📺
-							<br />
-							{t('howTo.featureFind')}
-						</li>
-						<li>
-							📱
-							<br />
-							{t('howTo.featurePhone')}
-						</li>
-						<li>
-							🤝🏼
-							<br />
-							{t('howTo.featureFriends')}
-						</li>
-						<li>
-							👾
-							<br />
-							{t('howTo.featureNoGames')}
-						</li>
-					</ul>
 					<h2 className="mt-4 rounded bg-secondary p-1 text-center font-bold text-primary">{t('common.howToPlay')}</h2>
 					<p className="text-center">
 						{rich('howTo.stepFind', {
@@ -93,7 +71,6 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 							),
 						})}
 					</p>
-					<p className="text-center">{t('howTo.gameOn')}</p>
 					<section id="chatHelp" aria-labelledby="chatHelpTitle" className="mt-4 flex flex-col gap-4 text-center">
 						<h2 id="chatHelpTitle" className="rounded bg-secondary p-1 font-bold text-primary">
 							{t('chatHelp.title')}

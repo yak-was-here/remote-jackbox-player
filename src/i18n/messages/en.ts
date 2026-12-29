@@ -158,6 +158,8 @@ export const en = {
 	'settings.resetTitle': 'Reset settings?',
 	'settings.resetBody': 'Every setting goes back to its default. Twitch stays connected.',
 	'settings.resetConfirm': 'Reset',
+
+	'share.imageAlt': 'Remote Jackbox Player, with its jack logo',
 } satisfies Record<string, Message>
 
 export type MessageKey = keyof typeof en

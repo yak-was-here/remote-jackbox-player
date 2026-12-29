@@ -1,3 +1,5 @@
+import { DEFAULT_LOCALE, type Locale } from '../i18n/locales'
+
 export const DOCUMENT_TITLE = 'Remote Jackbox Player'
 export const DEFAULT_GAME_URL = 'https://jackbox.tv/'
 
@@ -44,9 +46,11 @@ export function documentTitleForStream(streamUrl: string): string {
 	return `${DOCUMENT_TITLE} - ${streamUrl}`
 }
 
-export function shareUrl(origin: string, pathname: string, streamUrl: string): string {
+export function shareUrl(origin: string, pathname: string, streamUrl: string, locale: Locale = DEFAULT_LOCALE): string {
 	const url = new URL(pathname, origin)
 	url.hash = ''
 	if (streamUrl.length > 8) url.searchParams.set('streamURL', streamUrl)
+	// The share card's language. English needs no saying.
+	if (locale !== DEFAULT_LOCALE) url.searchParams.set('lang', locale)
 	return url.toString()
 }

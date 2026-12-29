@@ -158,4 +158,6 @@ export const fr = {
 	'settings.resetTitle': 'Réinitialiser les paramètres\u00a0?',
 	'settings.resetBody': 'Tous les paramètres reviennent à leur valeur par défaut. Twitch reste connecté.',
 	'settings.resetConfirm': 'Réinitialiser',
+
+	'share.imageAlt': 'Remote Jackbox Player, avec son logo',
 } satisfies Messages

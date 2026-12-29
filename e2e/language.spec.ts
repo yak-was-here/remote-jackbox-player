@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { LOCALES } from '../src/i18n/locales'
 import { MESSAGES } from '../src/i18n/messages'
+import { OG_LOCALES, sharePicture } from '../src/i18n/share'
 import { openAsInstalled } from './no-prompt'
 
 const { en, es, de, fr, ru } = MESSAGES
@@ -33,6 +35,14 @@ async function ready(page: Page) {
 async function openReady(page: Page, path = '/') {
 	await page.goto(path)
 	await ready(page)
+}
+
+/** The stream bar shows while the menu is open. */
+async function openMenu(page: Page) {
+	const menu = page.locator('#menuButton')
+	// A phone closes the menu shortly after load, which this waits out.
+	await page.waitForTimeout(1500)
+	if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click()
 }
 
 async function fromMenu(page: Page, button: string) {
@@ -77,12 +87,47 @@ test('renders the language the browser asks for', async ({ request }) => {
 	expect(html).toContain('<meta name="rjp-locale" content="fr"')
 	expect(html).toContain(fr['start.intro'])
 	expect(response.headers().vary).toContain('Accept-Language')
-	// The head stays English, for one share card and one search result.
+	// The visitor's language does not change the head, so one address makes one share card and search result.
 	expect(html).toContain(`<meta property="og:description" content="${en['howTo.summary']}"`)
 
 	const missing = await request.get('/nothing-here', { headers })
 	expect(missing.status()).toBe(404)
 	expect(readable(await missing.text())).toContain(fr['notFound.title'])
+})
+
+const site = 'https://remote-jackbox-player.yak-was-here.com'
+
+test('renders a shared link’s head in the language its address names, and the page in the visitor’s', async ({ request }) => {
+	for (const lang of LOCALES) {
+		const path = `/?lang=${lang}&streamURL=https%3A%2F%2Ftwitch.tv%2Fsomechannel`
+		const response = await request.get(path, { headers: { 'Accept-Language': 'fr' }, maxRedirects: 0 })
+		expect(response.status(), lang).toBe(200)
+		const html = readable(await response.text())
+		expect(html).toContain('<html lang="fr"')
+		const messages = MESSAGES[lang]
+		for (const name of ['name="description"', 'property="og:description"', 'name="twitter:description"']) {
+			expect(html).toContain(`<meta ${name} content="${messages['howTo.summary']}"`)
+		}
+		for (const name of ['property="og:image:alt"', 'name="twitter:image:alt"']) expect(html).toContain(`<meta ${name} content="${messages['share.imageAlt']}"`)
+		for (const name of ['property="og:image"', 'name="twitter:image"']) expect(html).toContain(`<meta ${name} content="${site}${sharePicture(lang)}"`)
+		for (const name of ['property="og:url"', 'property="twitter:url"']) expect(html).toContain(`<meta ${name} content="${site}/?lang=${lang}"`)
+		expect(html).toContain(`<link rel="canonical" href="${site}/?lang=${lang}"`)
+		expect(html).toContain('<title>Remote Jackbox Player</title>')
+		expect(html).toContain(`<meta property="og:locale" content="${OG_LOCALES[lang]}"`)
+		for (const other of LOCALES.filter((locale) => locale !== lang)) {
+			expect(html).toContain(`<meta property="og:locale:alternate" content="${OG_LOCALES[other]}"`)
+		}
+		const picture = await request.get(sharePicture(lang))
+		expect(picture.headers()['content-type'], lang).toBe('image/png')
+	}
+
+	for (const path of ['/', '/?lang=pt']) {
+		const html = readable(await (await request.get(path, { headers: { 'Accept-Language': 'de' } })).text())
+		expect(html).toContain(`<meta property="og:description" content="${en['howTo.summary']}"`)
+		expect(html).toContain(`<meta property="og:image" content="${site}/share.png"`)
+		expect(html).toContain(`<link rel="canonical" href="${site}"`)
+		expect(html).toContain('<meta property="og:locale" content="en_US"')
+	}
 })
 
 test.describe('on a German device', () => {
@@ -95,6 +140,26 @@ test.describe('on a German device', () => {
 		await expect.poll(() => cookie(page)).toBe('de')
 		// Following the device is not a choice to remember.
 		expect(await stored(page, 'rjp-language')).toBeNull()
+	})
+
+	test('shares a link that names German, and keeps the name while the stream changes', async ({ page }) => {
+		await openReady(page, '/?lang=fr&streamURL=https%3A%2F%2Ftwitch.tv%2Fsomechannel')
+		// The address's language is for the card only.
+		await expect(page.locator('html')).toHaveAttribute('lang', 'de')
+		await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+		await openMenu(page)
+		await page.locator('#shareButton').click()
+		await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('lang=de')
+		const copied = new URL(await page.evaluate(() => navigator.clipboard.readText()))
+		expect(copied.searchParams.get('streamURL')).toBe('https://twitch.tv/somechannel')
+		expect(copied.searchParams.getAll('lang')).toEqual(['de'])
+
+		await openMenu(page)
+		await page.locator('#streamURL').fill('https://twitch.tv/anotherchannel')
+		await page.locator('#streamURL').press('Enter')
+		await expect(page).toHaveURL(/anotherchannel/)
+		expect(new URL(page.url()).searchParams.get('lang')).toBe('fr')
+		await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'fr_FR')
 	})
 
 	test('goes back to German on reset', async ({ page }) => {

@@ -163,4 +163,6 @@ export const ru = {
 	'settings.resetTitle': 'Сбросить настройки?',
 	'settings.resetBody': 'Все настройки вернутся к значениям по умолчанию. Twitch останется подключённым.',
 	'settings.resetConfirm': 'Сбросить',
+
+	'share.imageAlt': 'Remote Jackbox Player и его логотип',
 } satisfies Messages

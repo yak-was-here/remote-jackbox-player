@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
 import type { MessageKey } from '@/i18n/messages'
+import type { Locale } from '@/i18n/locales'
 import { useI18n } from '@/i18n/provider'
 import {
 	browserLocalStorage,
@@ -80,6 +81,8 @@ export type PaneId = 'stream' | 'game'
 export const SETTLE_MS = 800
 
 export interface PlayerSearch {
+	/** The language of a shared link's card. The head reads it; the player only carries it along. */
+	lang?: Locale
 	streamURL?: string
 }
 
@@ -230,6 +233,7 @@ export function usePlayer(search: PlayerSearch) {
 
 	function pushStream(url: string) {
 		const searchUpdate: PlayerSearch = {}
+		if (search.lang) searchUpdate.lang = search.lang
 		if (url.length > 8) searchUpdate.streamURL = url
 		void navigate({ to: '/', search: searchUpdate })
 	}
@@ -615,7 +619,7 @@ export function usePlayer(search: PlayerSearch) {
 		async onShare() {
 			stopPeek()
 			const current = activeUrlRef.current.length > 8 ? activeUrlRef.current : draftRef.current
-			await copyText(shareUrl(window.location.origin, window.location.pathname, current))
+			await copyText(shareUrl(window.location.origin, window.location.pathname, current, locale))
 			setShareNotice(true)
 			window.clearTimeout(shareTimer.current)
 			shareTimer.current = window.setTimeout(() => {

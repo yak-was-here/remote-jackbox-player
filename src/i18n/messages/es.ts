@@ -157,4 +157,6 @@ export const es = {
 	'settings.resetTitle': '¿Restablecer los ajustes?',
 	'settings.resetBody': 'Todos los ajustes vuelven a sus valores predeterminados. Twitch sigue conectado.',
 	'settings.resetConfirm': 'Restablecer',
+
+	'share.imageAlt': 'Remote Jackbox Player, con su logotipo',
 } satisfies Messages

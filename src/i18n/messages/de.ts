@@ -157,4 +157,6 @@ export const de = {
 	'settings.resetTitle': 'Einstellungen zurücksetzen?',
 	'settings.resetBody': 'Alle Einstellungen werden auf den Standard zurückgesetzt. Twitch bleibt verbunden.',
 	'settings.resetConfirm': 'Zurücksetzen',
+
+	'share.imageAlt': 'Remote Jackbox Player mit seinem Logo',
 } satisfies Messages

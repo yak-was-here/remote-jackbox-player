@@ -104,6 +104,33 @@ test('keeps internal navigation on this host', async ({ page }) => {
 	expect(shared.protocol + '//' + shared.host).not.toBe('https://remote-jackbox-player.isaacyakl.com')
 })
 
+test('loads an address as it is typed, once it looks whole', async ({ page }) => {
+	await openReadyPlayer(page)
+	const input = page.locator('#streamURL')
+	await input.click()
+	await input.pressSequentially('https://d')
+	// Longer than the pause that loads an address.
+	await page.waitForTimeout(1600)
+	await expect(page).not.toHaveURL(/streamURL/)
+	await input.fill('')
+	await input.pressSequentially('https://example.com/live', { delay: 20 })
+	await expect(page).not.toHaveURL(/streamURL/)
+	await expect(page).toHaveURL(/streamURL=https%3A%2F%2Fexample.com%2Flive$/)
+	await expect(input).toBeFocused()
+})
+
+test('hides the control labels while typing on a touch screen', async ({ page, isMobile }) => {
+	await openReadyPlayer(page)
+	await openViewMenu(page)
+	const labels = page.getByRole('tooltip')
+	await expect(labels.first()).toBeVisible()
+	await page.locator('#streamURL').click()
+	if (isMobile) await expect(labels).toHaveCount(0)
+	else await expect(labels.first()).toBeVisible()
+	await page.locator('#streamURL').blur()
+	await expect(labels.first()).toBeVisible()
+})
+
 test('keeps a stream url in the address bar and the field', async ({ page }) => {
 	await openReadyPlayer(page)
 	const input = page.locator('#streamURL')
@@ -403,6 +430,8 @@ test.describe('settings', () => {
 		await reset.click()
 		// Until it has focus, Escape still belongs to Settings.
 		await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused()
+		// A dialog that is still opening does not have Escape to itself yet.
+		await page.waitForTimeout(300)
 		await page.keyboard.press('Escape')
 		await expect(confirm).toHaveCount(0)
 		await expect(page.locator('#settings')).toBeVisible()

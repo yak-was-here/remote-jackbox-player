@@ -37,7 +37,7 @@ import {
 	type ViewId,
 } from '@/lib/storage'
 import { DEFAULT_SPLIT } from '@/lib/split'
-import { documentTitleForStream, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, type StreamResolution } from '@/lib/stream-url'
+import { documentTitleForStream, isCompleteAddress, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, type StreamResolution } from '@/lib/stream-url'
 import {
 	buildAuthorizeUrl,
 	createOauthState,
@@ -65,6 +65,9 @@ export const PEEK_MS = 1250
 
 // The least time from one Refresh to the next, so Twitch is not asked over and over.
 export const REFRESH_COOLDOWN_MS = 5000
+
+/** How long typing has to stop before the address is loaded. */
+export const TYPING_PAUSE_MS = 1000
 
 export type PaneId = 'stream' | 'game'
 
@@ -157,6 +160,8 @@ export function usePlayer(search: PlayerSearch) {
 	const [menuOpen, setMenuOpen] = useState(true)
 	const [shareNotice, setShareNotice] = useState(false)
 	const [findOpen, setFindOpen] = useState(false)
+	// The on-screen keyboard leaves no room for the control labels.
+	const [typingOnTouch, setTypingOnTouch] = useState(false)
 	const [isBrave, setIsBrave] = useState(false)
 	const [refreshing, setRefreshing] = useState(false)
 	const [refreshHeld, setRefreshHeld] = useState(false)
@@ -180,6 +185,7 @@ export function usePlayer(search: PlayerSearch) {
 	const sessionRef = useRef<Session>(emptySession())
 	const activeUrlRef = useRef(initialUrl)
 	const draftRef = useRef(initialUrl)
+	const typingTimer = useRef<number | undefined>(undefined)
 	// Count up to drop the answer to a request that no longer matters.
 	const browseRequest = useRef(0)
 	// Read at once, where the state would lag behind a second tap.
@@ -227,6 +233,7 @@ export function usePlayer(search: PlayerSearch) {
 	}
 
 	function commitUrl(raw: string, reloadGame: boolean) {
+		window.clearTimeout(typingTimer.current)
 		const normalized = normalizeStreamInput(raw)
 		draftRef.current = normalized
 		setDraft(normalized)
@@ -354,6 +361,7 @@ export function usePlayer(search: PlayerSearch) {
 	useEffect(() => {
 		const next = search.streamURL ?? ''
 		if (next === activeUrlRef.current) return
+		window.clearTimeout(typingTimer.current)
 		activeUrlRef.current = next
 		draftRef.current = next
 		setActiveUrl(next)
@@ -500,11 +508,14 @@ export function usePlayer(search: PlayerSearch) {
 		if (findOpen && authed) void loadStreams()
 	}, [findOpen, authed, includeNaughty])
 
+	// A timer left running would act on a player that is gone.
+	useEffect(() => () => window.clearTimeout(typingTimer.current), [])
+
 	const resolution: StreamResolution = resolveStreamInput(activeUrl)
 	// Waits its turn after the full screen question.
 	const braveNotice = onBrave && !fullscreenPrompt
 	// Every control is labelled while the menu is open, unless something is in front of them.
-	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt && !braveNotice
+	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt && !braveNotice && !typingOnTouch
 
 	function showPane(pane: PaneId) {
 		const panes = panesRef.current
@@ -582,14 +593,24 @@ export function usePlayer(search: PlayerSearch) {
 		setHowToOpen,
 		setSettingsOpen,
 		stopPeek,
-		onDraftChange(value: string) {
-			commitUrl(value, true)
+		/** Pasting loads at once. Typing loads once it pauses on something that looks whole. */
+		onDraftChange(value: string, pasted = false) {
+			if (pasted) return commitUrl(value, true)
+			const next = normalizeStreamInput(value)
+			draftRef.current = next
+			setDraft(next)
+			window.clearTimeout(typingTimer.current)
+			typingTimer.current = window.setTimeout(() => {
+				if (next === '' || isCompleteAddress(next)) commitUrl(next, true)
+			}, TYPING_PAUSE_MS)
 		},
 		onDraftFocus() {
+			setTypingOnTouch(window.matchMedia('(pointer: coarse)').matches)
 			stopPeek()
 			commitUrl(draftRef.current, true)
 		},
 		onDraftBlur() {
+			setTypingOnTouch(false)
 			commitUrl(draftRef.current, true)
 		},
 		onSubmit(event: { preventDefault(): void }) {

@@ -22,7 +22,7 @@ async function openSettings(page: Page) {
 	}).toPass()
 }
 
-const notice = (page: Page) => page.getByRole('alertdialog', { name: "Twitch sign-in can't finish in Brave" })
+const notice = (page: Page) => page.getByRole('alertdialog', { name: "Twitch sign-in can't finish in the Brave browser" })
 
 test('tells a Brave user once, after the full screen question', async ({ page, isMobile }) => {
 	await open(page)

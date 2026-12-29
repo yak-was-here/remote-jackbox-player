@@ -36,7 +36,7 @@ export function StreamBar({ player }: { player: PlayerController }) {
 								required
 								value={player.draft}
 								className="h-10 rounded-none border-0 bg-transparent text-center text-base placeholder:text-muted-foreground/60"
-								onChange={(event) => player.onDraftChange(event.target.value)}
+								onChange={(event) => player.onDraftChange(event.target.value, /^insertFrom(Paste|Drop)/.test((event.nativeEvent as InputEvent).inputType ?? ''))}
 								onFocus={player.onDraftFocus}
 								onBlur={player.onDraftBlur}
 							/>

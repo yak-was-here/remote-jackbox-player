@@ -31,9 +31,9 @@ export function BraveNotice({ player }: { player: PlayerController }) {
 				}}
 			>
 				<AlertDialogHeader>
-					<AlertDialogTitle>Twitch sign-in can't finish in Brave</AlertDialogTitle>
+					<AlertDialogTitle>Twitch sign-in can't finish in the Brave browser</AlertDialogTitle>
 					<AlertDialogDescription>
-						Following or chatting in the stream may ask you to log in again and again, even after you do. Brave Shields stops the sign-in from completing, so you can't follow or chat until that is fixed.
+						Following or chatting in the stream may ask you to log in again and again, even after you do. The Brave browser's Shields stop the sign-in from completing, so you can't follow or chat until that is fixed.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>

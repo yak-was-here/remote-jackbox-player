@@ -7,14 +7,13 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 
 import type { PlayerController } from './use-player'
 
-// Each browser maker's own instructions.
+// Each browser maker's own instructions for making an exception for one site. Safari has no such thing.
 const cookieGuides = [
-	{ name: 'Safari on iPhone', url: 'https://support.apple.com/guide/iphone/browse-the-web-privately-iphb01fc3c85/ios' },
-	{ name: 'Safari on iPad', url: 'https://support.apple.com/guide/ipad/browse-the-web-privately-ipad8ea0fc1a/ipados' },
-	{ name: 'Safari on Mac', url: 'https://support.apple.com/guide/safari/sfri40732' },
-	{ name: 'Chrome', url: 'https://support.google.com/chrome/answer/95647' },
+	{ name: 'Chrome', url: 'https://support.google.com/chrome/answer/95647#:~:text=Allow%20third%2Dparty%20cookies%20for%20a%20specific%20site' },
 	{ name: 'Firefox', url: 'https://support.mozilla.org/en-US/kb/enhanced-tracking-protection-firefox-desktop' },
-	{ name: 'Edge', url: 'https://support.microsoft.com/en-us/edge/learn-about-tracking-prevention-in-microsoft-edge' },
+	{ name: 'Edge', url: 'https://support.microsoft.com/en-us/edge/manage-cookies-in-microsoft-edge-view-allow-block-delete-and-use#:~:text=Allow%20cookies%20from%20a%20specific%20site' },
+	{ name: 'Opera', url: 'https://help.opera.com/en/latest/web-preferences/#cookies' },
+	{ name: 'Opera ad blocker', url: 'https://help.opera.com/en/latest/security-and-privacy/#adBlocker' },
 ]
 
 export function HowToDialog({ player }: { player: PlayerController }) {
@@ -94,15 +93,9 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 							Stuck logging in to Twitch?
 						</h2>
 						<p>
-							If Follow or Chat in the stream asks you to log in again, even after you have, your browser is stopping the sign-in from completing. Until it completes, you can't follow or chat.
+							If following or chatting in the stream asks you to log in again, even after you have, your browser is stopping the sign-in from completing. Until it completes, you can't follow or chat.
 						</p>
-						<p>If chat asks to use cookies, choose Grant storage access, then allow it.</p>
-						<p>
-							In Brave, tap the lion icon by the address bar and turn Shields off for this site.{' '}
-							<a href="https://support.brave.app/hc/en-us/articles/360023646212" target="_blank" rel="noopener noreferrer">
-								Brave's guide
-							</a>
-						</p>
+						<p>If chat asks to use cookies, choose Grant storage access, then allow it. In Safari, this is the only step you need, since it has no cookie setting for a single site.</p>
 						<p>Still can't log in? Turn off any other ad blocker or privacy extension for this site, or at least stop it and your browser from blocking third-party cookies:</p>
 						<ul className="flex flex-wrap justify-center gap-x-4 gap-y-1">
 							{cookieGuides.map((guide) => (
@@ -113,6 +106,12 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 								</li>
 							))}
 						</ul>
+						<p>
+							In the Brave browser, tap the lion icon by the address bar and turn Shields off for this site.{' '}
+							<a href="https://support.brave.app/hc/en-us/articles/360023646212" target="_blank" rel="noopener noreferrer">
+								Brave browser guide
+							</a>
+						</p>
 					</section>
 					<div className="mt-8 flex flex-col items-center gap-4">
 						<Button asChild variant="secondary" className="rounded-full no-underline">

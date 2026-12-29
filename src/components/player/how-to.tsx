@@ -6,6 +6,16 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 
 import type { PlayerController } from './use-player'
 
+// Each browser maker's own instructions.
+const cookieGuides = [
+	{ name: 'Safari on iPhone', url: 'https://support.apple.com/guide/iphone/browse-the-web-privately-iphb01fc3c85/ios' },
+	{ name: 'Safari on iPad', url: 'https://support.apple.com/guide/ipad/browse-the-web-privately-ipad8ea0fc1a/ipados' },
+	{ name: 'Safari on Mac', url: 'https://support.apple.com/guide/safari/sfri40732' },
+	{ name: 'Chrome', url: 'https://support.google.com/chrome/answer/95647' },
+	{ name: 'Firefox', url: 'https://support.mozilla.org/en-US/kb/enhanced-tracking-protection-firefox-desktop' },
+	{ name: 'Edge', url: 'https://support.microsoft.com/en-us/edge/learn-about-tracking-prevention-in-microsoft-edge' },
+]
+
 export function HowToDialog({ player }: { player: PlayerController }) {
 	const bodyRef = useRef<HTMLDivElement>(null)
 
@@ -18,6 +28,7 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 				onOpenAutoFocus={(event) => {
 					event.preventDefault()
 					bodyRef.current?.focus()
+					if (player.chatHelpWanted) document.getElementById('chatHelp')?.scrollIntoView({ block: 'start' })
 				}}
 			>
 				{/* Starts below the close button, which stays put while this scrolls. */}
@@ -74,6 +85,28 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 						.
 					</p>
 					<p className="text-center">Game on!</p>
+					<section id="chatHelp" aria-labelledby="chatHelpTitle" className="mt-4 flex flex-col gap-4 text-center">
+						<h2 id="chatHelpTitle" className="rounded bg-secondary p-1 font-bold text-primary">
+							Chat or follow not working?
+						</h2>
+						<p>If chat asks to use cookies, choose Grant storage access, then allow it.</p>
+						<p>
+							In Brave, tap the lion icon by the address bar and turn Shields off for this site.{' '}
+							<a href="https://support.brave.app/hc/en-us/articles/360023646212" target="_blank" rel="noopener noreferrer">
+								Brave's guide
+							</a>
+						</p>
+						<p>In other browsers, check that cookies are not blocked for this site:</p>
+						<ul className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+							{cookieGuides.map((guide) => (
+								<li key={guide.name}>
+									<a href={guide.url} target="_blank" rel="noopener noreferrer">
+										{guide.name}
+									</a>
+								</li>
+							))}
+						</ul>
+					</section>
 					<div className="mt-8 flex flex-col items-center gap-4">
 						<Button asChild variant="secondary" className="rounded-full no-underline">
 							<a href="https://github.com/yak-was-here/remote-jackbox-player/issues/new/choose" target="_blank" rel="noopener noreferrer">

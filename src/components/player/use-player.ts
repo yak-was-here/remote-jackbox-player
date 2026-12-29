@@ -9,7 +9,7 @@ import {
 	clearToken,
 	readAfterAuthAction,
 	readAskFullscreen,
-	readBlockerWarning,
+	readBraveNotice,
 	readChatShare,
 	readFindGrouping,
 	readFindSort,
@@ -30,7 +30,7 @@ import {
 	writeSplitRatio,
 	writeFindGrouping,
 	writeFindSort,
-	writeBlockerWarning,
+	writeBraveNotice,
 	writeChatShare,
 	type StreamGrouping,
 	type StreamSort,
@@ -39,7 +39,6 @@ import {
 	type ViewerLimit,
 	type ViewId,
 } from '@/lib/storage'
-import { detectBlocker } from '@/lib/blocker'
 import { DEFAULT_SPLIT } from '@/lib/split'
 import { documentTitleForStream, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, type StreamResolution } from '@/lib/stream-url'
 import {
@@ -143,6 +142,8 @@ export function usePlayer(search: PlayerSearch) {
 	const [draft, setDraft] = useState(initialUrl)
 	const [activeUrl, setActiveUrl] = useState(initialUrl)
 	const [howToOpen, setHowToOpen] = useState(false)
+	// Set when the How-to was opened to show the part about chat and follow.
+	const [chatHelpWanted, setChatHelpWanted] = useState(false)
 	const [settingsOpen, setSettingsOpen] = useState(false)
 	// The setting to point out when Settings was opened to change it.
 	const [highlighted, setHighlighted] = useState<'layout' | 'viewers' | null>(null)
@@ -169,7 +170,7 @@ export function usePlayer(search: PlayerSearch) {
 	const [height, setHeight] = useState<number | null>(null)
 	const [fullscreenPrompt, setFullscreenPrompt] = useState(false)
 	const [askFullscreen, setAskFullscreen] = useState(true)
-	const [blocked, setBlocked] = useState(false)
+	const [onBrave, setOnBrave] = useState(false)
 	const [canFullscreen, setCanFullscreen] = useState(false)
 	const [fullscreen, setFullscreen] = useState(false)
 	// Which pane scroll and swipe views are showing.
@@ -384,7 +385,7 @@ export function usePlayer(search: PlayerSearch) {
 		// Browsers only go full screen from a tap, so ask on every load, unless told not to or opened from a home screen.
 		const installed = offerFullscreen && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
 		if (offerFullscreen && !installed && readAskFullscreen(local)) setFullscreenPrompt(true)
-		if (readBlockerWarning(local)) void detectBlocker().then(setBlocked)
+		if (readBraveNotice(local) && 'brave' in navigator) setOnBrave(true)
 		const onFullscreenChange = () => setFullscreen(document.fullscreenElement !== null)
 		document.addEventListener('fullscreenchange', onFullscreenChange)
 
@@ -500,9 +501,9 @@ export function usePlayer(search: PlayerSearch) {
 
 	const resolution: StreamResolution = resolveStreamInput(activeUrl)
 	// Waits its turn after the full screen question.
-	const blockerPrompt = blocked && !fullscreenPrompt
+	const braveNotice = onBrave && !fullscreenPrompt
 	// Every control is labelled while the menu is open, unless something is in front of them.
-	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt && !blockerPrompt
+	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt && !braveNotice
 
 	function showPane(pane: PaneId) {
 		const panes = panesRef.current
@@ -546,6 +547,7 @@ export function usePlayer(search: PlayerSearch) {
 		menuOpen,
 		hintsOpen,
 		howToOpen,
+		chatHelpWanted,
 		settingsOpen,
 		highlighted,
 		frontPane,
@@ -568,7 +570,7 @@ export function usePlayer(search: PlayerSearch) {
 		authed,
 		height,
 		fullscreenPrompt,
-		blockerPrompt,
+		braveNotice,
 		askFullscreen,
 		canFullscreen,
 		fullscreen,
@@ -616,13 +618,14 @@ export function usePlayer(search: PlayerSearch) {
 		onAcceptFullscreen() {
 			toggleFullscreen()
 		},
-		onBlockerPrompt(open: boolean) {
-			setBlocked(open)
-		},
-		onNeverWarnOfBlocker() {
-			setBlocked(false)
+		/** Closed any way at all, it does not come back. */
+		onCloseBraveNotice(showHelp: boolean) {
+			setOnBrave(false)
 			const store = browserLocalStorage()
-			if (store) writeBlockerWarning(store, false)
+			if (store) writeBraveNotice(store, false)
+			if (!showHelp) return
+			setChatHelpWanted(true)
+			setHowToOpen(true)
 		},
 		onFullscreenPrompt(open: boolean) {
 			setFullscreenPrompt(open)
@@ -661,6 +664,7 @@ export function usePlayer(search: PlayerSearch) {
 			startAuth(FIND_ACTION)
 		},
 		onHowTo() {
+			setChatHelpWanted(false)
 			setHowToOpen(true)
 		},
 		onSettings() {

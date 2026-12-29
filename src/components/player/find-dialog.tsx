@@ -155,7 +155,8 @@ function LanguageMenu({ player }: { player: PlayerController }) {
 	const { t, locale } = useI18n()
 	const { browse, languageFilter: filter } = player
 	const name = (code: string) => capitalized(languageName(code, locale, t('find.otherLanguage')), locale)
-	const summary = filter === 'any' ? t('find.anyLanguage') : new Intl.ListFormat(locale, { style: 'short', type: 'unit' }).format(filter.map(name))
+	// A narrow conjunction keeps the commas; a Russian unit list has none.
+	const summary = filter === 'any' ? t('find.anyLanguage') : new Intl.ListFormat(locale, { style: 'narrow', type: 'conjunction' }).format(filter.map(name))
 	// By name, with "Other" last.
 	const options = languageOptions(browse.status === 'ready' ? browse.streams : [], filter).sort(
 		(left, right) => Number(left === 'other') - Number(right === 'other') || name(left).localeCompare(name(right), locale),

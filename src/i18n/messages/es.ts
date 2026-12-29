@@ -58,7 +58,7 @@ export const es = {
 	'fullscreen.accept': 'Pantalla completa',
 
 	'brave.title': 'Puede que el chat y «Seguir» no funcionen en Brave',
-	'brave.body': 'Brave Shields puede impedir que tu sesión de Twitch llegue a esta página. En Cómo jugar se explica cómo solucionarlo.',
+	'brave.body': 'Los Escudos de Brave pueden impedir que tu sesión de Twitch llegue a esta página. En Cómo jugar se explica cómo solucionarlo.',
 	'brave.showMe': 'Ver cómo',
 
 	'howTo.tagline': 'Mira y juega en <strong>una</strong> sola pantalla',
@@ -67,7 +67,7 @@ export const es = {
 	'howTo.featurePhone': 'Mira y juega en tu móvil o tableta',
 	'howTo.featureFriends': 'Haz nuevos amigos',
 	'howTo.featureNoGames': 'Juega aunque no tengas ningún juego',
-	'howTo.stepFind': 'Usa la función Buscar del menú para explorar partidas o para que se elija una por ti (necesitas una cuenta de Twitch).',
+	'howTo.stepFind': 'Usa la función Buscar del menú para explorar partidas o para que elija una por ti (necesitas una cuenta de Twitch).',
 	'howTo.or': 'O',
 	'howTo.stepPaste': 'Pega la URL de un stream en el campo de arriba.',
 	'howTo.then': 'DESPUÉS',
@@ -80,13 +80,13 @@ export const es = {
 	'howTo.createdBy': 'Creado por <link>yak</link>',
 
 	'chatHelp.title': '¿No funciona el chat o «Seguir»?',
-	'chatHelp.storage': 'Si el chat pide usar cookies, elige «Grant storage access» y luego permítelo.',
-	'chatHelp.brave': 'En Brave, toca el icono del león junto a la barra de direcciones y desactiva Shields para este sitio.',
+	'chatHelp.storage': 'Si el chat pide usar cookies, elige «Conceder acceso al almacenamiento» y luego permítelo.',
+	'chatHelp.brave': 'En Brave, toca el icono del león junto a la barra de direcciones y desactiva los Escudos para este sitio.',
 	'chatHelp.braveGuide': 'Guía de Brave',
 	'chatHelp.others': 'En otros navegadores, comprueba que las cookies no estén bloqueadas para este sitio:',
-	'chatHelp.safariIphone': 'Safari en iPhone',
-	'chatHelp.safariIpad': 'Safari en iPad',
-	'chatHelp.safariMac': 'Safari en Mac',
+	'chatHelp.safariIphone': 'Safari en el iPhone',
+	'chatHelp.safariIpad': 'Safari en el iPad',
+	'chatHelp.safariMac': 'Safari en el Mac',
 
 	'find.title': 'Buscar un stream',
 	'find.description': 'Streams de Jackbox en directo en Twitch.',
@@ -111,7 +111,7 @@ export const es = {
 	'find.followedNone': 'Ninguno está jugando a un juego de Jackbox.',
 	'find.followedNoneIn': 'Ninguno está jugando a un juego de Jackbox en {languages}.',
 	'find.noneLive': 'Ahora no hay ningún stream de Jackbox en directo.',
-	'find.noneLiveIn': 'Ahora no hay ningún stream de Jackbox en {languages} en directo.',
+	'find.noneLiveIn': 'Ahora no hay ningún stream de Jackbox en directo en {languages}.',
 	'find.showAnyLanguage': 'Mostrar cualquier idioma',
 	'find.allStreams': 'Todos los streams',
 	'find.viewers': { zero: 'Sin espectadores', one: '{count} espectador', many: '{count} espectadores', other: '{count} espectadores' },
@@ -125,7 +125,7 @@ export const es = {
 
 	'twitchError.network': 'Error de red al comunicarse con Twitch.',
 	'twitchError.unauthorized': 'Twitch rechazó el token de acceso.',
-	'twitchError.rateLimited': 'Se alcanzó el límite de peticiones de Twitch. Inténtalo en un momento.',
+	'twitchError.rateLimited': 'Se alcanzó el límite de peticiones de Twitch. Vuelve a intentarlo en un momento.',
 	'twitchError.failed': 'La petición a Twitch falló ({status}).',
 	'twitchError.unexpected': 'Twitch devolvió una respuesta inesperada.',
 

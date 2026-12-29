@@ -58,7 +58,7 @@ export const it = {
 	'fullscreen.accept': 'Schermo intero',
 
 	'brave.title': 'Chat e «Segui» potrebbero non funzionare in Brave',
-	'brave.body': 'Brave Shields può impedire al tuo accesso Twitch di arrivare a questa pagina. «Come si gioca» spiega come risolvere.',
+	'brave.body': 'Le Protezioni di Brave possono impedire che il tuo accesso a Twitch arrivi a questa pagina. «Come si gioca» spiega come risolvere.',
 	'brave.showMe': 'Mostrami come',
 
 	'howTo.tagline': 'Guarda e gioca su <strong>un solo</strong> schermo',
@@ -80,13 +80,13 @@ export const it = {
 	'howTo.createdBy': 'Creato da <link>yak</link>',
 
 	'chatHelp.title': 'La chat o «Segui» non funziona?',
-	'chatHelp.storage': 'Se la chat chiede di usare i cookie, scegli «Grant storage access», poi consenti.',
-	'chatHelp.brave': "In Brave, tocca l'icona del leone accanto alla barra degli indirizzi e disattiva Shields per questo sito.",
+	'chatHelp.storage': "Se la chat chiede di usare i cookie, scegli «Garantisci l'accesso all'archiviazione», poi consenti.",
+	'chatHelp.brave': "In Brave, tocca l'icona del leone accanto alla barra degli indirizzi e disattiva le Protezioni per questo sito.",
 	'chatHelp.braveGuide': 'Guida di Brave',
 	'chatHelp.others': 'Negli altri browser, controlla che i cookie non siano bloccati per questo sito:',
 	'chatHelp.safariIphone': 'Safari su iPhone',
 	'chatHelp.safariIpad': 'Safari su iPad',
-	'chatHelp.safariMac': 'Safari su Mac',
+	'chatHelp.safariMac': 'Safari sul Mac',
 
 	'find.title': 'Trova uno stream',
 	'find.description': 'Stream Jackbox in diretta su Twitch.',

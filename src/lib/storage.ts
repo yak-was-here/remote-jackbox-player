@@ -1,3 +1,4 @@
+import { isLocale, type Locale } from '../i18n/locales'
 import { DEFAULT_SPLIT } from './split'
 
 export const STORAGE_KEYS = {
@@ -12,6 +13,9 @@ export const STORAGE_KEYS = {
 	findGrouping: 'rjp-findGrouping',
 	findSort: 'rjp-findSort',
 	braveNotice: 'rjp-braveNotice',
+	// The cookie with this name holds what the page last showed. This holds only a language someone picked.
+	language: 'rjp-language',
+	findLanguages: 'rjp-findLanguages',
 	twitchDisconnected: 'rjp-twitchDisconnected',
 	twitchAuthToken: 'rjp-twitchAuthToken',
 	afterAuthAction: 'rjp-afterAuthAction',
@@ -149,10 +153,37 @@ export function writeBraveNotice(store: KeyValueStore, show: boolean): void {
 	store.setItem(STORAGE_KEYS.braveNotice, String(show))
 }
 
+/** The language picked in Settings, or null to follow the device. */
+export function readLanguage(store: KeyValueStore): Locale | null {
+	const value = store.getItem(STORAGE_KEYS.language)
+	return isLocale(value) ? value : null
+}
+
+export function writeLanguage(store: KeyValueStore, locale: Locale | null): void {
+	if (locale === null) store.removeItem(STORAGE_KEYS.language)
+	else store.setItem(STORAGE_KEYS.language, locale)
+}
+
+/** The find dialog's languages: null follows the app's language, 'any' is every one, and otherwise Twitch codes. */
+export type FindLanguages = null | 'any' | string[]
+
+export function readFindLanguages(store: KeyValueStore): FindLanguages {
+	const value = store.getItem(STORAGE_KEYS.findLanguages)
+	if (value === null) return null
+	if (value === 'any') return 'any'
+	const codes = value.split(',')
+	return codes.every((code) => /^([a-z]{2,3}|other)$/.test(code)) ? codes : null
+}
+
+export function writeFindLanguages(store: KeyValueStore, value: FindLanguages): void {
+	if (value === null) store.removeItem(STORAGE_KEYS.findLanguages)
+	else store.setItem(STORAGE_KEYS.findLanguages, value === 'any' ? value : value.join(','))
+}
+
 /** Forgets every choice in Settings and the find dialog, so each reads as its default again. The Twitch connection is not a setting. */
 export function clearSettings(store: KeyValueStore): void {
-	const { activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight } = STORAGE_KEYS
-	for (const key of [activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight]) store.removeItem(key)
+	const { activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight, language, findLanguages } = STORAGE_KEYS
+	for (const key of [activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight, language, findLanguages]) store.removeItem(key)
 }
 
 // Twitch signs a returning person straight back in unless it is told to ask, so remember that they disconnected.

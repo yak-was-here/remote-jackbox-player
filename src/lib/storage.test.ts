@@ -7,13 +7,17 @@ import {
 	clearSettings,
 	isTokenExpired,
 	readToken,
+	readFindLanguages,
 	readInvertUi,
+	readLanguage,
 	readAskFullscreen,
 	readIncludeNaughty,
 	readViewerLimit,
 	readSplitRatio,
 	readView,
+	writeFindLanguages,
 	writeInvertUi,
+	writeLanguage,
 	writeAskFullscreen,
 	writeIncludeNaughty,
 	writeViewerLimit,
@@ -75,6 +79,32 @@ describe('local settings', () => {
 		expect(readAskFullscreen(store)).toBe(true)
 		writeAskFullscreen(store, false)
 		expect(readAskFullscreen(store)).toBe(false)
+	})
+
+	it('keeps a picked language, and reads anything else as none', () => {
+		const store = memoryStore()
+		expect(readLanguage(store)).toBeNull()
+		writeLanguage(store, 'de')
+		expect(readLanguage(store)).toBe('de')
+		store.setItem(STORAGE_KEYS.language, 'xx')
+		expect(readLanguage(store)).toBeNull()
+		writeLanguage(store, null)
+		expect(store.getItem(STORAGE_KEYS.language)).toBeNull()
+	})
+
+	it('keeps the languages picked in Find', () => {
+		const store = memoryStore()
+		expect(readFindLanguages(store)).toBeNull()
+		writeFindLanguages(store, ['de', 'fr', 'other'])
+		expect(readFindLanguages(store)).toEqual(['de', 'fr', 'other'])
+		writeFindLanguages(store, 'any')
+		expect(readFindLanguages(store)).toBe('any')
+		for (const junk of ['', 'de,<script>', 'de,', 'english']) {
+			store.setItem(STORAGE_KEYS.findLanguages, junk)
+			expect(readFindLanguages(store), junk).toBeNull()
+		}
+		writeFindLanguages(store, null)
+		expect(store.getItem(STORAGE_KEYS.findLanguages)).toBeNull()
 	})
 
 	it('resets every setting and keeps the Twitch connection', () => {

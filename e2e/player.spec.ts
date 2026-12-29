@@ -666,6 +666,17 @@ test('has its own icons and a full set of sharing tags', async ({ page, request 
 	expect(shared.headers()['content-type']).toBe('image/png')
 })
 
+test('opens and closes the menu with one button that stays put', async ({ page }) => {
+	await openReadyPlayer(page)
+	const button = page.locator('#menuButton')
+	const look = async () => ({ box: await button.boundingBox(), menu: (await page.locator('#menu').boundingBox())!.y + (await page.locator('#menu').boundingBox())!.height })
+	const closed = await look()
+	expect(closed.box!.y + closed.box!.height).toBe(closed.menu)
+	await button.click()
+	await expect(page.locator('#findStreamButton')).toBeVisible()
+	expect((await look()).box).toEqual(closed.box)
+})
+
 test('can be added to a home screen without the browser bar', async ({ page, request }) => {
 	await openReadyPlayer(page)
 	const href = await page.locator('link[rel="manifest"]').getAttribute('href')

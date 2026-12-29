@@ -101,6 +101,20 @@ test('starts a visit with no stream in Find, with the menu closed', async ({ pag
 	await expect.poll(bar).toBe(0)
 })
 
+test('puts the name and a How-to button on Settings too', async ({ page }) => {
+	await openReadyPlayer(page)
+	await openViewMenu(page)
+	await page.locator('#settingsButton').click()
+	const settings = page.getByRole('dialog', { name: 'Settings' })
+	await expect(settings).toContainText('Remote Jackbox Player')
+	await settings.getByRole('button', { name: 'How-to' }).click()
+	await expect(page.locator('#howTo')).toBeVisible()
+	// Going on to Find leaves both behind.
+	await page.locator('#howToFindButton').click()
+	await expect(page.getByRole('dialog', { name: 'Find a stream' })).toBeVisible()
+	await expect(page.locator('#settings')).toHaveCount(0)
+})
+
 test('keeps internal navigation on this host', async ({ page }) => {
 	await openReadyPlayer(page)
 	const host = new URL(page.url()).host

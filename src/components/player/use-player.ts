@@ -680,6 +680,7 @@ export function usePlayer(search: PlayerSearch) {
 			setFindOpen(true)
 		},
 		onHowToFind() {
+			setSettingsOpen(false)
 			findAfterHowToRef.current = false
 			setHowToOpen(false)
 			setFindOpen(true)
@@ -804,6 +805,7 @@ export function usePlayer(search: PlayerSearch) {
 			if (done && store) writeSplitRatio(store, ratio)
 		},
 		onShowGame() {
+			setSettingsOpen(false)
 			findAfterHowToRef.current = false
 			setHowToOpen(false)
 			setFindOpen(false)

@@ -1,14 +1,15 @@
-import { ChevronLeft, ChevronRight, CircleHelp, Dices, LoaderCircle, RefreshCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Dices, LoaderCircle, RefreshCw } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MIN_PAGE_SIZE, pageSizeFor } from '@/lib/paging'
 import { STREAM_SORTS, type StreamGrouping, type StreamSort } from '@/lib/storage'
 import { formatViewerCount, gamesFor, groupByGame, sortStreams, thumbnailFor, underViewers, VIEWER_FILTERS, type TwitchStream } from '@/lib/twitch'
 
+import { BrandHeader, HowToCorner } from './brand-header'
 import { TwitchGlyph } from './twitch-glyph'
 import type { PlayerController } from './use-player'
 
@@ -229,16 +230,17 @@ export function FindDialog({ player }: { player: PlayerController }) {
 	return (
 		// Waits for the full screen question and the Brave notice, so they are never up together.
 		<Dialog open={player.findOpen && !player.fullscreenPrompt && !player.braveNotice} onOpenChange={player.onFindOpenChange}>
-			<DialogContent id="find" className="flex max-h-[85dvh] flex-col sm:max-w-xl">
+			<DialogContent
+				id="find"
+				className="flex max-h-[85dvh] flex-col sm:max-w-xl"
+				// It opens by itself, so nothing in it should look picked already.
+				onOpenAutoFocus={(event) => {
+					event.preventDefault()
+					;(event.target as HTMLElement).focus()
+				}}
+			>
 				{/* This is the first thing a new visitor sees, so it says whose it is. */}
-				<DialogHeader className="flex-row items-center gap-2 pr-14">
-					<img src="/icons/icon.svg" alt="" width={36} height={36} className="shrink-0" />
-					<div className="flex min-w-0 flex-col gap-1">
-						<p className="font-heading text-base leading-none font-bold">Remote Jackbox Player</p>
-						<DialogTitle className="text-sm font-normal text-muted-foreground">Find a stream</DialogTitle>
-					</div>
-					<DialogDescription className="sr-only">Live Jackbox streams on Twitch.</DialogDescription>
-				</DialogHeader>
+				<BrandHeader title="Find a stream" description="Live Jackbox streams on Twitch." />
 				{/* Only this scrolls, so the title and close button stay. */}
 				<div className="-mx-4 -my-2 flex min-h-0 flex-col">
 				<ScrollArea id="findBody" className="px-4 py-2">
@@ -305,9 +307,7 @@ export function FindDialog({ player }: { player: PlayerController }) {
 					)}
 				</ScrollArea>
 				</div>
-				<Button id="findHowToButton" type="button" variant="ghost" size="icon-sm" className="absolute top-2 right-10" aria-label="How-to" title="How-to" onClick={player.onHowTo}>
-					<CircleHelp />
-				</Button>
+				<HowToCorner onClick={player.onHowTo} />
 			</DialogContent>
 		</Dialog>
 	)

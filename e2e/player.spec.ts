@@ -430,6 +430,8 @@ test.describe('settings', () => {
 		await reset.click()
 		// Until it has focus, Escape still belongs to Settings.
 		await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused()
+		// A dialog that is still opening does not have Escape to itself yet.
+		await page.waitForTimeout(300)
 		await page.keyboard.press('Escape')
 		await expect(confirm).toHaveCount(0)
 		await expect(page.locator('#settings')).toBeVisible()

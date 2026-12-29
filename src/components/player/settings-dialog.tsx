@@ -119,7 +119,7 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 					{player.isBrave ? (
 						<div className="flex items-center justify-between gap-4">
 							<div className="flex flex-col gap-1">
-								<span className="font-medium">Brave sign-in help</span>
+								<span className="font-medium">Brave browser sign-in help</span>
 								<p className="text-muted-foreground">Shows the notice about Twitch sign-in again.</p>
 							</div>
 							<Button id="showBraveNoticeButton" type="button" size="sm" variant="outline" onClick={player.onShowBraveNotice}>

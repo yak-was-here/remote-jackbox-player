@@ -43,9 +43,16 @@ async function fromMenu(page: Page, button: string) {
 	}).toPass()
 }
 
-/** Escape closes the topmost thing only, so a list or menu has to be gone before the next press. */
 async function closed(page: Page, selector: string) {
 	await expect(page.locator(selector)).toHaveCount(0)
+}
+
+/** Closes something just opened. Until it has focus and has finished opening, Escape can still reach what is under it. */
+async function escape(page: Page, selector: string) {
+	await expect(page.locator(`${selector}:focus-within`)).toHaveCount(1)
+	await page.locator(selector).evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+	await page.keyboard.press('Escape')
+	await closed(page, selector)
 }
 
 const list = '[data-slot="select-content"]'
@@ -148,8 +155,7 @@ test.describe('on a German device', () => {
 		await fromMenu(page, '#howToButton')
 		await expect(page.locator('#howTo')).toBeVisible()
 		await check('How to play')
-		await page.keyboard.press('Escape')
-		await expect(page.locator('#howTo')).toHaveCount(0)
+		await escape(page, '#howTo')
 
 		await fromMenu(page, '#findStreamButton')
 		await expect(page.locator('#find .findStream').first()).toBeVisible()
@@ -157,30 +163,25 @@ test.describe('on a German device', () => {
 		await page.locator('#languageFilterButton').click()
 		await expect(page.getByRole('menu')).toBeVisible()
 		await check('Find languages')
-		await page.keyboard.press('Escape')
-		await closed(page, '[role="menu"]')
+		await escape(page, '[role="menu"]')
 		await page.locator('#sortSelect').click()
 		await expect(page.locator(list)).toBeVisible()
 		await check('Find sort')
-		await page.keyboard.press('Escape')
-		await closed(page, list)
-		await page.keyboard.press('Escape')
-		await expect(page.locator('#find')).toHaveCount(0)
+		await escape(page, list)
+		await escape(page, '#find')
 
 		await fromMenu(page, '#settingsButton')
 		await check('Settings')
 		await page.locator('#resetSettingsButton').click()
 		await expect(page.getByRole('alertdialog')).toBeVisible()
 		await check('Reset settings')
-		await page.keyboard.press('Escape')
-		await closed(page, '[role="alertdialog"]')
+		await escape(page, '[role="alertdialog"]')
 		await page.locator('#layoutSelect').click()
 		await expect(page.locator(list)).toBeVisible()
 		await check('layouts')
 		await page.getByRole('option', { name: de['settings.layoutSplit'] }).click()
 		await closed(page, list)
-		await page.keyboard.press('Escape')
-		await expect(page.locator('#settings')).toHaveCount(0)
+		await escape(page, '#settings')
 
 		await fromMenu(page, '#reloadButton')
 		await expect(page.locator('#reload')).toBeVisible()
@@ -305,8 +306,7 @@ test('lists streams in the app language until others are picked', async ({ page 
 	await expect(option(page, 'Any language')).not.toBeChecked()
 	await option(page, 'French').click()
 	await expect(option(page, 'German')).toBeChecked()
-	await page.keyboard.press('Escape')
-	await closed(page, '[role="menu"]')
+	await escape(page, '[role="menu"]')
 	await expect(trigger).toHaveAttribute('aria-label', 'Stream language: German, French')
 	expect(await listed(page)).toEqual(['french', 'german'])
 	// Followed channels are filtered too.
@@ -316,13 +316,12 @@ test('lists streams in the app language until others are picked', async ({ page 
 	await option(page, 'Any language').click()
 	await expect(option(page, 'German')).not.toBeChecked()
 	await expect(option(page, 'French')).not.toBeChecked()
-	await page.keyboard.press('Escape')
-	await closed(page, '[role="menu"]')
+	await escape(page, '[role="menu"]')
 	expect(await listed(page)).toEqual(['french', 'german', 'english'])
 
 	await trigger.click()
 	await option(page, 'German').click()
-	await page.keyboard.press('Escape')
+	await escape(page, '[role="menu"]')
 	await page.reload()
 	await ready(page)
 	await fromMenu(page, '#findStreamButton')
@@ -345,8 +344,9 @@ test('offers every language when the picked ones have no streams, and reset foll
 	expect(await listed(page)).toEqual(['french', 'german', 'english'])
 	await expect(page.locator('#pickStreamButton')).toBeEnabled()
 
+	// The last page button clicked is disabled now, so nothing in the dialog has focus.
 	await page.keyboard.press('Escape')
-	await expect(page.locator('#find')).toHaveCount(0)
+	await closed(page, '#find')
 	await fromMenu(page, '#settingsButton')
 	await page.locator('#resetSettingsButton').click()
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Reset', exact: true }).click()
@@ -362,12 +362,10 @@ test('says what went wrong with Twitch in the app language', async ({ page }) =>
 	await signedIn(page)
 	await expect(page.locator('#allStreams .findStream').first()).toBeVisible()
 	await page.route('https://api.twitch.tv/helix/streams**', (route) => route.fulfill({ status: 500, body: '' }))
-	await page.keyboard.press('Escape')
-	await expect(page.locator('#find')).toHaveCount(0)
+	await escape(page, '#find')
 	await fromMenu(page, '#settingsButton')
 	await pickLanguage(page, 'Deutsch')
-	await page.keyboard.press('Escape')
-	await expect(page.locator('#settings')).toHaveCount(0)
+	await escape(page, '#settings')
 	await fromMenu(page, '#findStreamButton')
 	await expect(page.locator('#findBody').getByRole('alert')).toHaveText(de['twitchError.failed'].replace('{status}', '500'))
 })

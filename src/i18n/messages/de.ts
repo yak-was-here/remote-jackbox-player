@@ -57,7 +57,7 @@ export const de = {
 	'fullscreen.accept': 'Vollbild',
 
 	'brave.title': 'Die Twitch-Anmeldung kann im Brave-Browser nicht abgeschlossen werden',
-	'brave.body': 'Wenn du im Stream folgen oder chatten willst, sollst du dich vielleicht immer wieder anmelden, auch nachdem du es getan hast. Die Shields des Brave-Browsers verhindern, dass die Anmeldung abgeschlossen wird. Bis das behoben ist, kannst du weder folgen noch chatten.',
+	'brave.body': 'Wenn du im Stream folgen oder chatten willst, wirst du vielleicht immer wieder aufgefordert, dich anzumelden, auch wenn du es schon getan hast. Die Shields des Brave-Browsers verhindern, dass die Anmeldung abgeschlossen wird. Bis das behoben ist, kannst du weder folgen noch chatten.',
 	'brave.ignore': 'Ignorieren',
 	'brave.fix': 'Beheben',
 

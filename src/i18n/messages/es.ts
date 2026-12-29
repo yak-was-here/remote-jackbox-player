@@ -64,7 +64,7 @@ export const es = {
 	'howTo.summary': 'Encuentra partidas de Jackbox en directo y únete a ellas desde una sola aplicación. Consigue plaza de jugador entrando en partidas con menos de 8 participantes.',
 	'howTo.stepFind': 'Usa <find>Buscar</find> para explorar partidas o entrar en un stream al azar (necesitas una cuenta de Twitch).',
 	'howTo.or': 'O',
-	'howTo.stepPaste': 'Pega la URL de un stream en la barra.',
+	'howTo.stepPaste': 'Pega la URL de un stream en <link>la barra</link>.',
 	'howTo.then': 'DESPUÉS',
 	'howTo.stepCode': 'Busca o pide el código de sala de 4 letras.',
 	'howTo.stepEnter': 'Escribe el código de sala en el <link>panel del juego</link> de Jackbox.',

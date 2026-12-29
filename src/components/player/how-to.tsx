@@ -1,5 +1,6 @@
 import { Bug, Search, SquareText } from 'lucide-react'
 import { useRef } from 'react'
+import { flushSync } from 'react-dom'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -22,6 +23,8 @@ const cookieGuides: Array<{ brand?: string; labelKey?: MessageKey; url: string }
 export function HowToDialog({ player }: { player: PlayerController }) {
 	const bodyRef = useRef<HTMLDivElement>(null)
 	const { t, rich } = useI18n()
+	// Where it was read up to, for the next time it opens.
+	const scrolledRef = useRef(0)
 
 	return (
 		<Dialog open={player.howToOpen} onOpenChange={player.setHowToOpen}>
@@ -31,12 +34,22 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 				// Focusing the first link would scroll past the top. The scrolling part takes the arrow keys.
 				onOpenAutoFocus={(event) => {
 					event.preventDefault()
-					bodyRef.current?.focus()
+					const body = bodyRef.current
+					if (body) {
+						body.focus()
+						body.scrollTop = scrolledRef.current
+					}
 					if (player.chatHelpWanted) document.getElementById('chatHelp')?.scrollIntoView({ block: 'start' })
 				}}
 			>
 				{/* Starts below the close button, which stays put while this scrolls. */}
-				<ScrollArea ref={bodyRef} id="howToBody" tabIndex={-1} className="px-8 pb-4" trackClassName="right-1 bg-white/20" thumbClassName="bg-white/80">
+				<ScrollArea
+					ref={bodyRef}
+					id="howToBody"
+					tabIndex={-1}
+					onScroll={(event) => {
+						scrolledRef.current = event.currentTarget.scrollTop
+					}} className="px-8 pb-4" trackClassName="right-1 bg-white/20" thumbClassName="bg-white/80">
 					<DialogTitle className="text-center text-3xl leading-tight font-bold">
 						<img src="/icons/icon-inverted.svg" alt="" width={64} height={64} className="mx-auto mb-3" />
 						Remote Jackbox Player
@@ -56,7 +69,23 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 						})}
 					</p>
 					<p className="text-center font-bold">{t('howTo.or')}</p>
-					<p className="text-center">{t('howTo.stepPaste')}</p>
+					<p className="text-center">
+						{rich('howTo.stepPaste', {
+							link: (text) => (
+								<a
+									href="#streamURL"
+									onClick={(event) => {
+										event.preventDefault()
+										// Closed before the tap is over, so the field can take focus and bring up the keyboard.
+										flushSync(player.onEnterUrl)
+										player.inputRef.current?.focus()
+									}}
+								>
+									{text}
+								</a>
+							),
+						})}
+					</p>
 					<p className="text-center font-bold">{t('howTo.then')}</p>
 					<p className="text-center">{t('howTo.stepCode')}</p>
 					<p className="text-center">

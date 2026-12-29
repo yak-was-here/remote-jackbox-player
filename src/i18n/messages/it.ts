@@ -64,7 +64,7 @@ export const it = {
 	'howTo.summary': "Trova le partite Jackbox in diretta streaming e partecipa da un'unica app. Ottieni un posto da giocatore entrando nelle partite con meno di 8 partecipanti.",
 	'howTo.stepFind': 'Usa <find>Cerca</find> per sfogliare le partite o entrare in uno stream a caso (serve un account Twitch).',
 	'howTo.or': 'OPPURE',
-	'howTo.stepPaste': "Incolla l'URL di uno stream nella barra.",
+	'howTo.stepPaste': "Incolla l'URL di uno stream <link>nella barra</link>.",
 	'howTo.then': 'POI',
 	'howTo.stepCode': 'Trova o chiedi il codice stanza di 4 lettere.',
 	'howTo.stepEnter': 'Inserisci il codice stanza nel <link>pannello di gioco</link> di Jackbox.',

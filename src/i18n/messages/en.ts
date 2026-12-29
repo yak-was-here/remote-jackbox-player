@@ -65,7 +65,7 @@ export const en = {
 	'howTo.summary': 'Find and join live streamed Jackbox games from a single app. Get a player seat by joining sessions with less than 8 participants.',
 	'howTo.stepFind': 'Use <find>Find</find> to browse sessions or join a random stream (requires a Twitch account).',
 	'howTo.or': 'OR',
-	'howTo.stepPaste': 'Paste a stream URL into the bar.',
+	'howTo.stepPaste': 'Paste a stream URL into <link>the bar</link>.',
 	'howTo.then': 'THEN',
 	'howTo.stepCode': 'Find or ask for the 4-letter room code.',
 	'howTo.stepEnter': 'Enter the room code in the Jackbox <link>game pane</link>.',

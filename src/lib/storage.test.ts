@@ -10,13 +10,11 @@ import {
 	readInvertUi,
 	readAskFullscreen,
 	readIncludeNaughty,
-	readViewerLimit,
 	readSplitRatio,
 	readView,
 	writeInvertUi,
 	writeAskFullscreen,
 	writeIncludeNaughty,
-	writeViewerLimit,
 	writeSplitRatio,
 	writeToken,
 	writeView,
@@ -41,16 +39,11 @@ describe('local settings', () => {
 		expect(readView(memoryStore({ [STORAGE_KEYS.activeView]: 'default' }))).toBeNull()
 	})
 
-	it('prefers streams with 8 or fewer viewers and uninverted controls until changed', () => {
+	it('leaves the controls uninverted until changed', () => {
 		const store = memoryStore()
-		expect(readViewerLimit(store)).toBe(8)
 		expect(readInvertUi(store)).toBe(false)
 
-		writeViewerLimit(store, null)
 		writeInvertUi(store, true)
-		expect(readViewerLimit(store)).toBeNull()
-		writeViewerLimit(store, 4)
-		expect(readViewerLimit(store)).toBe(4)
 		expect(readInvertUi(store)).toBe(true)
 	})
 

@@ -17,7 +17,6 @@ import {
 	readToken,
 	readInvertUi,
 	readIncludeNaughty,
-	readViewerLimit,
 	readSplitRatio,
 	readView,
 	SESSION_KEYS,
@@ -26,7 +25,6 @@ import {
 	writeDisconnected,
 	writeInvertUi,
 	writeIncludeNaughty,
-	writeViewerLimit,
 	writeSplitRatio,
 	writeFindGrouping,
 	writeFindSort,
@@ -36,7 +34,6 @@ import {
 	type StreamSort,
 	writeToken,
 	writeView,
-	type ViewerLimit,
 	type ViewId,
 } from '@/lib/storage'
 import { DEFAULT_SPLIT } from '@/lib/split'
@@ -52,7 +49,9 @@ import {
 	mergeStreams,
 	oauthStateMatches,
 	parseOauthCallback,
-	pickStream,
+	pickRandomItem,
+	underViewers,
+	type ViewerFilter,
 	redirectUriForLocation,
 	revokeToken,
 	TWITCH_CLIENT_ID,
@@ -146,8 +145,9 @@ export function usePlayer(search: PlayerSearch) {
 	const [chatHelpWanted, setChatHelpWanted] = useState(false)
 	const [settingsOpen, setSettingsOpen] = useState(false)
 	// The setting to point out when Settings was opened to change it.
-	const [highlighted, setHighlighted] = useState<'layout' | 'viewers' | null>(null)
-	const [viewerLimit, setViewerLimit] = useState<ViewerLimit>(8)
+	const [highlighted, setHighlighted] = useState<'layout' | null>(null)
+	// A filter for the Find list, not a setting, so a reload forgets it.
+	const [viewerFilter, setViewerFilter] = useState<ViewerFilter>(8)
 	const [includeNaughty, setIncludeNaughty] = useState(false)
 	const [invertUi, setInvertUi] = useState(false)
 	const [splitRatio, setSplitRatio] = useState(DEFAULT_SPLIT)
@@ -370,7 +370,6 @@ export function usePlayer(search: PlayerSearch) {
 		const phone = window.matchMedia(PHONE_QUERY)
 		const applyView = () => setViewState(readView(local) ?? startingView(phone.matches))
 		applyView()
-		setViewerLimit(readViewerLimit(local))
 		setIncludeNaughty(readIncludeNaughty(local))
 		setInvertUi(readInvertUi(local))
 		setSplitRatio(readSplitRatio(local))
@@ -553,7 +552,7 @@ export function usePlayer(search: PlayerSearch) {
 		settingsOpen,
 		highlighted,
 		frontPane,
-		viewerLimit,
+		viewerFilter,
 		includeNaughty,
 		invertUi,
 		splitRatio,
@@ -656,7 +655,7 @@ export function usePlayer(search: PlayerSearch) {
 		// Picks from the same streams the dialog is listing, so never one that is not there to be seen.
 		onPickForMe() {
 			if (browse.status !== 'ready') return
-			const picked = pickStream(browse.streams, viewerLimit)
+			const picked = pickRandomItem(underViewers(browse.streams, viewerFilter), Math.random)
 			if (picked) openStream(`https://twitch.tv/${picked.user_login || picked.user_name}`)
 		},
 		onChatShare(sideBySide: boolean, share: number | null, save: boolean) {
@@ -689,15 +688,10 @@ export function usePlayer(search: PlayerSearch) {
 			setHighlighted('layout')
 			setSettingsOpen(true)
 		},
-		onViewerSetting() {
-			setHighlighted('viewers')
-			setSettingsOpen(true)
-		},
 		onResetSettings() {
 			const store = browserLocalStorage()
 			if (!store) return
 			clearSettings(store)
-			setViewerLimit(readViewerLimit(store))
 			setIncludeNaughty(readIncludeNaughty(store))
 			setInvertUi(readInvertUi(store))
 			setSplitRatio(readSplitRatio(store))
@@ -712,10 +706,8 @@ export function usePlayer(search: PlayerSearch) {
 			const store = browserLocalStorage()
 			if (store) writeAskFullscreen(store, value)
 		},
-		onViewerLimit(value: ViewerLimit) {
-			setViewerLimit(value)
-			const store = browserLocalStorage()
-			if (store) writeViewerLimit(store, value)
+		onViewerFilter(value: ViewerFilter) {
+			setViewerFilter(value)
 		},
 		onIncludeNaughty(value: boolean) {
 			setIncludeNaughty(value)

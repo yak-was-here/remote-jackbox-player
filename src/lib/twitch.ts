@@ -4,7 +4,6 @@ import { SESSION_KEYS, type StreamSort } from './storage'
 export const TWITCH_CLIENT_ID = '0h2wo7u731sh7c2r3st47cf6dtpnn9'
 
 export const TWITCH_SCOPE = 'user:read:follows'
-export const LOW_VIEWER_LIMIT = 8
 
 export const NAUGHTY_PACK_ID = '1723362790'
 export const MAX_HELIX_PAGES = 10
@@ -309,10 +308,6 @@ export function parseHelixPage<T>(value: unknown, parseItem: (item: unknown) => 
 	return { data, cursor }
 }
 
-export function isLowViewerStream(stream: TwitchStream, limit = LOW_VIEWER_LIMIT): boolean {
-	return stream.viewer_count <= limit
-}
-
 export function advanceCursor(seen: ReadonlySet<string>, cursor: string | null): string | null {
 	if (cursor === null || cursor === '' || seen.has(cursor)) return null
 	return cursor
@@ -493,10 +488,13 @@ export function mergeStreams(all: readonly TwitchStream[], followed: readonly Tw
 	return [...streams.values()]
 }
 
-/** A random stream with `viewerLimit` viewers or fewer, or any of them when none is that small or the limit is null. */
-export function pickStream(streams: readonly TwitchStream[], viewerLimit: number | null = LOW_VIEWER_LIMIT, random: () => number = Math.random): TwitchStream | null {
-	const small = viewerLimit === null ? [] : streams.filter((candidate) => isLowViewerStream(candidate, viewerLimit))
-	return pickRandomItem(small.length > 0 ? small : streams, random)
+/** The Find filter's choices: any number of viewers, or fewer than this many. */
+export const VIEWER_FILTERS = [null, 8, 4] as const
+
+export type ViewerFilter = (typeof VIEWER_FILTERS)[number]
+
+export function underViewers(streams: readonly TwitchStream[], limit: ViewerFilter): TwitchStream[] {
+	return limit === null ? [...streams] : streams.filter((stream) => stream.viewer_count < limit)
 }
 
 export async function listFollowedJackboxStreams(options: {

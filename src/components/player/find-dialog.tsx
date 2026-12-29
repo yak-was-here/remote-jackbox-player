@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Dices, LoaderCircle, RefreshCw } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -7,7 +7,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PAGE_SIZE } from '@/lib/paging'
 import { STREAM_SORTS, type StreamGrouping, type StreamSort } from '@/lib/storage'
-import { formatViewerCount, gamesFor, groupByGame, sortStreams, thumbnailFor, type TwitchStream } from '@/lib/twitch'
+import { formatViewerCount, gamesFor, groupByGame, sortStreams, thumbnailFor, underViewers, VIEWER_FILTERS, type TwitchStream } from '@/lib/twitch'
 
 import { TwitchGlyph } from './twitch-glyph'
 import type { PlayerController } from './use-player'
@@ -24,16 +24,23 @@ const sortLabels: Record<StreamSort, string> = {
 	'name-desc': 'Name: Z to A',
 }
 
+const filterLabel = (limit: number | null) => (limit === null ? 'Any viewer count' : `Under ${limit} viewers`)
+
+/** Says what size of stream the button will join. */
+const pickLabel = (limit: number | null) => (limit === null ? 'Join any stream' : `Join one under ${limit} viewers`)
+
 /** A titled list of streams, a page at a time. Give it a new key to go back to the first page. */
 function StreamSection({
 	id,
 	title,
+	note,
 	className,
 	streams,
 	onPick,
 }: {
 	id: string
 	title: string
+	note?: ReactNode
 	className?: string
 	streams: TwitchStream[]
 	onPick: (login: string) => void
@@ -50,6 +57,7 @@ function StreamSection({
 			<h3 id={`${id}-title`} className="font-medium">
 				{title}
 			</h3>
+			{note}
 			<ul className="flex flex-col">
 				{rows.map((stream) => (
 					<li key={stream.user_id}>
@@ -133,15 +141,20 @@ function StreamLists({ player }: { player: PlayerController }) {
 	if (browse.status === 'error') return <p role="alert">{browse.message}</p>
 
 	const section = 'flex flex-col gap-1'
-	const followed = browse.streams.filter((stream) => browse.followedIds.includes(stream.user_id))
+	const filter = player.viewerFilter
+	const filterNote = filter === null ? null : <p className="text-xs text-muted-foreground italic">Filters may hide some channels you follow.</p>
+	const streams = underViewers(browse.streams, filter)
+	const followed = streams.filter((stream) => browse.followedIds.includes(stream.user_id))
+	const followsHidden = followed.length === 0 && browse.streams.some((stream) => browse.followedIds.includes(stream.user_id))
 
 	return (
 		<>
 			{browse.followedProblem === null && followed.length > 0 ? (
 				<StreamSection
-					key={`followed-${sort}`}
+					key={`followed-${sort}-${filter}`}
 					id="followedStreams"
 					title="Channels you follow"
+					note={filterNote}
 					className={section}
 					streams={sortStreams(followed, sort)}
 					onPick={player.onPickStream}
@@ -151,6 +164,7 @@ function StreamLists({ player }: { player: PlayerController }) {
 					<h3 id="followedStreams-title" className="font-medium">
 						Channels you follow
 					</h3>
+					{browse.followedProblem === null ? filterNote : null}
 					{browse.followedProblem === 'access' ? (
 						<Button id="authorizeTwitchAccessButton" type="button" size="sm" variant="outline" className="self-start" onClick={player.onAuthorize}>
 							Allow access to your follows <TwitchGlyph data-icon="inline-end" />
@@ -158,25 +172,32 @@ function StreamLists({ player }: { player: PlayerController }) {
 					) : browse.followedProblem === 'error' ? (
 						<p className="text-muted-foreground">Could not load the channels you follow.</p>
 					) : (
-						<p className="text-muted-foreground">None of them are playing a Jackbox game.</p>
+						<p className="text-muted-foreground">{followsHidden ? `None of them have under ${filter} viewers.` : 'None of them are playing a Jackbox game.'}</p>
 					)}
 				</section>
 			)}
 			{browse.streams.length === 0 ? (
 				<p className="text-muted-foreground">No Jackbox streams are live right now.</p>
+			) : streams.length === 0 ? (
+				<div className="flex flex-col items-start gap-2">
+					<p className="text-muted-foreground">No Jackbox streams under {filter} viewers right now.</p>
+					<Button id="anyViewersButton" type="button" size="sm" variant="outline" onClick={() => player.onViewerFilter(null)}>
+						Show any viewer count
+					</Button>
+				</div>
 			) : grouping === 'all' ? (
 				<StreamSection
-					key={`all-${sort}`}
+					key={`all-${sort}-${filter}`}
 					id="allStreams"
 					title="All streams"
 					className={section}
-					streams={sortStreams(browse.streams, sort)}
+					streams={sortStreams(streams, sort)}
 					onPick={player.onPickStream}
 				/>
 			) : (
-				groupByGame(browse.streams, gamesFor(player.includeNaughty), sort).map((group) => (
+				groupByGame(streams, gamesFor(player.includeNaughty), sort).map((group) => (
 					<StreamSection
-						key={`${group.gameId}-${sort}`}
+						key={`${group.gameId}-${sort}-${filter}`}
 						id={`game-${group.gameId}`}
 						title={group.gameName}
 						className={`gameStreams ${section}`}
@@ -190,8 +211,7 @@ function StreamLists({ player }: { player: PlayerController }) {
 }
 
 export function FindDialog({ player }: { player: PlayerController }) {
-	const preference = player.viewerLimit === null ? 'No viewer preference.' : `Prefers streams with ${player.viewerLimit} or less viewers.`
-	const nothingToPick = player.browse.status !== 'ready' || player.browse.streams.length === 0
+	const nothingToPick = player.browse.status !== 'ready' || underViewers(player.browse.streams, player.viewerFilter).length === 0
 
 	return (
 		// Waits for the full screen question and the Brave notice, so they are never up together.
@@ -206,36 +226,41 @@ export function FindDialog({ player }: { player: PlayerController }) {
 				<ScrollArea id="findBody" className="px-4 py-2">
 					{player.authed ? (
 						<>
-							<div className="flex flex-col gap-1">
-								<Button id="pickStreamButton" type="button" disabled={nothingToPick} onClick={player.onPickForMe}>
-									<Dices data-icon="inline-start" /> Pick one for me
-								</Button>
-								<p className="text-muted-foreground">
-									{preference}{' '}
-									<Button id="viewerSettingLink" type="button" variant="link" className="h-auto p-0 underline" onClick={player.onViewerSetting}>
-										Change
-									</Button>
-								</p>
-							</div>
+							<Button id="pickStreamButton" type="button" className="shrink-0" disabled={nothingToPick} onClick={player.onPickForMe}>
+								<Dices data-icon="inline-start" /> {pickLabel(player.viewerFilter)}
+							</Button>
 							<div className="flex flex-col gap-2">
-								<div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-									<div role="group" aria-label="Group streams" className="flex gap-2">
-										{groupings.map((option) => (
-											<Button
-												key={option.value}
-												type="button"
-												size="sm"
-												className="flex-1 sm:flex-none"
-												variant={player.findGrouping === option.value ? 'default' : 'outline'}
-												aria-pressed={player.findGrouping === option.value}
-												onClick={() => player.onFindGrouping(option.value)}
-											>
-												{option.label}
-											</Button>
-										))}
-									</div>
+								<div role="group" aria-label="Group streams" className="flex gap-2">
+									{groupings.map((option) => (
+										<Button
+											key={option.value}
+											type="button"
+											size="sm"
+											className="flex-1 sm:flex-none"
+											variant={player.findGrouping === option.value ? 'default' : 'outline'}
+											aria-pressed={player.findGrouping === option.value}
+											onClick={() => player.onFindGrouping(option.value)}
+										>
+											{option.label}
+										</Button>
+									))}
+								</div>
+								{/* What is listed, then the order it is listed in. */}
+								<div className="flex flex-col gap-2 sm:flex-row">
+									<Select value={String(player.viewerFilter)} onValueChange={(value) => player.onViewerFilter(VIEWER_FILTERS.find((limit) => String(limit) === value) ?? null)}>
+										<SelectTrigger id="viewerFilterSelect" aria-label="Filter by viewers" className="w-full sm:flex-1">
+											<SelectValue />
+										</SelectTrigger>
+										<SelectContent position="popper" align="start">
+											{VIEWER_FILTERS.map((limit) => (
+												<SelectItem key={String(limit)} value={String(limit)}>
+													{filterLabel(limit)}
+												</SelectItem>
+											))}
+										</SelectContent>
+									</Select>
 									<Select value={player.findSort} onValueChange={(value) => player.onFindSort(STREAM_SORTS.find((sort) => sort === value) ?? 'viewers')}>
-										<SelectTrigger id="sortSelect" aria-label="Sort streams" className="w-full shrink-0 sm:ml-auto sm:w-fit">
+										<SelectTrigger id="sortSelect" aria-label="Sort streams" className="w-full sm:flex-1">
 											<SelectValue />
 										</SelectTrigger>
 										<SelectContent position="popper" align="end">

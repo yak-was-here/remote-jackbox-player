@@ -103,7 +103,7 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 								Brave's guide
 							</a>
 						</p>
-						<p>In other browsers, check that cookies are not blocked for this site:</p>
+						<p>Still can't log in? Turn off any other ad blocker or privacy extension for this site, or at least stop it and your browser from blocking third-party cookies:</p>
 						<ul className="flex flex-wrap justify-center gap-x-4 gap-y-1">
 							{cookieGuides.map((guide) => (
 								<li key={guide.name}>

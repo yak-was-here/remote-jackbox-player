@@ -33,5 +33,6 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/setup
-      - run: npx playwright install --with-deps chromium
+      # The runner already has what Chromium needs. Asking apt for it can take minutes on a slow mirror.
+      - run: npx playwright install chromium
       - run: npm run test:e2e -- --shard=${{ matrix.shard }}/4

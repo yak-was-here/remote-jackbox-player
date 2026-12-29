@@ -1,6 +1,6 @@
 # Contributing
 
-We are looking for translators. Remote Jackbox Player comes in English, Spanish, French, German, Italian and Russian. The translations are machine written (the Russian one also draws on an earlier translation by a person), so corrections from people who speak these languages are very welcome.
+We are looking for translators. Remote Jackbox Player comes in English, Spanish, French, German, Italian and Russian. The translations are machine written (the Russian translation also draws on work performed by [JohnnyDey](https://github.com/JohnnyDey)), so corrections from people who speak these languages are very welcome.
 
 Not comfortable with code? Open an [issue](https://github.com/yak-was-here/remote-jackbox-player/issues/new/choose) with the language, the text you saw and what it should say.
 

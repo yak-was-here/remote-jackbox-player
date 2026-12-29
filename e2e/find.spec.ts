@@ -50,7 +50,7 @@ async function signIn(page: Page, followed = [live('friend', 40), live('other', 
 	return asked
 }
 
-async function openFind(page: Page) {
+async function openFind(page: Page, anyViewers = true) {
 	await page.goto('/')
 	// The first load compiles on the dev server, which can take a while when tests run side by side.
 	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/, { timeout: 15_000 })
@@ -60,6 +60,7 @@ async function openFind(page: Page) {
 		await page.locator('#findStreamButton').click({ timeout: 2000 })
 	}).toPass()
 	await expect(page.getByRole('dialog', { name: 'Find a stream' })).toBeVisible()
+	if (anyViewers) await filterViewers(page, 'Any viewer count')
 }
 
 const names = (page: Page, within: string) => page.locator(`${within} .findStream`).evaluateAll((rows) => rows.map((row) => row.getAttribute('data-stream-name')))
@@ -113,25 +114,46 @@ test('opens the clicked stream in the stream pane', async ({ page }) => {
 	await expect(page).toHaveURL(/streamURL=https%3A%2F%2Ftwitch\.tv%2Fquips/)
 })
 
-test('picks a stream with few viewers', async ({ page }) => {
+/** Chooses from the viewer filter. */
+async function filterViewers(page: Page, name: string) {
+	await page.getByRole('combobox', { name: 'Filter by viewers' }).click()
+	await page.getByRole('option', { name }).click()
+	// The list is redrawn along with this.
+	await expect(page.getByRole('combobox', { name: 'Filter by viewers' })).toHaveText(name)
+}
+
+test('starts under 8 viewers, and filters the list and the pick alike until a reload', async ({ page }) => {
 	await signIn(page)
-	await openFind(page)
-	await page.getByRole('button', { name: 'Pick one for me' }).click()
+	await openFind(page, false)
+	const filter = page.getByRole('combobox', { name: 'Filter by viewers' })
+	await expect(filter).toHaveText('Under 8 viewers')
+	await expect(page.locator('#pickStreamButton')).toHaveText('Join one under 8 viewers')
+	await expect(page.locator('#followedStreams')).toContainText('Filters may hide some channels you follow.')
+	expect(await names(page, '#allStreams')).toEqual(['quiet'])
+	await expect(page.locator('#followedStreams')).toContainText('None of them have under 8 viewers.')
+
+	await filterViewers(page, 'Any viewer count')
+	await expect(page.locator('#pickStreamButton')).toHaveText('Join any stream')
+	await expect(page.locator('#followedStreams')).not.toContainText('Filters may hide')
+	await openFind(page, false)
+	await expect(filter).toHaveText('Under 8 viewers')
+	await filterViewers(page, 'Under 4 viewers')
+	await expect(page.locator('#pickStreamButton')).toHaveText('Join one under 4 viewers')
+	await page.locator('#pickStreamButton').click()
 	await expect(page.getByRole('dialog')).toHaveCount(0)
 	await expect(page).toHaveURL(/twitch\.tv%2Fquiet/)
 })
 
-test('links to the viewer setting and comes back', async ({ page }) => {
+test('offers every viewer count again when the filter leaves nothing', async ({ page }) => {
 	await signIn(page)
+	await page.route('https://api.twitch.tv/helix/streams**', (route) => route.fulfill({ json: { data: [live('crowded', 90)], pagination: {} } }))
 	await openFind(page)
-	await expect(page.locator('#find')).toContainText('Prefers streams with 8 or less viewers.')
-	await page.locator('#viewerSettingLink').click()
-	await expect(page.locator('#viewerSetting')).toHaveAttribute('data-highlighted', 'true')
-	await expect(page.locator('#viewerLimitSlider [role="slider"]')).toBeFocused()
-	await page.keyboard.press('ArrowLeft')
-	await page.keyboard.press('Escape')
-	await expect(page.locator('#settings')).toHaveCount(0)
-	await expect(page.locator('#find')).toContainText('Prefers streams with 4 or less viewers.')
+	await filterViewers(page, 'Under 4 viewers')
+	await expect(page.locator('#find')).toContainText('No Jackbox streams under 4 viewers right now.')
+	await expect(page.locator('#pickStreamButton')).toBeDisabled()
+	await page.getByRole('button', { name: 'Show any viewer count' }).click()
+	await expect(page.locator('#allStreams .findStream').first()).toBeVisible()
+	await expect(page.locator('#pickStreamButton')).toBeEnabled()
 })
 
 test('says when no followed channel is playing', async ({ page }) => {
@@ -142,7 +164,8 @@ test('says when no followed channel is playing', async ({ page }) => {
 
 test('offers to connect Twitch before there is anything to list', async ({ page }) => {
 	await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.fulfill({ contentType: 'text/html', body: 'stub' }))
-	await openFind(page)
+	// Signed out, there is no filter to lift.
+	await openFind(page, false)
 	await expect(page.locator('#findConnectButton')).toBeVisible()
 	await expect(page.locator('#pickStreamButton')).toHaveCount(0)
 })
@@ -293,7 +316,7 @@ test('brings the lists up to date on Refresh', async ({ page }) => {
 	await expect(refresh).toBeEnabled({ timeout: 10_000 })
 
 	// Pick one for me chooses from the new list too.
-	await page.getByRole('button', { name: 'Pick one for me' }).click()
+	await page.locator('#pickStreamButton').click()
 	await expect(page).toHaveURL(/twitch\.tv%2Fnewcomer/)
 })
 
@@ -303,9 +326,10 @@ test('picks only from the streams listed', async ({ page }) => {
 	await expect(page.locator('#allStreams .findStream').first()).toHaveAttribute('data-stream-name', 'quiet')
 	const requests = asked.length
 
+	await filterViewers(page, 'Under 4 viewers')
 	// Someone new going live is not picked until the lists have been brought up to date.
 	await page.route('https://api.twitch.tv/helix/streams**', (route) => route.fulfill({ json: { data: [live('newcomer', 2)], pagination: {} } }))
-	await page.getByRole('button', { name: 'Pick one for me' }).click()
+	await page.locator('#pickStreamButton').click()
 	await expect(page).toHaveURL(/twitch\.tv%2Fquiet/)
 	expect(asked.length).toBe(requests)
 })
@@ -322,7 +346,7 @@ test('has nothing to pick when nothing is live', async ({ page }) => {
 	await page.route('https://api.twitch.tv/helix/streams?**', (route) => route.fulfill({ json: { data: [], pagination: {} } }))
 	await openFind(page)
 	await expect(page.locator('#find')).toContainText('No Jackbox streams are live right now.')
-	await expect(page.getByRole('button', { name: 'Pick one for me' })).toBeDisabled()
+	await expect(page.locator('#pickStreamButton')).toBeDisabled()
 })
 
 test('lists by game at first, and remembers the grouping and order', async ({ page }) => {

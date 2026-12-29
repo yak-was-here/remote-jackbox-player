@@ -23,7 +23,8 @@ export function StreamBar({ player }: { player: PlayerController }) {
 						<FieldLabel htmlFor="streamURL" className="sr-only">
 							Stream URL
 						</FieldLabel>
-						<InputGroup className="h-10 rounded-none border-0 bg-input shadow-none">
+						{/* No focus outline: with the field against the screen edges, only a stray line under it would show. */}
+						<InputGroup className="h-10 rounded-none border-0 bg-input shadow-none has-[[data-slot=input-group-control]:focus-visible]:ring-0">
 							<InputGroupInput
 								ref={player.inputRef}
 								id="streamURL"

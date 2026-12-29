@@ -2,7 +2,6 @@ import { DEFAULT_SPLIT } from './split'
 
 export const STORAGE_KEYS = {
 	activeView: 'rjp-activeView',
-	viewerLimit: 'rjp-viewerLimit',
 	invertUi: 'rjp-invertUI',
 	splitRatio: 'rjp-splitRatio',
 	chatWidth: 'rjp-chatWidth',
@@ -48,21 +47,6 @@ export function writeView(store: KeyValueStore, view: ViewId): void {
 }
 
 /** The find feature prefers streams with this many viewers or fewer. Null means no preference. */
-export const VIEWER_LIMITS = [4, 8, null] as const
-
-export type ViewerLimit = (typeof VIEWER_LIMITS)[number]
-
-export function readViewerLimit(store: KeyValueStore): ViewerLimit {
-	const value = store.getItem(STORAGE_KEYS.viewerLimit)
-	if (value === 'any') return null
-	return value === '4' ? 4 : 8
-}
-
-export function writeViewerLimit(store: KeyValueStore, limit: ViewerLimit): void {
-	store.setItem(STORAGE_KEYS.viewerLimit, limit === null ? 'any' : String(limit))
-}
-
-/** Off unless it has been turned on. Normally the menu is on the right and the pane buttons on the left. */
 export function readInvertUi(store: KeyValueStore): boolean {
 	return store.getItem(STORAGE_KEYS.invertUi) === 'true'
 }
@@ -151,8 +135,8 @@ export function writeBraveNotice(store: KeyValueStore, show: boolean): void {
 
 /** Forgets every choice in Settings and the find dialog, so each reads as its default again. The Twitch connection is not a setting. */
 export function clearSettings(store: KeyValueStore): void {
-	const { activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight } = STORAGE_KEYS
-	for (const key of [activeView, viewerLimit, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight]) store.removeItem(key)
+	const { activeView, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight } = STORAGE_KEYS
+	for (const key of [activeView, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight]) store.removeItem(key)
 }
 
 // Twitch signs a returning person straight back in unless it is told to ask, so remember that they disconnected.

@@ -21,6 +21,7 @@ import { isLocale, LOCALE_NAMES, LOCALES, matchLocale } from '@/i18n/locales'
 import type { MessageKey } from '@/i18n/messages'
 import { useI18n } from '@/i18n/provider'
 import { isViewId, VIEW_IDS, type ViewId } from '@/lib/storage'
+import { GAME_SITES } from '@/lib/stream-url'
 import { cn } from '@/lib/utils'
 
 import { BrandHeader, HowToCorner } from './brand-header'
@@ -129,13 +130,30 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 						</div>
 						<Switch id="includeNaughtySwitch" checked={player.includeNaughty} onCheckedChange={player.onIncludeNaughty} />
 					</div>
-					{player.offersJackboxFun ? (
-						<div className="flex items-start justify-between gap-4">
+					{player.offersGameSites ? (
+						<div id="gameSiteSetting" className="flex flex-col gap-2">
 							<div className="flex flex-col gap-1">
-								<Label htmlFor="jackboxFunSwitch">{t('settings.jackboxFun')}</Label>
-								<p className="text-muted-foreground">{t('settings.jackboxFunHelp')}</p>
+								<Label htmlFor="gameSiteSelect">{t('settings.gameSite')}</Label>
+								<p className="text-muted-foreground">{t('settings.gameSiteHelp')}</p>
 							</div>
-							<Switch id="jackboxFunSwitch" checked={player.useJackboxFun} onCheckedChange={player.onUseJackboxFun} />
+							<Select
+								value={player.gameSite}
+								onValueChange={(value) => {
+									const site = GAME_SITES.find((id) => id === value)
+									if (site) player.onGameSite(site)
+								}}
+							>
+								<SelectTrigger id="gameSiteSelect" className="w-full">
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent position="popper" align="start">
+									{GAME_SITES.map((site) => (
+										<SelectItem key={site} value={site}>
+											{t(`gameSite.${site}`)}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
 						</div>
 					) : null}
 					{/* Only where the question can be asked at all. */}

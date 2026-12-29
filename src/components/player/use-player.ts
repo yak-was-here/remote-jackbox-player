@@ -22,7 +22,7 @@ import {
 	readInvertUi,
 	readIncludeNaughty,
 	readSplitRatio,
-	readUseJackboxFun,
+	readGameSite,
 	readView,
 	SESSION_KEYS,
 	writeAfterAuthAction,
@@ -31,7 +31,7 @@ import {
 	writeInvertUi,
 	writeIncludeNaughty,
 	writeSplitRatio,
-	writeUseJackboxFun,
+	writeGameSite,
 	writeFindGrouping,
 	writeFindLanguages,
 	writeFindSort,
@@ -46,7 +46,7 @@ import {
 } from '@/lib/storage'
 import { DEFAULT_SPLIT } from '@/lib/split'
 import { effectiveLanguages, filterByLanguage, toggleLanguage } from '@/lib/stream-languages'
-import { DEFAULT_GAME_URL, documentTitleForStream, isCompleteAddress, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, UNOFFICIAL_GAME_URL, type StreamResolution } from '@/lib/stream-url'
+import { DEFAULT_GAME_URL, documentTitleForStream, isCompleteAddress, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, GAME_URLS, type GameSite, type StreamResolution } from '@/lib/stream-url'
 import {
 	buildAuthorizeUrl,
 	createOauthState,
@@ -169,7 +169,7 @@ export function usePlayer(search: PlayerSearch) {
 	const [viewerFilter, setViewerFilter] = useState<ViewerFilter>(8)
 	const [includeNaughty, setIncludeNaughty] = useState(false)
 	// Null until the person is asked, and undefined until this browser's answer has been read.
-	const [useJackboxFun, setUseJackboxFun] = useState<boolean | null | undefined>(undefined)
+	const [gameSite, setGameSite] = useState<GameSite | null | undefined>(undefined)
 	const [invertUi, setInvertUi] = useState(false)
 	const [splitRatio, setSplitRatio] = useState(DEFAULT_SPLIT)
 	// The chat's share beside the video and below it.
@@ -406,7 +406,7 @@ export function usePlayer(search: PlayerSearch) {
 		const applyView = () => setViewState(readView(local) ?? startingView(phone.matches))
 		applyView()
 		setIncludeNaughty(readIncludeNaughty(local))
-		setUseJackboxFun(readUseJackboxFun(local))
+		setGameSite(readGameSite(local))
 		setInvertUi(readInvertUi(local))
 		setSplitRatio(readSplitRatio(local))
 		setChatShare({ wide: readChatShare(local, true), tall: readChatShare(local, false) })
@@ -548,10 +548,10 @@ export function usePlayer(search: PlayerSearch) {
 
 	const resolution: StreamResolution = resolveStreamInput(activeUrl)
 	const languageFilter = effectiveLanguages(findLanguages, locale)
-	// The unofficial site is only for Russian, so any other language plays on the official one whatever was picked.
-	const offersJackboxFun = locale === 'ru'
-	const gameSiteUnanswered = offersJackboxFun && useJackboxFun === null
-	const chosenGameUrl = !offersJackboxFun || useJackboxFun === false ? DEFAULT_GAME_URL : useJackboxFun === true ? UNOFFICIAL_GAME_URL : null
+	// The unofficial sites are only for Russian, so any other language plays on the official one whatever was picked.
+	const offersGameSites = locale === 'ru'
+	const gameSiteUnanswered = offersGameSites && gameSite === null
+	const chosenGameUrl = !offersGameSites ? DEFAULT_GAME_URL : gameSite ? GAME_URLS[gameSite] : null
 	if (chosenGameUrl) loadedGameUrlRef.current = chosenGameUrl
 	// Nothing loads before a site is chosen, and a game already loaded stays while the question is open.
 	const gameUrl = chosenGameUrl ?? loadedGameUrlRef.current
@@ -636,11 +636,11 @@ export function usePlayer(search: PlayerSearch) {
 		fullscreen,
 		resolution,
 		// Until the saved choices are read, it is not known whether a question is coming.
-		arrived: useJackboxFun !== undefined,
+		arrived: gameSite !== undefined,
 		gameUrl,
 		gameSiteQuestion,
-		offersJackboxFun,
-		useJackboxFun: useJackboxFun === true,
+		offersGameSites,
+		gameSite: gameSite ?? 'tv',
 		inputRef,
 		setReloadOpen,
 		/** Also brings back a Find that was waiting behind the help. */
@@ -785,7 +785,7 @@ export function usePlayer(search: PlayerSearch) {
 			if (!store) return
 			clearSettings(store)
 			setIncludeNaughty(readIncludeNaughty(store))
-			setUseJackboxFun(readUseJackboxFun(store))
+			setGameSite(readGameSite(store))
 			setInvertUi(readInvertUi(store))
 			setSplitRatio(readSplitRatio(store))
 			setChatShare({ wide: null, tall: null })
@@ -809,10 +809,10 @@ export function usePlayer(search: PlayerSearch) {
 			const store = browserLocalStorage()
 			if (store) writeIncludeNaughty(store, value)
 		},
-		onUseJackboxFun(value: boolean) {
-			setUseJackboxFun(value)
+		onGameSite(site: GameSite) {
+			setGameSite(site)
 			const store = browserLocalStorage()
-			if (store) writeUseJackboxFun(store, value)
+			if (store) writeGameSite(store, site)
 		},
 		onInvertUi(value: boolean) {
 			setInvertUi(value)

@@ -38,9 +38,15 @@ The app follows the device's language and has a Language setting. Any language n
 | Italian (Italiano) | `it` |
 | Russian (Русский)  | `ru` |
 
-### Russian and jackbox.fun
+### Game sites in Russian
 
-In Russian, the app asks once whether to play on the official [jackbox.tv](https://jackbox.tv/) or on [jackbox.fun](https://jackbox.fun/), with jackbox.fun picked to start. jackbox.fun is an unofficial copy of jackbox.tv that a Russian fan translation of the games uses, and it says only games in Russian work there. Jackbox Games does not run it, and neither does this project, so use it at your own risk. You can change the choice in Settings, where the switch shows only while the app is in Russian.
+In Russian, the app asks once which site to play on, with jackbox.fun picked to start:
+
+- [jackbox.tv](https://jackbox.tv/), the official site
+- [jackbox.fun](https://jackbox.fun/), an unofficial copy of jackbox.tv that a Russian fan translation of the games uses. It says only games in Russian work there.
+- [jackbox.ru](https://jackbox.ru/), another unofficial site for playing in Russian
+
+Neither Jackbox Games nor this project runs the unofficial sites, and they may connect you to game servers Jackbox Games does not run, so use them at your own risk. You can change the choice in Settings, where it shows only while the app is in Russian.
 
 We are looking for translators. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to fix a translation or add a language.
 

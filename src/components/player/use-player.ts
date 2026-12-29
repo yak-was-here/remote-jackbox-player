@@ -350,9 +350,11 @@ export function usePlayer(search: PlayerSearch) {
 			setBrowse({ status: 'error', failure: all })
 			return
 		}
+		// Twitch keeps a channel's picture at one address, so the browser would go on showing the one it has.
+		const loadedAt = Date.now()
 		setBrowse({
 			status: 'ready',
-			streams: mergeStreams(all.streams, followed?.ok ? followed.streams : []),
+			streams: mergeStreams(all.streams, followed?.ok ? followed.streams : []).map((stream) => ({ ...stream, thumbnail_url: `${stream.thumbnail_url}?t=${loadedAt}` })),
 			followedIds: followed?.ok ? followed.streams.map((stream) => stream.user_id) : [],
 			// Twitch also answers "unauthorized" when the follows permission was never given.
 			followedProblem: followed === null || (!followed.ok && followed.reason === 'unauthorized') ? 'access' : followed.ok ? null : 'error',

@@ -19,8 +19,9 @@ Created by [yak](https://www.yak-was-here.com/)
 | Platform           | Status                                                                               |
 | ------------------ | ------------------------------------------------------------------------------------ |
 | Twitch             | ✅ Supported                                                                         |
-| YouTube            | If [requested](https://github.com/yak-was-here/remote-jackbox-player/issues/new/choose) |
-| Steam Broadcasting | ❎ Unsupported (Stream delay, Lack of iOS support)                                   |
+| YouTube            | Maybe if [requested](https://github.com/yak-was-here/remote-jackbox-player/issues/new/choose) |
+| Kick               | Maybe if [requested](https://github.com/yak-was-here/remote-jackbox-player/issues/new/choose) |
+| Steam Broadcasting | ❌ Unsupported (Stream delay, Lack of iOS support)                                   |
 
 Found a 🐛? Create a [new issue](https://github.com/yak-was-here/remote-jackbox-player/issues/new/choose).
 

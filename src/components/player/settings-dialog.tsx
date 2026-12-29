@@ -1,4 +1,3 @@
-import { Languages } from 'lucide-react'
 import { useRef } from 'react'
 
 import {
@@ -49,7 +48,6 @@ function LanguageSetting() {
 		<div id="languageSetting" className="flex flex-col gap-2">
 			<div className="flex flex-col gap-1">
 				<Label htmlFor="languageSelect">
-					<Languages className="size-4" aria-hidden="true" />
 					{t('settings.language')}
 				</Label>
 				<p className="text-muted-foreground">{t('settings.languageHelp')}</p>

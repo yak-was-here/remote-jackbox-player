@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Dices, Languages, LoaderCircle, RefreshCw } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Dices, LoaderCircle, RefreshCw } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -182,7 +182,6 @@ function LanguageMenu({ player }: { player: PlayerController }) {
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
 				<Button id="languageFilterButton" type="button" variant="outline" className="w-full justify-start font-normal sm:w-auto" aria-label={t('find.languageLabel', { languages: summary })}>
-					<Languages data-icon="inline-start" />
 					<span className="min-w-0 truncate sm:max-w-48">{summary}</span>
 					<ChevronDown data-icon="inline-end" className="ml-auto text-muted-foreground" />
 				</Button>

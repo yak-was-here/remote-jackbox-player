@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { closeFind } from './close-find'
 import { openAsInstalled } from './no-prompt'
 
 const embedStub = `window.Twitch={Embed:class{constructor(id){document.getElementById(id).appendChild(document.createElement('iframe'))}addEventListener(){}getPlayer(){return{play(){},isPaused(){return false}}}}};window.Twitch.Embed.VIDEO_READY='ready'`
@@ -13,6 +14,7 @@ test.beforeEach(async ({ page }) => {
 async function openReadyPlayer(page: Page, path = '/') {
 	await page.goto(path)
 	await waitUntilReady(page)
+	if (!new URL(page.url()).searchParams.has('streamURL')) await closeFind(page)
 }
 
 async function waitUntilReady(page: Page) {

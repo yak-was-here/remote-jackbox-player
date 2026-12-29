@@ -39,7 +39,7 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 					</DialogTitle>
 					<DialogDescription className="sr-only">How to play</DialogDescription>
 					<p className="mt-4 text-center">
-						Easily find someone streaming Jackbox games and join in all from the same website. Get into a stream with under 8 viewers, where you are more likely to get a seat.
+						Find and join live streamed Jackbox games from a single app. Get a player seat by joining sessions with less than 8 participants.
 					</p>
 					<h2 className="mt-4 rounded bg-secondary p-1 text-center font-bold text-primary">How to play</h2>
 					<p className="text-center">
@@ -47,7 +47,7 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 						<Button id="howToFindButton" type="button" size="sm" variant="secondary" className="mx-1 rounded-full align-middle" onClick={player.onHowToFind}>
 							<Search data-icon="inline-start" /> Find
 						</Button>{' '}
-						to browse sessions or have one picked for you (requires a Twitch account).
+						to browse sessions or join a random stream (requires a Twitch account).
 					</p>
 					<p className="text-center font-bold">OR</p>
 					<p className="text-center">Paste a stream URL into the bar.</p>
@@ -73,6 +73,12 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 							If following or chatting in the stream asks you to log in again, even after you have, your browser is stopping the sign-in from completing. Until it completes, you can't follow or chat.
 						</p>
 						<p>If chat asks to use cookies, choose Grant storage access, then allow it. In Safari, this is the only step you need, since it has no cookie setting for a single site.</p>
+						<p>
+							In the Brave browser, tap the lion icon by the address bar and turn Shields off for this site.{' '}
+							<a href="https://support.brave.app/hc/en-us/articles/360023646212" target="_blank" rel="noopener noreferrer">
+								Brave browser guide
+							</a>
+						</p>
 						<p>Still can't log in? Turn off any other ad blocker or privacy extension for this site, or at least stop it and your browser from blocking third-party cookies:</p>
 						<ul className="flex flex-wrap justify-center gap-x-4 gap-y-1">
 							{cookieGuides.map((guide) => (
@@ -83,12 +89,6 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 								</li>
 							))}
 						</ul>
-						<p>
-							In the Brave browser, tap the lion icon by the address bar and turn Shields off for this site.{' '}
-							<a href="https://support.brave.app/hc/en-us/articles/360023646212" target="_blank" rel="noopener noreferrer">
-								Brave browser guide
-							</a>
-						</p>
 					</section>
 					<div className="mt-8 flex flex-col items-center gap-4">
 						<Button asChild variant="secondary" className="rounded-full no-underline">

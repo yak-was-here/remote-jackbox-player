@@ -136,7 +136,7 @@ export function Player({ player }: { player: PlayerController }) {
 					ref={player.panesRef}
 					onScroll={(event) => player.onPanesScroll(event.currentTarget)}
 					onScrollEnd={(event) => player.onPanesScrollEnd(event.currentTarget)}
-					className={cn('absolute inset-x-0 bottom-0 transition-[top] duration-1000', player.uiOpen ? 'top-10' : 'top-0', layout.playerClass)}
+					className={cn('absolute inset-x-0 bottom-0 transition-[top] duration-1000', player.barOpen ? 'top-10' : 'top-0', layout.playerClass)}
 				>
 					<section id="streamPane" className={cn('pane-background min-h-0', layout.streamClass)}>
 						{showStart ? <StartPane player={player} /> : null}
@@ -172,8 +172,8 @@ export function Player({ player }: { player: PlayerController }) {
 				</div>
 				{showTwitch && dividerSlot ? createPortal(<ChatDivider player={player} />, dividerSlot) : null}
 				<BraveNotice player={player} />
-				<HowToDialog player={player} />
 				<FindDialog player={player} />
+				<HowToDialog player={player} />
 				<SettingsDialog player={player} />
 				<AlertDialog open={player.reloadOpen} onOpenChange={player.setReloadOpen}>
 					<AlertDialogContent id="reload">

@@ -8,7 +8,7 @@ import { analyticsScripts } from '../lib/analytics'
 import { consumeOauthCallbackScript } from '../lib/twitch'
 
 const description =
-	"Easily find someone streaming Jackbox games and join in all from the same website. Get into a stream with under 8 viewers, where you are more likely to get a seat."
+	"Find and join live streamed Jackbox games from a single app. Get a player seat by joining sessions with less than 8 participants."
 
 // SEO only. The player never navigates here. In-app links, copied share URLs, and the Twitch redirect use the current origin.
 const PRODUCTION_ORIGIN = 'https://remote-jackbox-player.yak-was-here.com'

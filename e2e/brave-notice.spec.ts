@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { closeFind } from './close-find'
+
 /** The outside world stubbed out, in a browser that says it is Brave unless told otherwise. */
 async function open(page: Page, brave = true) {
 	await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.fulfill({ contentType: 'text/html', body: 'stub' }))
@@ -45,6 +47,9 @@ test('takes someone to the help, and does not come back', async ({ page, isMobil
 	if (isMobile) await page.getByRole('button', { name: 'Not now' }).click()
 	await page.getByRole('button', { name: 'Fix it' }).click()
 	await expect(page.getByRole('heading', { name: 'Stuck logging in to Twitch?' })).toBeInViewport()
+	// Find waits behind the help, and is there once that is closed.
+	await page.locator('#howTo').getByRole('button', { name: 'Close' }).click()
+	await expect(page.getByRole('dialog', { name: 'Find a stream' })).toBeVisible()
 	expect(await page.evaluate(() => localStorage.getItem('rjp-braveNotice'))).toBe('false')
 })
 
@@ -52,6 +57,7 @@ test('can be brought back from the settings', async ({ page, isMobile }) => {
 	await open(page)
 	if (isMobile) await page.getByRole('button', { name: 'Not now' }).click()
 	await page.getByRole('button', { name: 'Ignore' }).click()
+	await closeFind(page)
 	await openSettings(page)
 	await page.locator('#showBraveNoticeButton').click()
 	await expect(page.locator('#settings')).toHaveCount(0)
@@ -67,6 +73,7 @@ test('says nothing in other browsers', async ({ page, isMobile }) => {
 	if (isMobile) await page.getByRole('button', { name: 'Not now' }).click()
 	await page.waitForTimeout(500)
 	await expect(page.getByRole('alertdialog')).toHaveCount(0)
+	await closeFind(page)
 	await openSettings(page)
 	await expect(page.locator('#settings')).toBeVisible()
 	await expect(page.locator('#showBraveNoticeButton')).toHaveCount(0)

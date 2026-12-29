@@ -12,7 +12,7 @@ import {
 	AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -20,6 +20,7 @@ import { Switch } from '@/components/ui/switch'
 import { isViewId, type ViewId } from '@/lib/storage'
 import { cn } from '@/lib/utils'
 
+import { BrandHeader, HowToCorner } from './brand-header'
 import { TwitchGlyph } from './twitch-glyph'
 import type { PlayerController } from './use-player'
 
@@ -45,10 +46,7 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 					target.focus()
 				}}
 			>
-				<DialogHeader>
-					<DialogTitle>Settings</DialogTitle>
-					<DialogDescription className="sr-only">Saved on this device.</DialogDescription>
-				</DialogHeader>
+				<BrandHeader title="Settings" description="Saved on this device." />
 				{/* Only this scrolls, so the title and close button stay. The padding leaves room for focus rings and the switches' wider tap area. */}
 				<div className="-mx-4 -my-2 flex min-h-0 flex-col">
 				<ScrollArea id="settingsBody" className="px-4 py-2">
@@ -148,6 +146,7 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 					</AlertDialog>
 				</ScrollArea>
 				</div>
+				<HowToCorner onClick={player.onHowTo} />
 			</DialogContent>
 		</Dialog>
 	)

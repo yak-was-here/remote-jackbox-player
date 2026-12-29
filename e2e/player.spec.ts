@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 
+import { closeFind } from './close-find'
 import { openAsInstalled } from './no-prompt'
 
 // The full screen question has its own tests, and would cover every phone page here.
@@ -11,6 +12,7 @@ async function openReadyPlayer(page: Page) {
 	await page.goto('/')
 	// The first load compiles on the dev server, which can take a while when tests run side by side.
 	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/, { timeout: 15_000 })
+	if (!new URL(page.url()).searchParams.has('streamURL')) await closeFind(page)
 }
 
 test('loads, switches panes, and keeps the saved layout', async ({ page, isMobile }) => {
@@ -71,6 +73,46 @@ test('labels every control while the menu is open', async ({ page, isMobile }) =
 	if (isMobile) return
 	await page.locator('#menuButton').click()
 	await expect(tooltip('Find')).toBeVisible()
+})
+
+test('starts a visit with no stream in Find, with the menu closed', async ({ page }) => {
+	await page.goto('/')
+	const find = page.getByRole('dialog', { name: 'Find a stream' })
+	await expect(find).toBeVisible()
+	await expect(find).toContainText('Remote Jackbox Player')
+	await expect(page.locator('#menuButton')).toHaveAttribute('aria-expanded', 'false')
+
+	// The How-to goes on top, and closing it comes back to Find.
+	await find.getByRole('button', { name: 'How-to' }).click()
+	await expect(page.locator('#howTo')).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(page.locator('#howTo')).toHaveCount(0)
+	await expect(find).toBeVisible()
+
+	// The blank URL bar stays, whether the menu is open or not.
+	await closeFind(page)
+	const bar = async () => Math.round((await page.locator('#streamURLBar').boundingBox())?.y ?? -1)
+	const instructions = page.locator('#startPane > div')
+	await expect(instructions).toHaveCSS('filter', 'none')
+	await page.locator('#menuButton').click()
+	await expect(instructions).toHaveCSS('filter', /blur/)
+	await page.locator('#menuButton').click()
+	await expect(instructions).toHaveCSS('filter', /none|blur\(0px\)/)
+	await expect.poll(bar).toBe(0)
+})
+
+test('puts the name and a How-to button on Settings too', async ({ page }) => {
+	await openReadyPlayer(page)
+	await openViewMenu(page)
+	await page.locator('#settingsButton').click()
+	const settings = page.getByRole('dialog', { name: 'Settings' })
+	await expect(settings).toContainText('Remote Jackbox Player')
+	await settings.getByRole('button', { name: 'How-to' }).click()
+	await expect(page.locator('#howTo')).toBeVisible()
+	// Going on to Find leaves both behind.
+	await page.locator('#howToFindButton').click()
+	await expect(page.getByRole('dialog', { name: 'Find a stream' })).toBeVisible()
+	await expect(page.locator('#settings')).toHaveCount(0)
 })
 
 test('keeps internal navigation on this host', async ({ page }) => {
@@ -382,6 +424,7 @@ test.describe('settings', () => {
 
 	test('puts find, reload, then settings above the menu close button', async ({ page }) => {
 		await openReadyPlayer(page)
+			await openViewMenu(page)
 		const box = async (selector: string) => (await page.locator(selector).boundingBox())!
 		const stack = ['#settingsButton', '#reloadButton', '#findStreamButton', '#menuButton']
 		for (let index = 1; index < stack.length; index += 1) {

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { closeFind } from './close-find'
 import { openAsInstalled } from './no-prompt'
 
 test.beforeEach(async ({ page }) => {
@@ -8,6 +9,7 @@ test.beforeEach(async ({ page }) => {
 	await page.goto('/')
 	// The first load compiles on the dev server, which can take a while when tests run side by side.
 	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/, { timeout: 15_000 })
+	await closeFind(page)
 })
 
 test('reaches the url field first with Tab', async ({ page }) => {
@@ -26,10 +28,10 @@ test('clears the url with the clear button', async ({ page }) => {
 	await expect(page).not.toHaveURL(/streamURL/)
 })
 
-test('says whether the menu is expanded', async ({ page, isMobile }) => {
+test('says whether the menu is expanded', async ({ page }) => {
 	const menu = page.locator('#menuButton')
-	// The menu starts open. A phone closes it again shortly after load.
-	await expect(menu).toHaveAttribute('aria-expanded', String(!isMobile))
+	// With no stream to watch, it starts closed.
+	await expect(menu).toHaveAttribute('aria-expanded', 'false')
 	await menu.click()
-	await expect(menu).toHaveAttribute('aria-expanded', String(isMobile))
+	await expect(menu).toHaveAttribute('aria-expanded', 'true')
 })

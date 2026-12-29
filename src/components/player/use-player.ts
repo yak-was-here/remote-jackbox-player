@@ -635,6 +635,8 @@ export function usePlayer(search: PlayerSearch) {
 		canFullscreen,
 		fullscreen,
 		resolution,
+		// Until the saved choices are read, it is not known whether a question is coming.
+		arrived: useJackboxFun !== undefined,
 		gameUrl,
 		gameSiteQuestion,
 		offersJackboxFun,

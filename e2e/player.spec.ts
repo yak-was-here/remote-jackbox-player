@@ -117,6 +117,54 @@ test('puts the name and a How-to button on Settings too', async ({ page }) => {
 	await expect(page.locator('#settings')).toHaveCount(0)
 })
 
+test('closes the menu, and nothing else, when the blurred instructions are pressed', async ({ page }) => {
+	await openReadyPlayer(page)
+	const menu = page.locator('#menuButton')
+	const howTo = (await page.locator('#startPane button').last().boundingBox())!
+	await menu.click()
+	await expect(page.locator('#startPane > div')).toHaveCSS('filter', /blur/)
+	// Right on the How to play link.
+	await page.mouse.click(howTo.x + howTo.width / 2, howTo.y + howTo.height / 2)
+	await expect(menu).toHaveAttribute('aria-expanded', 'false')
+	await expect(page.locator('#howTo')).toHaveCount(0)
+	await expect(page.locator('#startPane > div')).toHaveCSS('filter', /none|blur\(0px\)/)
+	await page.getByRole('button', { name: 'How to play' }).click()
+	await expect(page.locator('#howTo')).toBeVisible()
+})
+
+test('goes from the How-to to the URL field', async ({ page }) => {
+	await openReadyPlayer(page)
+	await page.getByRole('button', { name: 'How to play' }).click()
+	await page.getByRole('link', { name: 'the bar' }).click()
+	await expect(page.locator('#howTo')).toHaveCount(0)
+	await expect(page.locator('#streamURL')).toBeFocused()
+
+	// From a stream, where the bar is away.
+	await page.locator('#streamURL').fill('https://example.com/live')
+	await page.locator('#streamURL').press('Enter')
+	await openViewMenu(page)
+	await page.locator('#howToButton').click()
+	await page.getByRole('link', { name: 'the bar' }).click()
+	await expect(page.locator('#streamURL')).toBeFocused()
+	await expect(page.locator('#streamURL')).toBeInViewport()
+})
+
+test('opens the How-to where it was left', async ({ page }) => {
+	await openReadyPlayer(page)
+	const open = page.getByRole('button', { name: 'How to play' })
+	const body = page.locator('#howToBody')
+	const scrolled = () => body.evaluate((element) => Math.round(element.scrollTop))
+	await open.click()
+	await expect(body).toBeVisible()
+	await page.waitForTimeout(300)
+	await body.evaluate((element) => (element.scrollTop = 250))
+	await expect.poll(scrolled).toBe(250)
+	await page.keyboard.press('Escape')
+	await expect(page.locator('#howTo')).toHaveCount(0)
+	await open.click()
+	await expect.poll(scrolled).toBe(250)
+})
+
 test('keeps internal navigation on this host', async ({ page }) => {
 	await openReadyPlayer(page)
 	const host = new URL(page.url()).host

@@ -1,8 +1,9 @@
-import { Bug, SquareText } from 'lucide-react'
+import { Bug, Search, SquareText } from 'lucide-react'
 import { useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { ScrollArea } from '@/components/ui/scroll-area'
 
 import type { PlayerController } from './use-player'
 
@@ -32,15 +33,12 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 				}}
 			>
 				{/* Starts below the close button, which stays put while this scrolls. */}
-				<div ref={bodyRef} id="howToBody" tabIndex={-1} className="flex min-h-0 flex-col gap-4 overflow-y-auto px-8 pb-4 outline-none">
+				<ScrollArea ref={bodyRef} id="howToBody" tabIndex={-1} className="px-8 pb-4" trackClassName="right-1 bg-white/20" thumbClassName="bg-white/80">
 					<DialogTitle className="text-center text-3xl leading-tight font-bold">
 						<img src="/icons/icon-inverted.svg" alt="" width={64} height={64} className="mx-auto mb-3" />
 						Remote Jackbox Player
 					</DialogTitle>
 					<DialogDescription className="sr-only">How to play</DialogDescription>
-					<h2 className="text-center text-sm font-medium uppercase">
-						Watch & play on <strong className="font-medium">one</strong> screen
-					</h2>
 					<p className="mt-4 text-center">
 						Easily find someone streaming Jackbox games and join in all from the same website. Get into a stream with under 8 viewers, where you are more likely to get a seat.
 					</p>
@@ -67,9 +65,15 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 						</li>
 					</ul>
 					<h2 className="mt-4 rounded bg-secondary p-1 text-center font-bold text-primary">How to play</h2>
-					<p className="text-center">Use the find feature in the menu to browse game sessions or have one picked for you (requires a Twitch account).</p>
+					<p className="text-center">
+						Use{' '}
+						<Button id="howToFindButton" type="button" size="sm" variant="secondary" className="mx-1 rounded-full align-middle" onClick={player.onHowToFind}>
+							<Search data-icon="inline-start" /> Find
+						</Button>{' '}
+						to browse game sessions or have one picked for you (requires a Twitch account).
+					</p>
 					<p className="text-center font-bold">OR</p>
-					<p className="text-center">Paste a stream URL in the field above.</p>
+					<p className="text-center">Paste a stream URL into the bar at the top of the screen. Open the menu if the bar is hidden.</p>
 					<p className="text-center font-bold">THEN</p>
 					<p className="text-center">
 						Find or ask for the 4-letter room code.
@@ -87,8 +91,11 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 					<p className="text-center">Game on!</p>
 					<section id="chatHelp" aria-labelledby="chatHelpTitle" className="mt-4 flex flex-col gap-4 text-center">
 						<h2 id="chatHelpTitle" className="rounded bg-secondary p-1 font-bold text-primary">
-							Chat or follow not working?
+							Stuck logging in to Twitch?
 						</h2>
+						<p>
+							If Follow or Chat in the stream asks you to log in again, even after you have, your browser is stopping the sign-in from completing. Until it completes, you can't follow or chat.
+						</p>
 						<p>If chat asks to use cookies, choose Grant storage access, then allow it.</p>
 						<p>
 							In Brave, tap the lion icon by the address bar and turn Shields off for this site.{' '}
@@ -113,7 +120,7 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 								Report a <Bug data-icon="inline-end" />
 							</a>
 						</Button>
-						<Button asChild variant="outline" className="rounded-full text-foreground no-underline">
+						<Button asChild variant="secondary" className="rounded-full no-underline">
 							<a aria-label="About this project" href="https://www.yak-was-here.com/work/remote-jackbox-player" target="_blank" rel="noopener noreferrer">
 								About this <SquareText data-icon="inline-end" />
 							</a>
@@ -133,7 +140,7 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 							</a>
 						</p>
 					</div>
-				</div>
+				</ScrollArea>
 			</DialogContent>
 		</Dialog>
 	)

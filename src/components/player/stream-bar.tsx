@@ -34,7 +34,7 @@ export function StreamBar({ player }: { player: PlayerController }) {
 								title="Enter a stream URL"
 								required
 								value={player.draft}
-								className="h-10 rounded-none border-0 bg-transparent text-center text-base placeholder:font-semibold"
+								className="h-10 rounded-none border-0 bg-transparent text-center text-base placeholder:text-muted-foreground/60"
 								onChange={(event) => player.onDraftChange(event.target.value)}
 								onFocus={player.onDraftFocus}
 								onBlur={player.onDraftBlur}

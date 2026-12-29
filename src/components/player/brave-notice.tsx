@@ -8,10 +8,13 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { useRef } from 'react'
 
 import type { PlayerController } from './use-player'
 
 export function BraveNotice({ player }: { player: PlayerController }) {
+	const fixRef = useRef<HTMLButtonElement>(null)
+
 	return (
 		<AlertDialog
 			open={player.braveNotice}
@@ -19,16 +22,25 @@ export function BraveNotice({ player }: { player: PlayerController }) {
 				if (!open) player.onCloseBraveNotice(false)
 			}}
 		>
-			<AlertDialogContent id="braveNotice">
+			<AlertDialogContent
+				id="braveNotice"
+				// Left to itself the focus, and its ring, would sit on Ignore.
+				onOpenAutoFocus={(event) => {
+					event.preventDefault()
+					fixRef.current?.focus()
+				}}
+			>
 				<AlertDialogHeader>
-					<AlertDialogTitle>Chat and follow may not work in Brave</AlertDialogTitle>
-					<AlertDialogDescription>Brave Shields can keep your Twitch sign-in out of this page. How to play shows how to fix it.</AlertDialogDescription>
+					<AlertDialogTitle>Twitch sign-in can't finish in Brave</AlertDialogTitle>
+					<AlertDialogDescription>
+						Following or chatting in the stream may ask you to log in again and again, even after you do. Brave Shields stops the sign-in from completing, so you can't follow or chat until that is fixed.
+					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel variant="ghost" onClick={() => player.onCloseBraveNotice(true)}>
-						Show me how
+					<AlertDialogCancel variant="ghost" onClick={() => player.onCloseBraveNotice(false)}>
+						Ignore
 					</AlertDialogCancel>
-					<AlertDialogAction onClick={() => player.onCloseBraveNotice(false)}>OK</AlertDialogAction>
+					<AlertDialogAction ref={fixRef} onClick={() => player.onCloseBraveNotice(true)}>Fix it</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>
 		</AlertDialog>

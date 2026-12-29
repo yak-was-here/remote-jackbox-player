@@ -205,6 +205,8 @@ test('leaves the scroll and the page buttons where they are from page to page', 
 	const next = all.getByRole('button', { name: 'Next page' })
 	const previous = all.getByRole('button', { name: 'Previous page' })
 	await expect(all.locator('.findStream')).toHaveCount(PAGE_SIZE)
+	await expect(page.locator('#find [data-slot="scroll-area-scrollbar"]')).toBeVisible()
+	expect(await body.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
 	// All the way down, where a shorter page would pull the scroll back.
 	await body.evaluate((element) => (element.scrollTop = element.scrollHeight))
 	// Waits for the dialog to finish growing into place.

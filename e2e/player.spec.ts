@@ -76,6 +76,8 @@ test('labels every control while the menu is open', async ({ page, isMobile }) =
 })
 
 test('starts a visit with no stream in Find, with the menu closed', async ({ page }) => {
+	// A small screen, where the control labels lie across the instructions.
+	await page.setViewportSize({ width: 390, height: 844 })
 	await page.goto('/')
 	const find = page.getByRole('dialog', { name: 'Find a stream' })
 	await expect(find).toBeVisible()
@@ -118,6 +120,8 @@ test('puts the name and a How-to button on Settings too', async ({ page }) => {
 })
 
 test('closes the menu, and nothing else, when the blurred instructions are pressed', async ({ page }) => {
+	// A small screen, where the control labels lie across the instructions.
+	await page.setViewportSize({ width: 390, height: 844 })
 	await openReadyPlayer(page)
 	const menu = page.locator('#menuButton')
 	const howTo = (await page.locator('#startPane button').last().boundingBox())!
@@ -128,6 +132,16 @@ test('closes the menu, and nothing else, when the blurred instructions are press
 	await expect(menu).toHaveAttribute('aria-expanded', 'false')
 	await expect(page.locator('#howTo')).toHaveCount(0)
 	await expect(page.locator('#startPane > div')).toHaveCSS('filter', /none|blur\(0px\)/)
+	await page.getByRole('button', { name: 'How to play' }).click()
+	await expect(page.locator('#howTo')).toBeVisible()
+})
+
+test('leaves the instructions alone on a larger screen, where no label covers them', async ({ page }) => {
+	await page.setViewportSize({ width: 1180, height: 820 })
+	await openReadyPlayer(page)
+	await page.locator('#menuButton').click()
+	await expect(page.getByRole('tooltip', { name: 'Find', exact: true })).toBeVisible()
+	await expect(page.locator('#startPane > div')).toHaveCSS('filter', 'none')
 	await page.getByRole('button', { name: 'How to play' }).click()
 	await expect(page.locator('#howTo')).toBeVisible()
 })

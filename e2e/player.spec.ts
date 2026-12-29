@@ -702,6 +702,7 @@ test('can be added to a home screen without the browser bar', async ({ page, req
 	const href = await page.locator('link[rel="manifest"]').getAttribute('href')
 	const manifest = await (await request.get(href!)).json()
 	expect(manifest.display).toBe('fullscreen')
+	await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', manifest.theme_color)
 	const touchIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href')
 	for (const src of [touchIcon!, ...manifest.icons.map((icon: { src: string }) => icon.src)]) {
 		const icon = await request.get(src)

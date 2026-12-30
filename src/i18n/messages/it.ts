@@ -56,10 +56,6 @@ export const it = {
 	'fullscreen.notNow': 'Non ora',
 	'fullscreen.accept': 'Schermo intero',
 
-	'brave.title': "L'accesso a Twitch non si completa nel browser Brave",
-	'brave.body': "Se provi a seguire o a chattare nello stream, potrebbe chiederti di accedere più e più volte, anche dopo averlo fatto. Le Protezioni del browser Brave impediscono di completare l'accesso, quindi non puoi seguire né chattare finché non risolvi.",
-	'brave.ignore': 'Ignora',
-	'brave.fix': 'Risolvi',
 
 	'howTo.summary': "Trova le partite Jackbox in diretta streaming e partecipa da un'unica app. Ottieni un posto da giocatore entrando nelle partite con meno di 8 partecipanti.",
 	'howTo.stepFind': 'Usa <find>Cerca</find> per sfogliare le partite o entrare in uno stream a caso (serve un account Twitch).',
@@ -155,9 +151,6 @@ export const it = {
 	'settings.notConnected': 'Non collegato',
 	'settings.disconnect': 'Scollega',
 	'settings.disconnectNote': 'Lo stream e la chat restano connessi. Per disconnetterli, esci dal tuo account su twitch.tv.',
-	'settings.braveHelp': "Aiuto per l'accesso nel browser Brave",
-	'settings.braveHelpText': "Mostra di nuovo l'avviso sull'accesso a Twitch.",
-	'settings.braveShow': 'Mostra',
 	'settings.reset': 'Ripristina impostazioni',
 	'settings.resetTitle': 'Ripristinare le impostazioni?',
 	'settings.resetBody': 'Tutte le impostazioni tornano ai valori predefiniti. Twitch resta collegato.',

@@ -56,10 +56,6 @@ export const de = {
 	'fullscreen.notNow': 'Nicht jetzt',
 	'fullscreen.accept': 'Vollbild',
 
-	'brave.title': 'Die Twitch-Anmeldung kann im Brave-Browser nicht abgeschlossen werden',
-	'brave.body': 'Wenn du im Stream folgen oder chatten willst, wirst du vielleicht immer wieder aufgefordert, dich anzumelden, auch wenn du es schon getan hast. Die Shields des Brave-Browsers verhindern, dass die Anmeldung abgeschlossen wird. Bis das behoben ist, kannst du weder folgen noch chatten.',
-	'brave.ignore': 'Ignorieren',
-	'brave.fix': 'Beheben',
 
 	'howTo.summary': 'Finde live gestreamte Jackbox-Spiele und mach mit, alles in einer einzigen App. Sichere dir einen Spielerplatz, indem du Runden mit weniger als 8 Teilnehmern beitrittst.',
 	'howTo.stepFind': 'Nutze <find>Suchen</find>, um Runden zu durchstöbern oder einem zufälligen Stream beizutreten (Twitch-Konto erforderlich).',
@@ -155,9 +151,6 @@ export const de = {
 	'settings.notConnected': 'Nicht verbunden',
 	'settings.disconnect': 'Trennen',
 	'settings.disconnectNote': 'Stream und Chat bleiben angemeldet. Um dich dort abzumelden, melde dich auf twitch.tv ab.',
-	'settings.braveHelp': 'Anmeldehilfe für den Brave-Browser',
-	'settings.braveHelpText': 'Zeigt den Hinweis zur Twitch-Anmeldung erneut an.',
-	'settings.braveShow': 'Anzeigen',
 	'settings.reset': 'Einstellungen zurücksetzen',
 	'settings.resetTitle': 'Einstellungen zurücksetzen?',
 	'settings.resetBody': 'Alle Einstellungen werden auf den Standard zurückgesetzt. Twitch bleibt verbunden.',

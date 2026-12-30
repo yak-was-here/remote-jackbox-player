@@ -15,7 +15,6 @@ export const STORAGE_KEYS = {
 	findSort: 'rjp-findSort',
 	findViewers: 'rjp-findViewers',
 	lowQualityFilter: 'rjp-lowQualityFilter',
-	braveNotice: 'rjp-braveNotice',
 	// The cookie with this name holds what the page last showed. This holds only a language someone picked.
 	language: 'rjp-language',
 	findLanguages: 'rjp-findLanguages',
@@ -158,15 +157,6 @@ export function clearFindFilters(store: KeyValueStore): void {
 	for (const key of [findViewers, findLanguages, findSort, findGrouping]) store.removeItem(key)
 }
 
-/** Shown until it has been closed once. */
-export function readBraveNotice(store: KeyValueStore): boolean {
-	return store.getItem(STORAGE_KEYS.braveNotice) !== 'false'
-}
-
-export function writeBraveNotice(store: KeyValueStore, show: boolean): void {
-	store.setItem(STORAGE_KEYS.braveNotice, String(show))
-}
-
 /** The language picked in Settings, or null to follow the device. */
 export function readLanguage(store: KeyValueStore): Locale | null {
 	const value = store.getItem(STORAGE_KEYS.language)
@@ -206,9 +196,9 @@ export function writeGameSite(store: KeyValueStore, site: GameSite): void {
 
 /** Forgets every choice in Settings and the find dialog, so each reads as its default again. The Twitch connection is not a setting. */
 export function clearSettings(store: KeyValueStore): void {
-	const { activeView, invertUi, splitRatio, includeNaughty, askFullscreen, braveNotice, chatWidth, chatHeight, language, gameSite, lowQualityFilter } = STORAGE_KEYS
+	const { activeView, invertUi, splitRatio, includeNaughty, askFullscreen, chatWidth, chatHeight, language, gameSite, lowQualityFilter } = STORAGE_KEYS
 	clearFindFilters(store)
-	for (const key of [activeView, invertUi, splitRatio, includeNaughty, askFullscreen, braveNotice, chatWidth, chatHeight, language, gameSite, lowQualityFilter]) store.removeItem(key)
+	for (const key of [activeView, invertUi, splitRatio, includeNaughty, askFullscreen, chatWidth, chatHeight, language, gameSite, lowQualityFilter]) store.removeItem(key)
 }
 
 // Twitch signs a returning person straight back in unless it is told to ask, so remember that they disconnected.

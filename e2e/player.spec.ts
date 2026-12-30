@@ -271,6 +271,20 @@ test('keeps a stream url in the address bar and the field', async ({ page }) => 
 	await expect(page.locator('#unknownStream')).toHaveAttribute('src', 'https://example.com/live')
 })
 
+// A shared link can name any site, so that site must not be able to replace the app.
+test('keeps another stream site from taking over the tab', async ({ page }) => {
+	const hijack = `<button onclick="this.textContent = 'Tried'; top.location.href = 'https://example.org/'">Watch</button>`
+	await page.route('https://example.com/**', (route) => route.fulfill({ contentType: 'text/html', body: hijack }))
+	await page.route('https://example.org/**', (route) => route.fulfill({ contentType: 'text/html', body: 'taken over' }))
+	await page.goto('/?streamURL=https%3A%2F%2Fexample.com%2Flive')
+	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/, { timeout: 15_000 })
+	await page.frameLocator('#unknownStream').getByRole('button', { name: 'Watch' }).click()
+	// Time for the navigation to happen, if the browser allowed it.
+	await page.waitForTimeout(1500)
+	expect(new URL(page.url()).hostname).toBe('127.0.0.1')
+	await expect(page.locator('#unknownStream')).toHaveCount(1)
+})
+
 async function openViewMenu(page: Page) {
 	const button = page.locator('#menuButton')
 	await expect(button).toBeVisible()

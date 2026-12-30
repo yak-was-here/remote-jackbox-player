@@ -1,4 +1,4 @@
-import { Bug, Search, SquareText } from 'lucide-react'
+import { Binoculars, Bug, ClipboardPaste, Keyboard, Search, SquareText } from 'lucide-react'
 import { useRef } from 'react'
 import { flushSync } from 'react-dom'
 
@@ -7,7 +7,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { ScrollArea } from '@/components/ui/scroll-area'
 import type { MessageKey } from '@/i18n/messages'
 import { useI18n } from '@/i18n/provider'
+import { cn } from '@/lib/utils'
 
+import { GitHubGlyph, XGlyph, YakGlyph } from './brand-glyphs'
 import type { PlayerController } from './use-player'
 
 // Each browser maker's own instructions for making an exception for one site. Safari has no such thing.
@@ -19,6 +21,12 @@ const cookieGuides: Array<{ brand?: string; labelKey?: MessageKey; url: string }
 	{ brand: 'Opera', url: 'https://help.opera.com/en/latest/web-preferences/#cookies' },
 	{ labelKey: 'chatHelp.operaAdBlocker', url: 'https://help.opera.com/en/latest/security-and-privacy/#adBlocker' },
 ]
+
+// Sits in the line of text, before the step it stands for.
+const stepIcon = 'mr-2 inline-block size-5 align-[-0.2em]'
+
+// An outline around a link that is a picture, or starts with one, so it reads as something to press.
+const chip = 'inline-flex items-center justify-center rounded-full border border-white/60 no-underline hover:bg-white/15'
 
 export function HowToDialog({ player }: { player: PlayerController }) {
 	const bodyRef = useRef<HTMLDivElement>(null)
@@ -70,6 +78,7 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 					</p>
 					<p className="text-center font-bold">{t('howTo.or')}</p>
 					<p className="text-center">
+						<ClipboardPaste className={stepIcon} />
 						{rich('howTo.stepPaste', {
 							link: (text) => (
 								<a
@@ -87,8 +96,12 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 						})}
 					</p>
 					<p className="text-center font-bold">{t('howTo.then')}</p>
-					<p className="text-center">{t('howTo.stepCode')}</p>
 					<p className="text-center">
+						<Binoculars className={stepIcon} />
+						{t('howTo.stepCode')}
+					</p>
+					<p className="text-center">
+						<Keyboard className={stepIcon} />
 						{rich('howTo.stepEnter', {
 							link: (text) => (
 								<a href="#gameFrame" className="game-pane-btn" onClick={(event) => {
@@ -137,20 +150,20 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 						<p className="text-center">
 							{rich('howTo.createdBy', {
 								link: (text) => (
-									<a href="https://www.yak-was-here.com/" target="_blank" rel="noopener noreferrer">
-										{text}
+									<a id="makerLink" href="https://www.yak-was-here.com/" target="_blank" rel="noopener noreferrer" className={cn(chip, 'ml-1 gap-1.5 px-3 py-0.5 align-middle')}>
+										<YakGlyph className="size-5" /> {text}
 									</a>
 								),
 							})}
-							<br />
-							<a href="https://x.com/yak_was_here" target="_blank" rel="noopener noreferrer">
-								X
-							</a>
-							<span aria-hidden="true"> · </span>
-							<a href="https://github.com/yak-was-here/" target="_blank" rel="noopener noreferrer">
-								GitHub
-							</a>
 						</p>
+						<div className="flex gap-3">
+							<a aria-label="X" href="https://x.com/yak_was_here" target="_blank" rel="noopener noreferrer" className={cn(chip, 'size-10')}>
+								<XGlyph className="size-4.5" />
+							</a>
+							<a aria-label="GitHub" href="https://github.com/yak-was-here/" target="_blank" rel="noopener noreferrer" className={cn(chip, 'size-10')}>
+								<GitHubGlyph className="size-5" />
+							</a>
+						</div>
 					</div>
 				</ScrollArea>
 			</DialogContent>

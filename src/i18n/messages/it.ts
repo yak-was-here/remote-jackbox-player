@@ -154,6 +154,7 @@ export const it = {
 	'settings.connected': 'Collegato',
 	'settings.notConnected': 'Non collegato',
 	'settings.disconnect': 'Scollega',
+	'settings.disconnectNote': 'Lo stream e la chat restano connessi. Per disconnetterli, esci dal tuo account su twitch.tv.',
 	'settings.braveHelp': "Aiuto per l'accesso nel browser Brave",
 	'settings.braveHelpText': "Mostra di nuovo l'avviso sull'accesso a Twitch.",
 	'settings.braveShow': 'Mostra',

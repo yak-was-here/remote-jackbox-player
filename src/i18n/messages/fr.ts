@@ -155,6 +155,7 @@ export const fr = {
 	'settings.connected': 'Connecté',
 	'settings.notConnected': 'Non connecté',
 	'settings.disconnect': 'Déconnecter',
+	'settings.disconnectNote': 'Le stream et le chat restent connectés. Pour les déconnecter, déconnecte-toi sur twitch.tv.',
 	'settings.braveHelp': 'Aide à la connexion pour le navigateur Brave',
 	'settings.braveHelpText': "Réaffiche l'avis sur la connexion Twitch.",
 	'settings.braveShow': 'Afficher',

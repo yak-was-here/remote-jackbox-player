@@ -177,20 +177,24 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 						<Label htmlFor="invertUiSwitch">{t('settings.invertUi')}</Label>
 						<Switch id="invertUiSwitch" checked={player.invertUi} onCheckedChange={player.onInvertUi} />
 					</div>
-					<div className="flex items-center justify-between gap-4">
-						<div className="flex flex-col gap-1">
-							<span className="font-medium">{t('settings.twitch')}</span>
-							<p className="text-muted-foreground">{t(player.authed ? 'settings.connected' : 'settings.notConnected')}</p>
+					<div className="flex flex-col gap-2">
+						<div className="flex items-center justify-between gap-4">
+							<div className="flex flex-col gap-1">
+								<span className="font-medium">{t('settings.twitch')}</span>
+								<p className="text-muted-foreground">{t(player.authed ? 'settings.connected' : 'settings.notConnected')}</p>
+							</div>
+							{player.authed ? (
+								<Button id="disconnectTwitchButton" type="button" size="sm" variant="outline" onClick={() => void player.onRevoke()}>
+									{t('settings.disconnect')}
+								</Button>
+							) : (
+								<Button id="connectTwitchButton" type="button" size="sm" onClick={player.onConnect}>
+									{t('common.connect')} <TwitchGlyph data-icon="inline-end" />
+								</Button>
+							)}
 						</div>
-						{player.authed ? (
-							<Button id="disconnectTwitchButton" type="button" size="sm" variant="outline" onClick={() => void player.onRevoke()}>
-								{t('settings.disconnect')}
-							</Button>
-						) : (
-							<Button id="connectTwitchButton" type="button" size="sm" onClick={player.onConnect}>
-								{t('common.connect')} <TwitchGlyph data-icon="inline-end" />
-							</Button>
-						)}
+						{/* Disconnect cannot reach the sign-in inside Twitch's own frames. */}
+						<p id="twitchSignInNote" className="text-muted-foreground">{t('settings.disconnectNote')}</p>
 					</div>
 					{/* The notice is only ever about Brave. */}
 					{player.isBrave ? (

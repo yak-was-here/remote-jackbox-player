@@ -154,6 +154,7 @@ export const de = {
 	'settings.connected': 'Verbunden',
 	'settings.notConnected': 'Nicht verbunden',
 	'settings.disconnect': 'Trennen',
+	'settings.disconnectNote': 'Stream und Chat bleiben angemeldet. Um dich dort abzumelden, melde dich auf twitch.tv ab.',
 	'settings.braveHelp': 'Anmeldehilfe für den Brave-Browser',
 	'settings.braveHelpText': 'Zeigt den Hinweis zur Twitch-Anmeldung erneut an.',
 	'settings.braveShow': 'Anzeigen',

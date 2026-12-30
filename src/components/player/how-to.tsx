@@ -52,7 +52,6 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 						body.focus()
 						body.scrollTop = scrolledRef.current
 					}
-					if (player.chatHelpWanted) document.getElementById('chatHelp')?.scrollIntoView({ block: 'start' })
 				}}
 			>
 				{/* Starts below the close button, which stays put while this scrolls. */}

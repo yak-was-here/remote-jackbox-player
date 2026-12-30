@@ -18,7 +18,6 @@ import { loadTwitchEmbed, twitchFrames, type TwitchEmbedPlayer } from '@/lib/twi
 import { cn } from '@/lib/utils'
 import { layoutForView } from '@/lib/views'
 
-import { BraveNotice } from './brave-notice'
 import { ChatDivider } from './chat-divider'
 import { FindDialog } from './find-dialog'
 import { GameSiteDialog } from './game-site-dialog'
@@ -51,7 +50,6 @@ export function Player({ player }: { player: PlayerController }) {
 	// covers it for sure; the menu does only on a small screen.
 	const paged = player.view === 'scroll' || player.view === 'swipe'
 	const hidden =
-		player.braveNotice ||
 		player.gameSiteQuestion ||
 		player.settingsOpen ||
 		player.howToOpen ||
@@ -200,7 +198,6 @@ export function Player({ player }: { player: PlayerController }) {
 					</section>
 				</div>
 				{showTwitch && dividerSlot ? createPortal(<ChatDivider player={player} />, dividerSlot) : null}
-				<BraveNotice player={player} />
 				<FindDialog player={player} />
 				<HowToDialog player={player} />
 				<SettingsDialog player={player} />

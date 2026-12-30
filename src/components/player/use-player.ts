@@ -13,7 +13,6 @@ import {
 	clearToken,
 	readAfterAuthAction,
 	readAskFullscreen,
-	readBraveNotice,
 	readChatShare,
 	readFindGrouping,
 	readFindLanguages,
@@ -40,7 +39,6 @@ import {
 	writeFindSort,
 	writeViewerFilter,
 	writeLowQualityFilter,
-	writeBraveNotice,
 	writeChatShare,
 	type FindLanguages,
 	type KeyValueStore,
@@ -168,7 +166,6 @@ export function usePlayer(search: PlayerSearch) {
 	const [activeUrl, setActiveUrl] = useState(initialUrl)
 	const [howToOpen, setHowToOpen] = useState(false)
 	// Set when the How-to was opened to show the part about chat and follow.
-	const [chatHelpWanted, setChatHelpWanted] = useState(false)
 	const [settingsOpen, setSettingsOpen] = useState(false)
 	// The setting to point out when Settings was opened to change it.
 	const [highlighted, setHighlighted] = useState<'layout' | null>(null)
@@ -191,7 +188,6 @@ export function usePlayer(search: PlayerSearch) {
 	const [findOpen, setFindOpen] = useState(false)
 	// The on-screen keyboard leaves no room for the control labels.
 	const [typingOnTouch, setTypingOnTouch] = useState(false)
-	const [isBrave, setIsBrave] = useState(false)
 	const [refreshing, setRefreshing] = useState(false)
 	const [refreshHeld, setRefreshHeld] = useState(false)
 	const [browse, setBrowse] = useState<Browse>({ status: 'loading' })
@@ -206,7 +202,6 @@ export function usePlayer(search: PlayerSearch) {
 	const [height, setHeight] = useState<number | null>(null)
 	const [fullscreenPrompt, setFullscreenPrompt] = useState(false)
 	const [askFullscreen, setAskFullscreen] = useState(true)
-	const [onBrave, setOnBrave] = useState(false)
 	const [canFullscreen, setCanFullscreen] = useState(false)
 	const [fullscreen, setFullscreen] = useState(false)
 	// Which pane scroll and swipe views are showing.
@@ -228,8 +223,6 @@ export function usePlayer(search: PlayerSearch) {
 	const loadedGameUrlRef = useRef<string | null>(null)
 	// Find greets a visit once, though development runs the effect below twice.
 	const greetedRef = useRef(false)
-	// Set while Find waits for the help to be read.
-	const findAfterHowToRef = useRef(false)
 
 	function rememberSession(next: Session) {
 		sessionRef.current = next
@@ -449,8 +442,6 @@ export function usePlayer(search: PlayerSearch) {
 		// Browsers only go full screen from a tap, so ask on every load, unless told not to or opened from a home screen.
 		const installed = offerFullscreen && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
 		if (offerFullscreen && !installed && readAskFullscreen(local)) setFullscreenPrompt(true)
-		setIsBrave('brave' in navigator)
-		if (readBraveNotice(local) && 'brave' in navigator) setOnBrave(true)
 		const onFullscreenChange = () => setFullscreen(document.fullscreenElement !== null)
 		document.addEventListener('fullscreenchange', onFullscreenChange)
 
@@ -585,9 +576,8 @@ export function usePlayer(search: PlayerSearch) {
 	const gameUrl = chosenGameUrl ?? loadedGameUrlRef.current
 	// Waits its turn after the full screen question. Other dialogs wait for it, as two arriving together hide each other from screen readers.
 	const gameSiteQuestion = gameSiteUnanswered && !fullscreenPrompt
-	const braveNotice = onBrave && !fullscreenPrompt && !gameSiteUnanswered
 	// Every control is labelled while the menu is open, unless something is in front of them.
-	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt && !gameSiteUnanswered && !braveNotice && !typingOnTouch
+	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt && !gameSiteUnanswered && !typingOnTouch
 
 	function showPane(pane: PaneId) {
 		const panes = panesRef.current
@@ -621,7 +611,7 @@ export function usePlayer(search: PlayerSearch) {
 		setViewState(next)
 	}
 
-	const labelsCovered = fullscreenPrompt || braveNotice || gameSiteUnanswered
+	const labelsCovered = fullscreenPrompt || gameSiteUnanswered
 	useEffect(() => {
 		if (!peeking || labelsCovered) return
 		const timer = window.setTimeout(() => {
@@ -644,7 +634,6 @@ export function usePlayer(search: PlayerSearch) {
 		hintsOpen,
 		startBlurred: hintsOpen && narrow,
 		howToOpen: howToOpen && !gameSiteUnanswered,
-		chatHelpWanted,
 		settingsOpen,
 		highlighted,
 		frontPane,
@@ -669,8 +658,6 @@ export function usePlayer(search: PlayerSearch) {
 		authed,
 		height,
 		fullscreenPrompt,
-		braveNotice,
-		isBrave,
 		askFullscreen,
 		canFullscreen,
 		fullscreen,
@@ -683,13 +670,7 @@ export function usePlayer(search: PlayerSearch) {
 		gameSite: gameSite ?? 'tv',
 		inputRef,
 		setReloadOpen,
-		/** Also brings back a Find that was waiting behind the help. */
-		setHowToOpen(open: boolean) {
-			setHowToOpen(open)
-			if (open || !findAfterHowToRef.current) return
-			findAfterHowToRef.current = false
-			setFindOpen(true)
-		},
+		setHowToOpen,
 		setSettingsOpen,
 		stopPeek,
 		/** Pasting loads at once. Typing loads once it pauses on something that looks whole. */
@@ -740,25 +721,6 @@ export function usePlayer(search: PlayerSearch) {
 		onAcceptFullscreen() {
 			toggleFullscreen()
 		},
-		/** Closed any way at all, it does not come back. */
-		onCloseBraveNotice(showHelp: boolean) {
-			setOnBrave(false)
-			const store = browserLocalStorage()
-			if (store) writeBraveNotice(store, false)
-			if (!showHelp) return
-			setChatHelpWanted(true)
-			// Two dialogs arriving together hide each other from screen readers, so Find waits its turn.
-			findAfterHowToRef.current = findOpen
-			setFindOpen(false)
-			setHowToOpen(true)
-		},
-		/** Forgets that the notice was closed, and puts it back up. */
-		onShowBraveNotice() {
-			const store = browserLocalStorage()
-			if (store) writeBraveNotice(store, true)
-			setSettingsOpen(false)
-			setOnBrave(true)
-		},
 		onFullscreenPrompt(open: boolean) {
 			setFullscreenPrompt(open)
 		},
@@ -767,7 +729,6 @@ export function usePlayer(search: PlayerSearch) {
 		},
 		onHowToFind() {
 			setSettingsOpen(false)
-			findAfterHowToRef.current = false
 			setHowToOpen(false)
 			setFindOpen(true)
 		},
@@ -809,7 +770,6 @@ export function usePlayer(search: PlayerSearch) {
 			startAuth(FIND_ACTION)
 		},
 		onHowTo() {
-			setChatHelpWanted(false)
 			setHowToOpen(true)
 		},
 		onSettings() {
@@ -922,7 +882,6 @@ export function usePlayer(search: PlayerSearch) {
 		onDismissMenu: closeMenu,
 		/** Leaves whatever is open for the URL field. */
 		onEnterUrl() {
-			findAfterHowToRef.current = false
 			setHowToOpen(false)
 			setFindOpen(false)
 			setSettingsOpen(false)
@@ -933,7 +892,6 @@ export function usePlayer(search: PlayerSearch) {
 		},
 		onShowGame() {
 			setSettingsOpen(false)
-			findAfterHowToRef.current = false
 			setHowToOpen(false)
 			setFindOpen(false)
 			if (view === 'scroll' || view === 'swipe') showPane('game')

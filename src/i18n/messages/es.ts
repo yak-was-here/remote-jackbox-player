@@ -56,10 +56,6 @@ export const es = {
 	'fullscreen.notNow': 'Ahora no',
 	'fullscreen.accept': 'Pantalla completa',
 
-	'brave.title': 'El inicio de sesión de Twitch no se completa en el navegador Brave',
-	'brave.body': 'Al pulsar «Seguir» o chatear en el stream, puede que te pida iniciar sesión una y otra vez, incluso después de hacerlo. Los Escudos del navegador Brave impiden que el inicio de sesión se complete, así que no podrás seguir ni chatear hasta que se solucione.',
-	'brave.ignore': 'Ignorar',
-	'brave.fix': 'Solucionarlo',
 
 	'howTo.summary': 'Encuentra partidas de Jackbox en directo y únete a ellas desde una sola aplicación. Consigue plaza de jugador entrando en partidas con menos de 8 participantes.',
 	'howTo.stepFind': 'Usa <find>Buscar</find> para explorar partidas o entrar en un stream al azar (necesitas una cuenta de Twitch).',
@@ -155,9 +151,6 @@ export const es = {
 	'settings.notConnected': 'No conectado',
 	'settings.disconnect': 'Desconectar',
 	'settings.disconnectNote': 'El stream y el chat siguen con tu sesión iniciada. Para cerrarla, cierra sesión en twitch.tv.',
-	'settings.braveHelp': 'Ayuda para iniciar sesión en el navegador Brave',
-	'settings.braveHelpText': 'Vuelve a mostrar el aviso sobre el inicio de sesión de Twitch.',
-	'settings.braveShow': 'Mostrar',
 	'settings.reset': 'Restablecer ajustes',
 	'settings.resetTitle': '¿Restablecer los ajustes?',
 	'settings.resetBody': 'Todos los ajustes vuelven a sus valores predeterminados. Twitch sigue conectado.',

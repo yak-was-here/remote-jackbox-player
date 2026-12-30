@@ -193,7 +193,6 @@ test.describe('on a German device', () => {
 
 	test('leaves no English on the screen', async ({ page }) => {
 		await page.addInitScript(() => {
-			Object.defineProperty(navigator, 'brave', { value: {} })
 			localStorage.setItem('rjp-twitchAuthToken', 'token')
 		})
 		await stubTwitch(page)
@@ -220,13 +219,9 @@ test.describe('on a German device', () => {
 			expect(shown.filter((text) => english.has(text)), where).toEqual([])
 		}
 
-		// Not openReady: here Find waits behind the Brave notice.
+		// Not openReady, which closes Find.
 		await page.goto('/')
 		await ready(page)
-		await expect(page.locator('#braveNotice')).toBeVisible()
-		await check('Brave notice')
-		await page.locator('#braveNotice [data-slot="alert-dialog-cancel"]').click()
-		await expect(page.locator('#braveNotice')).toHaveCount(0)
 		await expect(page.locator('#anyViewersButton')).toBeVisible()
 		await check('Find on a new visit')
 		await closeFind(page)

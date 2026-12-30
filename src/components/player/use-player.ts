@@ -342,11 +342,12 @@ export function usePlayer(search: PlayerSearch) {
 		)
 	}
 
-	/** `keepList` leaves what is showing in place until the new answer arrives. */
+	/** `keepList` leaves what is showing in place, with Refresh turning, until the new answer arrives. */
 	async function loadStreams(keepList = false) {
 		const request = ++browseRequest.current
 		const token = sessionRef.current.token
 		if (!token) return
+		setRefreshing(keepList)
 		if (!keepList) setBrowse({ status: 'loading' })
 		// The user id and permissions come from validation, which may not have answered yet.
 		if (sessionRef.current.userId === null) await refreshValidation(token)
@@ -356,7 +357,10 @@ export function usePlayer(search: PlayerSearch) {
 			listJackboxStreams({ token, games }),
 			hasFollowScope(scopes) ? listFollowedJackboxStreams({ token, userId, games }) : null,
 		])
-		if (request !== browseRequest.current || sessionRef.current.token !== token) return
+		// A newer request answers for itself.
+		if (request !== browseRequest.current) return
+		setRefreshing(false)
+		if (sessionRef.current.token !== token) return
 		if (!all.ok) {
 			// Forgets the token if Twitch no longer accepts it, which brings up the connect button.
 			if (all.reason === 'unauthorized') await refreshValidation(token)
@@ -374,15 +378,20 @@ export function usePlayer(search: PlayerSearch) {
 		})
 	}
 
+	/** For when the games asked for change: the list held is not the one wanted. */
+	function dropStreams() {
+		browseRequest.current += 1
+		setRefreshing(false)
+		setBrowse({ status: 'loading' })
+	}
+
 	/** Held until the answer is in and the cooldown is over, whichever is later. */
 	async function refreshStreams() {
 		if (refreshHeldRef.current) return
 		refreshHeldRef.current = true
 		setRefreshHeld(true)
-		setRefreshing(true)
 		const cooled = new Promise((resolve) => window.setTimeout(resolve, REFRESH_COOLDOWN_MS))
 		await loadStreams(true)
-		setRefreshing(false)
 		await cooled
 		refreshHeldRef.current = false
 		setRefreshHeld(false)
@@ -554,7 +563,9 @@ export function usePlayer(search: PlayerSearch) {
 	}, [])
 
 	useEffect(() => {
-		if (findOpen && authed) void loadStreams()
+		if (!findOpen || !authed) return
+		// A list that has been seen stays up while it is brought up to date, with Refresh turning.
+		void loadStreams(browse.status === 'ready')
 	}, [findOpen, authed, includeNaughty])
 
 	// A timer left running would act on a player that is gone.
@@ -814,6 +825,7 @@ export function usePlayer(search: PlayerSearch) {
 			if (!store) return
 			clearSettings(store)
 			setIncludeNaughty(readIncludeNaughty(store))
+			dropStreams()
 			setLowQualityFilter(readLowQualityFilter(store))
 			setGameSite(readGameSite(store))
 			setInvertUi(readInvertUi(store))
@@ -847,6 +859,7 @@ export function usePlayer(search: PlayerSearch) {
 		},
 		onIncludeNaughty(value: boolean) {
 			setIncludeNaughty(value)
+			dropStreams()
 			const store = browserLocalStorage()
 			if (store) writeIncludeNaughty(store, value)
 		},
@@ -954,8 +967,7 @@ export function usePlayer(search: PlayerSearch) {
 			const store = browserLocalStorage()
 			if (store) writeDisconnected(store, true)
 			forgetSession()
-			browseRequest.current += 1
-			setBrowse({ status: 'loading' })
+			dropStreams()
 			if (token) await revokeToken(TWITCH_CLIENT_ID, token)
 		},
 	}

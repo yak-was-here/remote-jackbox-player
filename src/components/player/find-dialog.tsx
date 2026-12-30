@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronLeft, ChevronRight, Dices, FunnelX, LoaderCircle, RefreshCw } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -54,6 +54,9 @@ function capitalized(name: string, locale: Locale): string {
 	return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1)
 }
 
+/** The page each list was left on, and the order and filters it was in then. */
+type PagePlaces = Map<string, { listKey: string; page: number }>
+
 /** A titled list of streams, a page at a time. Give it a new key to go back to the first page. */
 function StreamSection({
 	id,
@@ -63,6 +66,8 @@ function StreamSection({
 	streams,
 	pageSize,
 	onPick,
+	places,
+	listKey,
 }: {
 	id: string
 	title: string
@@ -71,8 +76,14 @@ function StreamSection({
 	streams: TwitchStream[]
 	pageSize: number
 	onPick: (login: string) => void
+	places: PagePlaces
+	listKey: string
 }) {
-	const [page, setPage] = useState(0)
+	// Comes back to the page it was on when Find was closed.
+	const [page, setPage] = useState(() => (places.get(id)?.listKey === listKey ? places.get(id)!.page : 0))
+	useEffect(() => {
+		places.set(id, { listKey, page })
+	}, [places, id, listKey, page])
 	const pages = Math.ceil(streams.length / pageSize)
 	// The list can get shorter while a later page is up.
 	const shown = Math.min(page, pages - 1)
@@ -139,6 +150,10 @@ function RefreshButton({ player }: { player: PlayerController }) {
 	// Keeps the icon turning after a quick answer, until the turn it is on is done.
 	const [turning, setTurning] = useState(false)
 	const { t } = useI18n()
+	// A refresh that starts by itself, on opening Find again, gets its whole turn too.
+	useEffect(() => {
+		if (player.refreshing) setTurning(true)
+	}, [player.refreshing])
 
 	return (
 		<Button
@@ -148,7 +163,7 @@ function RefreshButton({ player }: { player: PlayerController }) {
 			variant="outline"
 			aria-label={t('find.refreshLabel')}
 			// Not tied to the turning, which never ends where reduced motion turns the animation off.
-			disabled={player.refreshHeld || player.browse.status === 'loading'}
+			disabled={player.refreshHeld || player.refreshing || player.browse.status === 'loading'}
 			onClick={() => {
 				setTurning(true)
 				player.onRefreshStreams()
@@ -216,7 +231,7 @@ function LanguageMenu({ player }: { player: PlayerController }) {
 	)
 }
 
-function StreamLists({ player }: { player: PlayerController }) {
+function StreamLists({ player, places }: { player: PlayerController; places: PagePlaces }) {
 	const { browse, listed, findGrouping: grouping, findSort: sort, languageFilter: filter } = player
 	const { t, locale } = useI18n()
 	if (browse.status === 'loading') {
@@ -292,6 +307,8 @@ function StreamLists({ player }: { player: PlayerController }) {
 					streams={sortStreams(followed, sort)}
 					pageSize={pageSize}
 					onPick={player.onPickStream}
+					places={places}
+					listKey={listKey}
 				/>
 			) : (
 				<section id="followedStreams" aria-labelledby="followedStreams-title" className={section}>
@@ -328,6 +345,8 @@ function StreamLists({ player }: { player: PlayerController }) {
 					streams={sortStreams(streams, sort)}
 					pageSize={pageSize}
 					onPick={player.onPickStream}
+					places={places}
+					listKey={listKey}
 				/>
 			) : (
 				groupByGame(streams, gamesFor(player.includeNaughty), sort).map((group) => (
@@ -338,7 +357,9 @@ function StreamLists({ player }: { player: PlayerController }) {
 						className={`gameStreams ${section}`}
 						streams={group.streams}
 						pageSize={pageSize}
-					onPick={player.onPickStream}
+						onPick={player.onPickStream}
+						places={places}
+						listKey={listKey}
 					/>
 				))
 			)}
@@ -348,6 +369,12 @@ function StreamLists({ player }: { player: PlayerController }) {
 
 export function FindDialog({ player }: { player: PlayerController }) {
 	const { t } = useI18n()
+	// Where the lists were left, held here while the dialog's content is gone.
+	const places = useRef<PagePlaces>(new Map())
+	const scrolled = useRef(0)
+	const restoreScroll = useCallback((element: HTMLDivElement | null) => {
+		if (element) element.scrollTop = scrolled.current
+	}, [])
 	const filterLabel = (limit: number | null) => (limit === null ? t('find.viewersAny') : t('find.viewersUnder', { count: limit }))
 	// Says what size of stream the button will join.
 	const nothingToPick = player.browse.status !== 'ready' || underViewers(filterByLanguage(player.listed, player.languageFilter), player.viewerFilter).length === 0
@@ -368,7 +395,7 @@ export function FindDialog({ player }: { player: PlayerController }) {
 				<BrandHeader title={t('find.title')} description={t('find.description')} />
 				{/* Only this scrolls, so the title and close button stay. */}
 				<div className="-mx-4 -my-2 flex min-h-0 flex-col">
-				<ScrollArea id="findBody" className="px-4 py-2">
+				<ScrollArea id="findBody" className="px-4 py-2" ref={restoreScroll} onScroll={(event) => (scrolled.current = event.currentTarget.scrollTop)}>
 					{player.authed ? (
 						<>
 							<Button id="pickStreamButton" type="button" className="shrink-0" disabled={nothingToPick} onClick={player.onPickForMe}>
@@ -426,7 +453,7 @@ export function FindDialog({ player }: { player: PlayerController }) {
 									</div>
 								</div>
 							</div>
-							<StreamLists player={player} />
+							<StreamLists player={player} places={places.current} />
 						</>
 					) : (
 						<div className="flex flex-col items-center gap-3 text-center">

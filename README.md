@@ -1,16 +1,16 @@
 # Remote Jackbox Player
 
-![GitHub last commit (branch)](https://img.shields.io/github/last-commit/isaacyakl/remote-jackbox-player/master?label=last%20update) ![GitHub deployments](https://img.shields.io/github/deployments/isaacyakl/remote-jackbox-player/production?label=status) ![GitHub](https://img.shields.io/github/license/isaacyakl/remote-jackbox-player)
+![GitHub last commit (branch)](https://img.shields.io/github/last-commit/yak-was-here/remote-jackbox-player/master?label=last%20update) ![GitHub deployments](https://img.shields.io/github/deployments/yak-was-here/remote-jackbox-player/production?label=status) ![GitHub](https://img.shields.io/github/license/yak-was-here/remote-jackbox-player)
 
-Find and play Jackbox games remotely (even if you don't own any) all on a single screen! This website allows you to simultaneously watch a Jackbox stream and join the fun from one mobile device. You can find random game sessions hosted on Twitch and join or directly enter a stream URL (if your friend or family member is streaming their game)!
+Find and join live streamed Jackbox games from a single app. Get a player seat by joining sessions with less than 8 participants. Log in to Twitch. Click to find a random stream playing Jackbox games, browse the live ones, or join your favorite streamer by URL.
 
-Try it on your mobile device 📲
+Try it on your phone 📲
 
-[![Launch Remote Jackbox Player](https://img.shields.io/badge/Launch-Remote%20Jackbox%20Player%20↗%EF%B8%8F-blue?style=for-the-badge&color=319795)](https://remote-jackbox-player.isaacyakl.com)
+[![Launch Remote Jackbox Player](https://img.shields.io/badge/Launch-Remote%20Jackbox%20Player%20↗%EF%B8%8F-blue?style=for-the-badge&color=319795)](https://remote-jackbox-player.yak-was-here.com)
 
-Created by [yak](https://isaacyakl.com)
+Created by [yak](https://www.yak-was-here.com/)
 
-[![Twitter Follow](https://img.shields.io/twitter/follow/isaacyakl?style=social)](https://twitter.com/isaacyakl) [![GitHub followers](https://img.shields.io/github/followers/isaacyakl?style=social)](https://github.com/isaacyakl)
+[![X Follow](https://img.shields.io/twitter/follow/yak_was_here?style=social)](https://x.com/yak_was_here) [![GitHub followers](https://img.shields.io/github/followers/yak-was-here?style=social)](https://github.com/yak-was-here)
 
 ---
 
@@ -19,16 +19,47 @@ Created by [yak](https://isaacyakl.com)
 | Platform           | Status                                                                               |
 | ------------------ | ------------------------------------------------------------------------------------ |
 | Twitch             | ✅ Supported                                                                         |
-| YouTube            | If [requested](https://github.com/isaacyakl/remote-jackbox-player/issues/new/choose) |
-| Steam Broadcasting | ❎ Unsupported (Stream delay, Lack of iOS support)                                   |
+| YouTube            | Maybe if [requested](https://github.com/yak-was-here/remote-jackbox-player/issues/new/choose) |
+| Kick               | Maybe if [requested](https://github.com/yak-was-here/remote-jackbox-player/issues/new/choose) |
+| Steam Broadcasting | ❌ Unsupported (Stream delay, Lack of iOS support)                                   |
 
-Found a 🐛? Create a [new issue](https://github.com/isaacyakl/remote-jackbox-player/issues/new/choose).
+Found a 🐛? Create a [new issue](https://github.com/yak-was-here/remote-jackbox-player/issues/new/choose).
 
-## To-Do
+## Translations
 
--  Fix open menu blocking area to right of the close button from being clicked
--  Add a clear button for stream URL
--  Rename how to pane
--  Implement language localization **(I am looking for someone to help with this)**
--  Add left-hand / right-hand control orientation option
--  Detect lag in stream and reload it automagically
+The app follows the device's language and has a Language setting. Any language not listed here gets English.
+
+| Language           | Code |
+| ------------------ | ---- |
+| English            | `en` |
+| Spanish (Español)  | `es` |
+| French (Français)  | `fr` |
+| German (Deutsch)   | `de` |
+| Italian (Italiano) | `it` |
+| Russian (Русский)  | `ru` |
+
+### Game sites in Russian
+
+In Russian, the app asks once which site to play on, with jackbox.fun picked to start:
+
+- [jackbox.tv](https://jackbox.tv/), the official site
+- [jackbox.fun](https://jackbox.fun/), an unofficial copy of jackbox.tv that a Russian fan translation of the games uses. It says only games in Russian work there.
+- [jackbox.ru](https://jackbox.ru/), another unofficial site for playing in Russian
+
+Neither Jackbox Games nor this project runs the unofficial sites, and they may connect you to game servers Jackbox Games does not run, so use them at your own risk. You can change the choice in Settings, where it shows only while the app is in Russian.
+
+We are looking for translators. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to fix a translation or add a language.
+
+## Development
+
+```bash
+npm install
+npm run dev
+npm run typecheck
+npm run lint
+npm test
+npm run test:e2e
+npm run build
+```
+
+`VITE_GA_MEASUREMENT_ID` turns on Google Analytics. It is read at build time and set only for Production in Vercel. Leave it unset and analytics stays off.

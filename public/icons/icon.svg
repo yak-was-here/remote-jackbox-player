@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <mask id="jack" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+    <rect width="64" height="64" fill="#fff"/>
+    <g transform="translate(32 32) scale(0.88) translate(-32 -33)" fill="#000" stroke="#000" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M26 32.3 29 57l9-23.3z M26 32.3 35 9l3 24.7z" stroke-width="2.5"/>
+      <path d="M32 33 19 17.5M32 33l22-6.5M32 33 10 39.5M32 33l13 15.5" fill="none" stroke-width="5.5"/>
+      <g stroke="none"><circle cx="32" cy="33" r="7"/><circle cx="19" cy="17.5" r="5.5"/><circle cx="54" cy="26.5" r="5.5"/><circle cx="10" cy="39.5" r="6.5"/><circle cx="45" cy="48.5" r="6.5"/></g>
+    </g>
+  </mask>
+  <rect width="64" height="64" fill="#0b7768" mask="url(#jack)"/>
+</svg>

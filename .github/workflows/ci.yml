@@ -1,0 +1,38 @@
+name: CI
+
+# A branch with a pull request is checked once, as the pull request.
+on:
+  push:
+    branches: [preview, master]
+  pull_request:
+
+# A newer push makes the run before it pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  # The browser tests take the longest, so they are split across machines.
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      # One failing part still leaves the others to report.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup
+      # The runner already has what Chromium needs. Asking apt for it can take minutes on a slow mirror.
+      - run: npx playwright install chromium
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/4

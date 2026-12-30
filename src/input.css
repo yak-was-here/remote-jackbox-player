@@ -1,40 +1,334 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
 
-a,
-a:visited {
-	text-decoration: underline;
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+	--font-heading: var(--font-sans);
+	--font-sans: "Geist Variable", sans-serif;
+	--color-sidebar-ring: var(--sidebar-ring);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar: var(--sidebar);
+	--color-chart-5: var(--chart-5);
+	--color-chart-4: var(--chart-4);
+	--color-chart-3: var(--chart-3);
+	--color-chart-2: var(--chart-2);
+	--color-chart-1: var(--chart-1);
+	--color-ring: var(--ring);
+	--color-input: var(--input);
+	--color-border: var(--border);
+	--color-destructive: var(--destructive);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-accent: var(--accent);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-muted: var(--muted);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-secondary: var(--secondary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-primary: var(--primary);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-popover: var(--popover);
+	--color-card-foreground: var(--card-foreground);
+	--color-card: var(--card);
+	--color-foreground: var(--foreground);
+	--color-background: var(--background);
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) * 1.4);
+	--radius-2xl: calc(var(--radius) * 1.8);
+	--radius-3xl: calc(var(--radius) * 2.2);
+	--radius-4xl: calc(var(--radius) * 2.6);
 }
 
-.controls {
-	top: 45%;
+:root {
+	--background: oklch(1 0 0);
+	--foreground: oklch(0.37 0.05 180);
+	--card: oklch(1 0 0);
+	--card-foreground: oklch(0.37 0.05 180);
+	--popover: oklch(1 0 0);
+	--popover-foreground: oklch(0.37 0.05 180);
+	--primary: oklch(0.51 0.09 180);
+	--primary-foreground: oklch(0.98 0.01 180);
+	--secondary: oklch(0.97 0.02 180);
+	--secondary-foreground: oklch(0.37 0.05 180);
+	--muted: oklch(0.97 0.02 180);
+	--muted-foreground: oklch(0.45 0.04 180);
+	--accent: oklch(0.86 0.09 180);
+	--accent-foreground: oklch(0.37 0.05 180);
+	--destructive: oklch(0.577 0.245 27.325);
+	--border: oklch(0.9 0.04 180);
+	--input: oklch(0.95 0.03 180);
+	--ring: oklch(0.51 0.09 180);
+	--chart-1: oklch(0.87 0 0);
+	--chart-2: oklch(0.556 0 0);
+	--chart-3: oklch(0.439 0 0);
+	--chart-4: oklch(0.371 0 0);
+	--chart-5: oklch(0.269 0 0);
+	--radius: 0.625rem;
+	--sidebar: oklch(0.985 0 0);
+	--sidebar-foreground: oklch(0.145 0 0);
+	--sidebar-primary: oklch(0.205 0 0);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+	--sidebar-accent: oklch(0.97 0 0);
+	--sidebar-accent-foreground: oklch(0.205 0 0);
+	--sidebar-border: oklch(0.922 0 0);
+	--sidebar-ring: oklch(0.708 0 0);
 }
 
-.titleHelpText {
-	background: rgba(129, 230, 217, 0.9);
-}
-
-.verticalText {
-	writing-mode: vertical-lr;
-}
-
-#howTo {
-	/* Permalink - use to edit and share this gradient: https://colorzilla.com/gradient-editor/#134e4a+0,0f766e+33,0f766e+66,134e4a+100 */
-	background: #134e4a; /* Old browsers */
-	background: -moz-linear-gradient(top, #134e4a 0%, #0f766e 33%, #0f766e 66%, #134e4a 100%); /* FF3.6-15 */
-	background: -webkit-linear-gradient(top, #134e4a 0%, #0f766e 33%, #0f766e 66%, #134e4a 100%); /* Chrome10-25,Safari5.1-6 */
-	background: linear-gradient(to bottom, #134e4a 0%, #0f766e 33%, #0f766e 66%, #134e4a 100%); /* W3C, IE10+, FF16+, Chrome26+, Opera12+, Safari7+ */
-	filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#134e4a', endColorstr='#134e4a',GradientType=0 ); /* IE6-9 */
-}
-
-@media (hover: hover) {
-	button:hover {
-		background-color: #81e6d9;
-		box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+/* Points out a setting: two soft flashes, or a steady tint for people who turn motion off. */
+@keyframes highlight-flash {
+	50% {
+		background-color: color-mix(in oklab, var(--accent) 55%, transparent);
 	}
 }
 
-#streamURLBarControls {
-	min-height: 2.5rem;
+@utility highlight-flash {
+	animation: highlight-flash 0.9s ease-in-out 0.2s 2;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+		background-color: var(--secondary);
+	}
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+
+	html,
+	body {
+		height: 100%;
+		margin: 0;
+	}
+
+	body {
+		@apply bg-background font-sans text-foreground;
+		overflow: hidden;
+	}
+
+	a,
+	a:visited {
+		text-decoration: underline;
+	}
+}
+
+/* The stream's video and chat. The gap matters: a frame touching the video counts as covering it. */
+#twitchStream {
+	container-type: size;
+	background: #18181b;
+}
+
+.twitch-frames {
+	display: flex;
+	flex-direction: column;
+	/* Keeps the video off the URL bar above it and the divider or game below it. */
+	padding-block: 4px;
+	height: 100%;
+}
+
+.twitch-video {
+	flex: none;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+}
+
+.twitch-chat {
+	flex: 1;
+	width: 100%;
+	min-height: 0;
+	border: 0;
+}
+
+/* The handle between them. Its room, and the gap on the video's side of it, come out of the chat's. */
+.chat-divider-slot {
+	position: relative;
+	z-index: 1;
+	flex: none;
+	height: 12px;
+	margin-top: 4px;
+}
+
+/* Looks the same as the split view divider. */
+#chatDivider {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: #134e4a;
+	cursor: row-resize;
+	touch-action: none;
+}
+
+/* A wider area to grab than what shows, all of it over the chat. Over the video it would stop it playing. */
+#chatDivider::before {
+	content: '';
+	position: absolute;
+	inset: 0 0 -8px;
+}
+
+#chatDivider span {
+	width: 48px;
+	height: 4px;
+	border-radius: 2px;
+	background: #99f6e4;
+}
+
+/*
+ * Below the video, moving the divider up makes the video shorter. It is never taller than 16:9, or
+ * smaller than Twitch will play (lib/split.ts).
+ */
+#twitchStream[data-chat-tall] .twitch-video {
+	min-height: 0;
+	max-height: max(150px, calc(100% - 16px - var(--chat-tall)));
+}
+
+/* Chat goes beside the video in a wide pane. */
+@container (min-aspect-ratio: 4/3) or ((min-aspect-ratio: 4/5) and (min-width: 700px)) {
+	.twitch-frames {
+		flex-direction: row;
+	}
+
+	.twitch-video,
+	#twitchStream[data-chat-tall] .twitch-video {
+		flex: 1;
+		width: auto;
+		min-width: 0;
+		height: 100%;
+		max-height: none;
+		aspect-ratio: auto;
+	}
+
+	.chat-divider-slot {
+		width: 12px;
+		height: 100%;
+		margin: 0 0 0 4px;
+	}
+
+	#chatDivider {
+		cursor: col-resize;
+	}
+
+	#chatDivider::before {
+		inset: 0 -8px 0 0;
+	}
+
+	#chatDivider span {
+		width: 4px;
+		height: 48px;
+	}
+
+	/* The 12px is the handle's. */
+	.twitch-chat {
+		flex: none;
+		width: calc(clamp(240px, 32%, 340px) - 12px);
+		height: 100%;
+	}
+
+	#twitchStream[data-chat-wide] .twitch-chat {
+		width: min(max(var(--chat-wide), 160px), 100% - 316px);
+	}
+
+	#twitchStream[data-clear-left] .twitch-frames {
+		padding-left: 44px;
+	}
+}
+
+.pane-background {
+	background: linear-gradient(to bottom, #134e4a 0%, #0f766e 33%, #0f766e 66%, #134e4a 100%);
+	color: white;
+}
+
+@media (hover: hover) {
+	.player-control:hover {
+		background-color: color-mix(in oklab, var(--accent) 55%, white);
+		box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.06);
+	}
+}
+
+/*
+ * Split view. --split is the stream pane's share, and each pane stays at least 200px.
+ * The divider is 12px, so the largest stream pane leaves 212px for the rest. See lib/split.ts.
+ */
+#player[data-view='split'] #streamPane {
+	flex: none;
+	height: clamp(200px, calc(100% * var(--split)), calc(100% - 212px));
+}
+
+#player[data-view='split'] #gamePane {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+#splitDivider {
+	position: relative;
+	z-index: 30;
+	display: flex;
+	flex: none;
+	height: 12px;
+	align-items: center;
+	justify-content: center;
+	background: #134e4a;
+	cursor: row-resize;
+	touch-action: none;
+}
+
+/* A wider area to grab than what shows. */
+#splitDivider::before {
+	content: '';
+	position: absolute;
+	inset: -8px 0;
+}
+
+#splitDivider span {
+	width: 48px;
+	height: 4px;
+	border-radius: 2px;
+	background: #99f6e4;
+}
+
+/* Room below the video for the divider's wider grab area. */
+#player[data-view='split'] .twitch-frames {
+	padding-bottom: 12px;
+}
+
+/* Frames would swallow the drag. */
+#viewPanes:has(#splitDivider[data-dragging], #chatDivider[data-dragging]) iframe {
+	pointer-events: none;
+}
+
+@media (orientation: landscape) {
+	#player[data-view='split'] #streamPane {
+		width: clamp(200px, calc(100% * var(--split)), calc(100% - 212px));
+		height: 100%;
+	}
+
+	#splitDivider {
+		width: 12px;
+		height: 100%;
+		cursor: col-resize;
+	}
+
+	#splitDivider::before {
+		inset: 0 -8px;
+	}
+
+	#player[data-view='split'] .twitch-frames {
+		padding-right: 12px;
+		padding-bottom: 4px;
+	}
+
+	#splitDivider span {
+		width: 4px;
+		height: 48px;
+	}
 }

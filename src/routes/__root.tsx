@@ -13,6 +13,7 @@ import { consumeOauthCallbackScript } from '../lib/twitch'
 
 // SEO only. The player never navigates here. In-app links, copied share URLs, and the Twitch redirect use the current origin.
 const PRODUCTION_ORIGIN = 'https://remote-jackbox-player.yak-was-here.com'
+const SITE_ORIGIN = import.meta.env.VITE_PREVIEW_ORIGIN || PRODUCTION_ORIGIN
 
 const linkedLocale = (search: unknown) => shareLocale((search as { lang?: unknown }).lang)
 
@@ -24,9 +25,9 @@ export const Route = createRootRouteWithContext<{ locale: Locale }>()({
 		const locale = lang ?? DEFAULT_LOCALE
 		const description = MESSAGES[locale]['howTo.summary']
 		const imageAlt = MESSAGES[locale]['share.imageAlt']
-		const { canonical, card } = shareAddresses(PRODUCTION_ORIGIN, lang, (match.search as { streamURL?: unknown }).streamURL)
+		const { canonical, card } = shareAddresses(SITE_ORIGIN, lang, (match.search as { streamURL?: unknown }).streamURL)
 		// Sites that show a shared link need the picture's full address.
-		const image = `${PRODUCTION_ORIGIN}${sharePicture(locale)}`
+		const image = `${SITE_ORIGIN}${sharePicture(locale)}`
 
 		return {
 			meta: [
@@ -51,7 +52,7 @@ export const Route = createRootRouteWithContext<{ locale: Locale }>()({
 				{ property: 'og:image:height', content: '630' },
 				{ property: 'og:image:alt', content: imageAlt },
 				{ name: 'twitter:card', content: 'summary_large_image' },
-				{ property: 'twitter:domain', content: 'remote-jackbox-player.yak-was-here.com' },
+				{ property: 'twitter:domain', content: new URL(SITE_ORIGIN).host },
 				{ property: 'twitter:url', content: card },
 				{ name: 'twitter:title', content: 'Remote Jackbox Player' },
 				{ name: 'twitter:description', content: description },

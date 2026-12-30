@@ -366,6 +366,8 @@ async function helixGet<T>(
 	let response: Response
 	try {
 		response = await fetchImpl(url, {
+			// Refresh is for what is live now, so never the browser's copy of an earlier answer.
+			cache: 'no-store',
 			headers: {
 				'Client-ID': clientId,
 				Authorization: `Bearer ${token}`,

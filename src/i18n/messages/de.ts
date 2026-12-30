@@ -96,6 +96,7 @@ export const de = {
 	'find.sortViewersDesc': 'Zuschauer: absteigend',
 	'find.sortName': 'Name: A bis Z',
 	'find.sortNameDesc': 'Name: Z bis A',
+	'find.resetFilters': 'Filter zurücksetzen',
 	'find.refreshLabel': 'Streams aktualisieren',
 	'find.refresh': 'Aktualisieren',
 	'find.followed': 'Kanäle, denen du folgst',

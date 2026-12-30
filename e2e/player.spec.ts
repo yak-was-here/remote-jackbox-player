@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 
+import packageJson from '../package.json' with { type: 'json' }
 import { closeFind } from './close-find'
 import { openAsInstalled } from './no-prompt'
 
@@ -177,6 +178,12 @@ test('goes from the How-to to the URL field', async ({ page }) => {
 	await page.getByRole('link', { name: 'the bar' }).click()
 	await expect(page.locator('#streamURL')).toBeFocused()
 	await expect(page.locator('#streamURL')).toBeInViewport()
+})
+
+test('shows the version number on the How-to', async ({ page }) => {
+	await openReadyPlayer(page)
+	await page.getByRole('button', { name: 'How to play' }).click()
+	await expect(page.locator('#appVersion')).toHaveText(`v${packageJson.version}`)
 })
 
 test('opens the How-to where it was left', async ({ page }) => {

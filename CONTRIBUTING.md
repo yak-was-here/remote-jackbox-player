@@ -29,6 +29,14 @@ A share picture is optional: a 1200 by 630 `public/share-<code>.png`, listed in 
 
 Address the reader informally. Keep these as they are: Remote Jackbox Player, Jackbox, jackbox.tv, jackbox.fun, jackbox.ru, The Jackbox Naughty Pack, Twitch, Brave, Brave Shields, Safari, iPhone, iPad, Mac, yak, URL and "Grant storage access".
 
+## Version
+
+Every pull request into `preview` raises the version: the patch number, or the minor number if it adds or removes a feature.
+
+```bash
+npm version patch --no-git-tag-version
+```
+
 ## Run the checks
 
 ```bash

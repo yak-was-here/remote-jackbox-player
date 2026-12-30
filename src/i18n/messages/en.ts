@@ -155,6 +155,7 @@ export const en = {
 	'settings.connected': 'Connected',
 	'settings.notConnected': 'Not connected',
 	'settings.disconnect': 'Disconnect',
+	'settings.disconnectNote': 'The stream and chat stay signed in. To sign out of those, sign out on twitch.tv.',
 	'settings.braveHelp': 'Brave browser sign-in help',
 	'settings.braveHelpText': 'Shows the notice about Twitch sign-in again.',
 	'settings.braveShow': 'Show',

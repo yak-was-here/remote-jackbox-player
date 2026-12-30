@@ -155,6 +155,7 @@ export const ru = {
 	'settings.connected': 'Подключён',
 	'settings.notConnected': 'Не подключён',
 	'settings.disconnect': 'Отключить',
+	'settings.disconnectNote': 'Стрим и чат остаются в твоём аккаунте. Чтобы выйти и из них, выйди из аккаунта на twitch.tv.',
 	'settings.braveHelp': 'Помощь со входом в браузере Brave',
 	'settings.braveHelpText': 'Снова показывает предупреждение о входе в Twitch.',
 	'settings.braveShow': 'Показать',

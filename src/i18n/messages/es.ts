@@ -154,6 +154,7 @@ export const es = {
 	'settings.connected': 'Conectado',
 	'settings.notConnected': 'No conectado',
 	'settings.disconnect': 'Desconectar',
+	'settings.disconnectNote': 'El stream y el chat siguen con tu sesión iniciada. Para cerrarla, cierra sesión en twitch.tv.',
 	'settings.braveHelp': 'Ayuda para iniciar sesión en el navegador Brave',
 	'settings.braveHelpText': 'Vuelve a mostrar el aviso sobre el inicio de sesión de Twitch.',
 	'settings.braveShow': 'Mostrar',

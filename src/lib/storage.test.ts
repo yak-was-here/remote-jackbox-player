@@ -4,7 +4,10 @@ import { memoryStore } from './memory-store'
 import {
 	STORAGE_KEYS,
 	clearToken,
+	clearFindFilters,
 	clearSettings,
+	readViewerFilter,
+	writeViewerFilter,
 	isTokenExpired,
 	readToken,
 	readFindLanguages,
@@ -100,6 +103,24 @@ describe('local settings', () => {
 		}
 		writeFindLanguages(store, null)
 		expect(store.getItem(STORAGE_KEYS.findLanguages)).toBeNull()
+	})
+
+	it('remembers the viewer limit, and starts under 8', () => {
+		const store = memoryStore()
+		expect(readViewerFilter(store)).toBe(8)
+		for (const limit of [null, 4, 8] as const) {
+			writeViewerFilter(store, limit)
+			expect(readViewerFilter(store)).toBe(limit)
+		}
+		store.setItem(STORAGE_KEYS.findViewers, 'junk')
+		expect(readViewerFilter(store)).toBe(8)
+	})
+
+	it('resets the find filters and nothing else', () => {
+		const store = memoryStore(Object.fromEntries(Object.values(STORAGE_KEYS).map((key) => [key, 'x'])))
+		clearFindFilters(store)
+		const cleared = Object.values(STORAGE_KEYS).filter((key) => store.getItem(key) === null)
+		expect(cleared).toEqual([STORAGE_KEYS.findGrouping, STORAGE_KEYS.findSort, STORAGE_KEYS.findViewers, STORAGE_KEYS.findLanguages])
 	})
 
 	it('resets every setting and keeps the Twitch connection', () => {

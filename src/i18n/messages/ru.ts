@@ -97,6 +97,7 @@ export const ru = {
 	'find.sortViewersDesc': 'Зрители: по убыванию',
 	'find.sortName': 'Имя: от A до Z',
 	'find.sortNameDesc': 'Имя: от Z до A',
+	'find.resetFilters': 'Сбросить фильтры',
 	'find.refreshLabel': 'Обновить список стримов',
 	'find.refresh': 'Обновить',
 	'find.followed': 'Отслеживаемые каналы',

@@ -8,6 +8,7 @@ import {
 	browserLocalStorage,
 	browserSessionStorage,
 	clearAfterAuthAction,
+	clearFindFilters,
 	clearSettings,
 	clearToken,
 	readAfterAuthAction,
@@ -17,6 +18,7 @@ import {
 	readFindGrouping,
 	readFindLanguages,
 	readFindSort,
+	readViewerFilter,
 	readDisconnected,
 	readToken,
 	readInvertUi,
@@ -35,9 +37,11 @@ import {
 	writeFindGrouping,
 	writeFindLanguages,
 	writeFindSort,
+	writeViewerFilter,
 	writeBraveNotice,
 	writeChatShare,
 	type FindLanguages,
+	type KeyValueStore,
 	type StreamGrouping,
 	type StreamSort,
 	writeToken,
@@ -165,7 +169,6 @@ export function usePlayer(search: PlayerSearch) {
 	const [settingsOpen, setSettingsOpen] = useState(false)
 	// The setting to point out when Settings was opened to change it.
 	const [highlighted, setHighlighted] = useState<'layout' | null>(null)
-	// A filter for the Find list, not a setting, so a reload forgets it.
 	const [viewerFilter, setViewerFilter] = useState<ViewerFilter>(8)
 	const [includeNaughty, setIncludeNaughty] = useState(false)
 	// Null until the person is asked, and undefined until this browser's answer has been read.
@@ -228,6 +231,13 @@ export function usePlayer(search: PlayerSearch) {
 		const store = browserLocalStorage()
 		if (store && next.token) writeToken(store, next.token, next.expiresAt)
 		setAuthed(next.token !== null)
+	}
+
+	function showSavedFindFilters(store: KeyValueStore) {
+		setViewerFilter(readViewerFilter(store))
+		setFindGrouping(readFindGrouping(store))
+		setFindSort(readFindSort(store))
+		setFindLanguages(readFindLanguages(store))
 	}
 
 	function forgetSession() {
@@ -412,9 +422,7 @@ export function usePlayer(search: PlayerSearch) {
 		setInvertUi(readInvertUi(local))
 		setSplitRatio(readSplitRatio(local))
 		setChatShare({ wide: readChatShare(local, true), tall: readChatShare(local, false) })
-		setFindGrouping(readFindGrouping(local))
-		setFindSort(readFindSort(local))
-		setFindLanguages(readFindLanguages(local))
+		showSavedFindFilters(local)
 		setAskFullscreen(readAskFullscreen(local))
 		phone.addEventListener('change', applyView)
 		const narrowScreen = window.matchMedia(NARROW_QUERY)
@@ -791,9 +799,7 @@ export function usePlayer(search: PlayerSearch) {
 			setInvertUi(readInvertUi(store))
 			setSplitRatio(readSplitRatio(store))
 			setChatShare({ wide: null, tall: null })
-			setFindGrouping(readFindGrouping(store))
-			setFindSort(readFindSort(store))
-			setFindLanguages(readFindLanguages(store))
+			showSavedFindFilters(store)
 			setPreference('device')
 			setAskFullscreen(readAskFullscreen(store))
 			showView(startingView(window.matchMedia(PHONE_QUERY).matches))
@@ -805,6 +811,14 @@ export function usePlayer(search: PlayerSearch) {
 		},
 		onViewerFilter(value: ViewerFilter) {
 			setViewerFilter(value)
+			const store = browserLocalStorage()
+			if (store) writeViewerFilter(store, value)
+		},
+		onResetFindFilters() {
+			const store = browserLocalStorage()
+			if (!store) return
+			clearFindFilters(store)
+			showSavedFindFilters(store)
 		},
 		onIncludeNaughty(value: boolean) {
 			setIncludeNaughty(value)

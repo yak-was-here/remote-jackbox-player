@@ -1,6 +1,7 @@
 import { isLocale, type Locale } from '../i18n/locales'
 import { DEFAULT_SPLIT } from './split'
 import { GAME_SITES, type GameSite } from './stream-url'
+import type { ViewerFilter } from './twitch'
 
 export const STORAGE_KEYS = {
 	activeView: 'rjp-activeView',
@@ -12,6 +13,7 @@ export const STORAGE_KEYS = {
 	askFullscreen: 'rjp-askFullscreen',
 	findGrouping: 'rjp-findGrouping',
 	findSort: 'rjp-findSort',
+	findViewers: 'rjp-findViewers',
 	braveNotice: 'rjp-braveNotice',
 	// The cookie with this name holds what the page last showed. This holds only a language someone picked.
 	language: 'rjp-language',
@@ -130,6 +132,22 @@ export function writeFindSort(store: KeyValueStore, sort: StreamSort): void {
 	store.setItem(STORAGE_KEYS.findSort, sort)
 }
 
+/** The find dialog's limit on viewers: under 8 unless another was picked, and null for any count. */
+export function readViewerFilter(store: KeyValueStore): ViewerFilter {
+	const value = store.getItem(STORAGE_KEYS.findViewers)
+	return value === 'null' ? null : value === '4' ? 4 : 8
+}
+
+export function writeViewerFilter(store: KeyValueStore, limit: ViewerFilter): void {
+	store.setItem(STORAGE_KEYS.findViewers, String(limit))
+}
+
+/** Puts the find dialog's filters, order and grouping back to their defaults. */
+export function clearFindFilters(store: KeyValueStore): void {
+	const { findViewers, findLanguages, findSort, findGrouping } = STORAGE_KEYS
+	for (const key of [findViewers, findLanguages, findSort, findGrouping]) store.removeItem(key)
+}
+
 /** Shown until it has been closed once. */
 export function readBraveNotice(store: KeyValueStore): boolean {
 	return store.getItem(STORAGE_KEYS.braveNotice) !== 'false'
@@ -178,8 +196,9 @@ export function writeGameSite(store: KeyValueStore, site: GameSite): void {
 
 /** Forgets every choice in Settings and the find dialog, so each reads as its default again. The Twitch connection is not a setting. */
 export function clearSettings(store: KeyValueStore): void {
-	const { activeView, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight, language, findLanguages, gameSite } = STORAGE_KEYS
-	for (const key of [activeView, invertUi, splitRatio, includeNaughty, askFullscreen, findGrouping, findSort, braveNotice, chatWidth, chatHeight, language, findLanguages, gameSite]) store.removeItem(key)
+	const { activeView, invertUi, splitRatio, includeNaughty, askFullscreen, braveNotice, chatWidth, chatHeight, language, gameSite } = STORAGE_KEYS
+	clearFindFilters(store)
+	for (const key of [activeView, invertUi, splitRatio, includeNaughty, askFullscreen, braveNotice, chatWidth, chatHeight, language, gameSite]) store.removeItem(key)
 }
 
 // Twitch signs a returning person straight back in unless it is told to ask, so remember that they disconnected.

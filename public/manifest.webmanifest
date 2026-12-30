@@ -1,6 +1,6 @@
 {
 	"name": "Remote Jackbox Player",
-	"short_name": "Jackbox Player",
+	"short_name": "Remote Jackbox",
 	"start_url": "/",
 	"scope": "/",
 	"display": "fullscreen",

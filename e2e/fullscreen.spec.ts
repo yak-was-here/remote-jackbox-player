@@ -35,6 +35,18 @@ test('stays as it is after Not now, and asks again next load', async ({ page, is
 	await expect(page.getByRole('alertdialog', { name: 'Play in full screen?' })).toBeVisible()
 })
 
+test('starts the countdown on the labels once the question is answered', async ({ page, isMobile }) => {
+	test.skip(!isMobile, 'only phones and tablets are asked')
+	await page.goto('/?streamURL=https%3A%2F%2Ftwitch.tv%2Fjackboxplay')
+	const prompt = page.getByRole('alertdialog', { name: 'Play in full screen?' })
+	await expect(prompt).toBeVisible({ timeout: 15_000 })
+	// Longer than the labels stay up.
+	await page.waitForTimeout(3500)
+	await page.getByRole('button', { name: 'Not now' }).click()
+	await expect(page.getByRole('tooltip', { name: 'Find', exact: true })).toBeVisible()
+	await expect(page.locator('#menuButton')).toHaveAttribute('aria-expanded', 'false')
+})
+
 test('does not ask when opened from a home screen', async ({ page }) => {
 	await openAsInstalled(page)
 	await openReadyPlayer(page)

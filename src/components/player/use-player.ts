@@ -78,7 +78,7 @@ import {
 } from '@/lib/twitch'
 import { PHONE_QUERY, startingView } from '@/lib/views'
 
-export const PEEK_MS = 1250
+export const PEEK_MS = 3000
 
 // Narrower than this, the control labels reach across the instructions.
 export const NARROW_QUERY = '(max-width: 767px)'
@@ -182,6 +182,8 @@ export function usePlayer(search: PlayerSearch) {
 	// The chat's share beside the video and below it.
 	const [chatShare, setChatShare] = useState<{ wide: number | null; tall: number | null }>({ wide: null, tall: null })
 	const [uiOpen, setUiOpen] = useState(true)
+	// The menu and its labels are showing themselves off, and will close again.
+	const [peeking, setPeeking] = useState(false)
 	// A visit without a stream starts with the menu closed, and Find in front.
 	const [narrow, setNarrow] = useState(false)
 	const [menuOpen, setMenuOpen] = useState(initialUrl !== '')
@@ -218,7 +220,6 @@ export function usePlayer(search: PlayerSearch) {
 	const browseRequest = useRef(0)
 	// Read at once, where the state would lag behind a second tap.
 	const refreshHeldRef = useRef(false)
-	const peekTimer = useRef<number | undefined>(undefined)
 	const focusTimer = useRef<number | undefined>(undefined)
 	const shareTimer = useRef<number | undefined>(undefined)
 	const inputRef = useRef<HTMLInputElement>(null)
@@ -298,8 +299,7 @@ export function usePlayer(search: PlayerSearch) {
 	}
 
 	function stopPeek() {
-		window.clearTimeout(peekTimer.current)
-		peekTimer.current = undefined
+		setPeeking(false)
 	}
 
 	function openUi() {
@@ -321,8 +321,7 @@ export function usePlayer(search: PlayerSearch) {
 
 	function peekUi() {
 		openUi()
-		stopPeek()
-		peekTimer.current = window.setTimeout(() => closeUi(), PEEK_MS)
+		setPeeking(true)
 	}
 
 	function startAuth(action: typeof FIND_ACTION | 'stream', forceVerify = false) {
@@ -610,6 +609,16 @@ export function usePlayer(search: PlayerSearch) {
 		}
 		setViewState(next)
 	}
+
+	const labelsCovered = fullscreenPrompt || braveNotice || gameSiteUnanswered
+	useEffect(() => {
+		if (!peeking || labelsCovered) return
+		const timer = window.setTimeout(() => {
+			setPeeking(false)
+			closeUi()
+		}, PEEK_MS)
+		return () => window.clearTimeout(timer)
+	}, [peeking, labelsCovered])
 
 	return {
 		view,

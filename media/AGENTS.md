@@ -18,6 +18,7 @@ The owner set these. Follow all of them.
 - **Blur faces** (webcams, thumbnails, profile photos).
 - **Blur stream and chat names** in pictures and clips: the channel in the address bar (keep `https://twitch.tv/` readable), the chat greeting, chat and gifter names, player names in a game and names on the stream itself.
   - Exception: the Find screens keep channel names, because the list is their point.
+  - Names the app already blurs behind an open window (Settings, for one) are fine as they are.
 - **Blur afterwards.** Anything laid over a live Twitch player pauses it.
 - **Close the cookie banners** of jackbox.tv and Twitch without accepting them.
 - **No 18+ streams.**

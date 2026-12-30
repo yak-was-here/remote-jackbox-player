@@ -38,7 +38,7 @@ export const Route = createRootRouteWithContext<{ locale: Locale }>()({
 				// Added to a home screen, the site opens without the browser bar.
 				{ name: 'mobile-web-app-capable', content: 'yes' },
 				{ name: 'apple-mobile-web-app-capable', content: 'yes' },
-				{ name: 'apple-mobile-web-app-title', content: 'Jackbox Player' },
+				{ name: 'apple-mobile-web-app-title', content: 'Remote Jackbox' },
 				{ name: 'description', content: description },
 				{ property: 'og:url', content: card },
 				{ property: 'og:type', content: 'website' },

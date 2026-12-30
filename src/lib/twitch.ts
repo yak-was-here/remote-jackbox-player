@@ -1,5 +1,4 @@
 import { SESSION_KEYS, type StreamSort } from './storage'
-import { isBlocked } from './blocked-streamers'
 
 /** Public OAuth client id for the implicit grant. This is not a client secret. */
 export const TWITCH_CLIENT_ID = '0h2wo7u731sh7c2r3st47cf6dtpnn9'
@@ -441,7 +440,7 @@ export async function revokeToken(clientId: string, token: string, fetchImpl: ty
 	}
 }
 
-/** Every live stream in the categories, in any language, apart from blocked channels. */
+/** Every live stream in the categories, in any language. */
 export async function listJackboxStreams(options: {
 	token: string
 	clientId?: string
@@ -473,7 +472,7 @@ export async function listJackboxStreams(options: {
 		cursor = next
 	}
 
-	return { ok: true, streams: [...streams.values()].filter((stream) => !isBlocked(stream)) }
+	return { ok: true, streams: [...streams.values()] }
 }
 
 /** Both lists as one, with one of each channel. The first list's copy of a channel wins. */
@@ -522,7 +521,7 @@ export async function listFollowedJackboxStreams(options: {
 		const result = await helixGet(url, options.token, clientId, (value) => parseHelixPage(value, parseStream), fetchImpl)
 		if (!result.ok) return result
 		for (const stream of result.data) {
-			if (gameIds.has(stream.game_id) && !isBlocked(stream)) matches.push(stream)
+			if (gameIds.has(stream.game_id)) matches.push(stream)
 		}
 		const next = advanceCursor(seen, result.cursor)
 		if (next === null) break

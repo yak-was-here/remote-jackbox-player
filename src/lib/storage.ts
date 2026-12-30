@@ -14,6 +14,7 @@ export const STORAGE_KEYS = {
 	findGrouping: 'rjp-findGrouping',
 	findSort: 'rjp-findSort',
 	findViewers: 'rjp-findViewers',
+	lowQualityFilter: 'rjp-lowQualityFilter',
 	braveNotice: 'rjp-braveNotice',
 	// The cookie with this name holds what the page last showed. This holds only a language someone picked.
 	language: 'rjp-language',
@@ -95,6 +96,15 @@ export function readIncludeNaughty(store: KeyValueStore): boolean {
 
 export function writeIncludeNaughty(store: KeyValueStore, include: boolean): void {
 	store.setItem(STORAGE_KEYS.includeNaughty, String(include))
+}
+
+/** On unless it has been turned off: Find leaves out low-quality channels. */
+export function readLowQualityFilter(store: KeyValueStore): boolean {
+	return store.getItem(STORAGE_KEYS.lowQualityFilter) !== 'false'
+}
+
+export function writeLowQualityFilter(store: KeyValueStore, on: boolean): void {
+	store.setItem(STORAGE_KEYS.lowQualityFilter, String(on))
 }
 
 /** On unless it has been turned off: ask on each load to play in full screen. */
@@ -196,9 +206,9 @@ export function writeGameSite(store: KeyValueStore, site: GameSite): void {
 
 /** Forgets every choice in Settings and the find dialog, so each reads as its default again. The Twitch connection is not a setting. */
 export function clearSettings(store: KeyValueStore): void {
-	const { activeView, invertUi, splitRatio, includeNaughty, askFullscreen, braveNotice, chatWidth, chatHeight, language, gameSite } = STORAGE_KEYS
+	const { activeView, invertUi, splitRatio, includeNaughty, askFullscreen, braveNotice, chatWidth, chatHeight, language, gameSite, lowQualityFilter } = STORAGE_KEYS
 	clearFindFilters(store)
-	for (const key of [activeView, invertUi, splitRatio, includeNaughty, askFullscreen, braveNotice, chatWidth, chatHeight, language, gameSite]) store.removeItem(key)
+	for (const key of [activeView, invertUi, splitRatio, includeNaughty, askFullscreen, braveNotice, chatWidth, chatHeight, language, gameSite, lowQualityFilter]) store.removeItem(key)
 }
 
 // Twitch signs a returning person straight back in unless it is told to ask, so remember that they disconnected.

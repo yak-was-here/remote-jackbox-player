@@ -7,6 +7,8 @@ import {
 	clearFindFilters,
 	clearSettings,
 	readViewerFilter,
+	readLowQualityFilter,
+	writeLowQualityFilter,
 	writeViewerFilter,
 	isTokenExpired,
 	readToken,
@@ -114,6 +116,15 @@ describe('local settings', () => {
 		}
 		store.setItem(STORAGE_KEYS.findViewers, 'junk')
 		expect(readViewerFilter(store)).toBe(8)
+	})
+
+	it('filters out low-quality channels unless turned off', () => {
+		const store = memoryStore()
+		expect(readLowQualityFilter(store)).toBe(true)
+		writeLowQualityFilter(store, false)
+		expect(readLowQualityFilter(store)).toBe(false)
+		clearSettings(store)
+		expect(readLowQualityFilter(store)).toBe(true)
 	})
 
 	it('resets the find filters and nothing else', () => {

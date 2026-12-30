@@ -144,6 +144,8 @@ export const en = {
 	'settings.layoutSwipe': 'Swipe',
 	'settings.naughty': 'Include The Jackbox Naughty Pack',
 	'settings.naughtyHelp': 'The find feature skips them while this is off.',
+	'settings.lowQuality': 'Low-quality stream filter',
+	'settings.lowQualityHelp': 'The find feature skips low-quality channels, such as all-day re-runs, while this is on.',
 	'settings.gameSite': 'Game site',
 	'settings.gameSiteHelp': 'jackbox.ru and jackbox.fun are unofficial, so use them at your own risk. Switching reloads the game, so you may lose your spot in the lobby.',
 	'settings.askFullscreen': 'Ask to play in full screen',

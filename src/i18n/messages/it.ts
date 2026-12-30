@@ -143,6 +143,8 @@ export const it = {
 	'settings.layoutSwipe': 'Sfoglia',
 	'settings.naughty': 'Includi The Jackbox Naughty Pack',
 	'settings.naughtyHelp': 'La ricerca li salta finché è disattivato.',
+	'settings.lowQuality': 'Filtro per stream di bassa qualità',
+	'settings.lowQualityHelp': 'La ricerca salta i canali di bassa qualità, come le repliche tutto il giorno, finché è attivato.',
 	'settings.gameSite': 'Sito del gioco',
 	'settings.gameSiteHelp': 'jackbox.ru e jackbox.fun non sono ufficiali, quindi usali a tuo rischio e pericolo. Se cambi, il gioco si ricarica e puoi perdere il posto nella lobby.',
 	'settings.askFullscreen': 'Chiedi di giocare a schermo intero',

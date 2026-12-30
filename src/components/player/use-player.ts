@@ -19,6 +19,7 @@ import {
 	readFindLanguages,
 	readFindSort,
 	readViewerFilter,
+	readLowQualityFilter,
 	readDisconnected,
 	readToken,
 	readInvertUi,
@@ -38,6 +39,7 @@ import {
 	writeFindLanguages,
 	writeFindSort,
 	writeViewerFilter,
+	writeLowQualityFilter,
 	writeBraveNotice,
 	writeChatShare,
 	type FindLanguages,
@@ -48,6 +50,7 @@ import {
 	writeView,
 	type ViewId,
 } from '@/lib/storage'
+import { isLowQuality } from '@/lib/low-quality'
 import { DEFAULT_SPLIT } from '@/lib/split'
 import { effectiveLanguages, filterByLanguage, toggleLanguage } from '@/lib/stream-languages'
 import { DEFAULT_GAME_URL, documentTitleForStream, isCompleteAddress, normalizeStreamInput, resolveStreamInput, shareUrl, streamCommitAction, GAME_URLS, type GameSite, type StreamResolution } from '@/lib/stream-url'
@@ -171,6 +174,7 @@ export function usePlayer(search: PlayerSearch) {
 	const [highlighted, setHighlighted] = useState<'layout' | null>(null)
 	const [viewerFilter, setViewerFilter] = useState<ViewerFilter>(8)
 	const [includeNaughty, setIncludeNaughty] = useState(false)
+	const [lowQualityFilter, setLowQualityFilter] = useState(true)
 	// Null until the person is asked, and undefined until this browser's answer has been read.
 	const [gameSite, setGameSite] = useState<GameSite | null | undefined>(undefined)
 	const [invertUi, setInvertUi] = useState(false)
@@ -418,6 +422,7 @@ export function usePlayer(search: PlayerSearch) {
 		const applyView = () => setViewState(readView(local) ?? startingView(phone.matches))
 		applyView()
 		setIncludeNaughty(readIncludeNaughty(local))
+		setLowQualityFilter(readLowQualityFilter(local))
 		setGameSite(readGameSite(local))
 		setInvertUi(readInvertUi(local))
 		setSplitRatio(readSplitRatio(local))
@@ -558,6 +563,9 @@ export function usePlayer(search: PlayerSearch) {
 
 	const resolution: StreamResolution = resolveStreamInput(activeUrl)
 	const languageFilter = effectiveLanguages(findLanguages, locale)
+	// What Find offers. The answers from Twitch are kept whole, so turning the filter off needs no new request.
+	const found = browse.status === 'ready' ? browse.streams : []
+	const listed = lowQualityFilter ? found.filter((stream) => !isLowQuality(stream)) : found
 	// The unofficial sites are only for Russian, so any other language plays on the official one whatever was picked.
 	const offersGameSites = locale === 'ru'
 	const gameSiteUnanswered = offersGameSites && gameSite === null
@@ -622,6 +630,8 @@ export function usePlayer(search: PlayerSearch) {
 		frontPane,
 		viewerFilter,
 		includeNaughty,
+		lowQualityFilter,
+		listed,
 		invertUi,
 		splitRatio,
 		chatShare,
@@ -750,7 +760,7 @@ export function usePlayer(search: PlayerSearch) {
 		// Picks from the same streams the dialog is listing, so never one that is not there to be seen.
 		onPickForMe() {
 			if (browse.status !== 'ready') return
-			const picked = pickRandomItem(underViewers(filterByLanguage(browse.streams, languageFilter), viewerFilter), Math.random)
+			const picked = pickRandomItem(underViewers(filterByLanguage(listed, languageFilter), viewerFilter), Math.random)
 			if (picked) openStream(`https://twitch.tv/${picked.user_login || picked.user_name}`)
 		},
 		onChatShare(sideBySide: boolean, share: number | null, save: boolean) {
@@ -795,6 +805,7 @@ export function usePlayer(search: PlayerSearch) {
 			if (!store) return
 			clearSettings(store)
 			setIncludeNaughty(readIncludeNaughty(store))
+			setLowQualityFilter(readLowQualityFilter(store))
 			setGameSite(readGameSite(store))
 			setInvertUi(readInvertUi(store))
 			setSplitRatio(readSplitRatio(store))
@@ -819,6 +830,11 @@ export function usePlayer(search: PlayerSearch) {
 			if (!store) return
 			clearFindFilters(store)
 			showSavedFindFilters(store)
+		},
+		onLowQualityFilter(value: boolean) {
+			setLowQualityFilter(value)
+			const store = browserLocalStorage()
+			if (store) writeLowQualityFilter(store, value)
 		},
 		onIncludeNaughty(value: boolean) {
 			setIncludeNaughty(value)

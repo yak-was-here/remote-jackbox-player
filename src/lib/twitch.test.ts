@@ -1,7 +1,6 @@
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 
-import { BLOCKED_STREAMERS, isBlocked } from './blocked-streamers'
 import { SESSION_KEYS } from './storage'
 import {
 	JACKBOX_GAMES,
@@ -356,33 +355,5 @@ describe('twitch requests', () => {
 
 	it('asks Twitch for a small thumbnail', () => {
 		expect(thumbnailFor(stream({ thumbnail_url: 'https://example.com/a-{width}x{height}.jpg' }))).toBe('https://example.com/a-160x90.jpg')
-	})
-})
-
-describe('blocked channels', () => {
-	const blocked = stream({ id: '2', user_id: '180833069', user_login: 'renamed' })
-	const kept = stream()
-	const answer = async () => new Response(JSON.stringify({ data: [blocked, kept], pagination: {} }))
-
-	it('matches by user ID or by login, whatever its case', () => {
-		expect(isBlocked(blocked)).toBe(true)
-		expect(isBlocked(stream({ user_login: 'CPT_Meticulous' }))).toBe(true)
-		expect(isBlocked(kept)).toBe(false)
-		expect(isBlocked(kept, [{ login: 'CoolName', reason: 'test' }])).toBe(true)
-	})
-
-	it('names each blocked channel in a way that can match', () => {
-		for (const entry of BLOCKED_STREAMERS) {
-			if (entry.userId !== undefined) expect(entry.userId).toMatch(/^\d+$/)
-			if (entry.login !== undefined) expect(entry.login).toMatch(/^\w+$/)
-		}
-	})
-
-	it('leaves them out of the live streams and the followed ones', async () => {
-		const all = await listJackboxStreams({ token: 't', fetchImpl: answer })
-		const followed = await listFollowedJackboxStreams({ token: 't', userId: '1', fetchImpl: answer })
-		for (const result of [all, followed]) {
-			expect(result.ok && result.streams.map((found) => found.user_login)).toEqual(['coolname'])
-		}
 	})
 })

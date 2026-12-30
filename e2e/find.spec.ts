@@ -171,6 +171,36 @@ test('puts every filter back with the reset button, and forgets the saved ones',
 	await expectDefaults()
 })
 
+test('leaves out low-quality channels until the setting is turned off', async ({ page }) => {
+	const rerun = { ...live('cpt_meticulous', 2), user_id: '180833069' }
+	await signIn(page, [rerun])
+	await page.route('https://api.twitch.tv/helix/streams?**', (route) => route.fulfill({ json: { data: [rerun, live('quiet', 3)], pagination: {} } }))
+	await openFind(page)
+	await expect.poll(() => allNames(page, '#allStreams')).toEqual(['quiet'])
+	await expect(page.locator('#followedStreams .findStream')).toHaveCount(0)
+	await expect(page.locator('#followedStreams')).toContainText('None of them match the filters.')
+
+	await page.keyboard.press('Escape')
+	await expect(page.getByRole('dialog')).toHaveCount(0)
+	const menu = page.locator('#menuButton')
+	/** The menu can close itself between being checked and being used, so try both together. */
+	const fromMenu = (button: string) =>
+		expect(async () => {
+			if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click()
+			await page.locator(button).click({ timeout: 2000 })
+		}).toPass()
+	await fromMenu('#settingsButton')
+	const toggle = page.getByRole('switch', { name: 'Low-quality stream filter' })
+	await expect(toggle).toBeChecked()
+	await toggle.click()
+	await expect(toggle).not.toBeChecked()
+
+	// The choice is kept over a reload.
+	await openFind(page)
+	await expect.poll(() => allNames(page, '#allStreams')).toEqual(['cpt_meticulous', 'quiet'])
+	await expect(page.locator('#followedStreams .findStream')).toHaveCount(1)
+})
+
 test('offers every viewer count again when the filter leaves nothing', async ({ page }) => {
 	await signIn(page)
 	await page.route('https://api.twitch.tv/helix/streams**', (route) => route.fulfill({ json: { data: [live('crowded', 90)], pagination: {} } }))

@@ -144,6 +144,8 @@ export const ru = {
 	'settings.layoutSwipe': 'Свайп',
 	'settings.naughty': 'Включать The Jackbox Naughty Pack',
 	'settings.naughtyHelp': 'Пока выключено, поиск пропускает эти игры.',
+	'settings.lowQuality': 'Фильтр некачественных стримов',
+	'settings.lowQualityHelp': 'Пока включено, поиск пропускает некачественные каналы, например с повторами весь день.',
 	'settings.gameSite': 'Сайт для игры',
 	'settings.gameSiteHelp': 'jackbox.ru и jackbox.fun неофициальные, используй их на свой страх и риск. При смене сайта игра перезагрузится, и можно потерять место в лобби.',
 	'settings.askFullscreen': 'Предлагать полный экран',

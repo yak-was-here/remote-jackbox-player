@@ -144,6 +144,8 @@ export const fr = {
 	'settings.layoutSwipe': 'Balayer',
 	'settings.naughty': 'Inclure The Jackbox Naughty Pack',
 	'settings.naughtyHelp': "La recherche les ignore tant que c'est désactivé.",
+	'settings.lowQuality': 'Filtre des streams de mauvaise qualité',
+	'settings.lowQualityHelp': "La recherche ignore les chaînes de mauvaise qualité, comme les rediffusions toute la journée, tant que c'est activé.",
 	'settings.gameSite': 'Site de jeu',
 	'settings.gameSiteHelp': 'jackbox.ru et jackbox.fun ne sont pas officiels, utilise-les à tes risques et périls. Changer recharge le jeu, et tu peux perdre ta place dans le salon.',
 	'settings.askFullscreen': 'Proposer le plein écran',

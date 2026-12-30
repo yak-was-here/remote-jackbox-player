@@ -130,6 +130,13 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 						</div>
 						<Switch id="includeNaughtySwitch" checked={player.includeNaughty} onCheckedChange={player.onIncludeNaughty} />
 					</div>
+					<div className="flex items-start justify-between gap-4">
+						<div className="flex flex-col gap-1">
+							<Label htmlFor="lowQualityFilterSwitch">{t('settings.lowQuality')}</Label>
+							<p className="text-muted-foreground">{t('settings.lowQualityHelp')}</p>
+						</div>
+						<Switch id="lowQualityFilterSwitch" checked={player.lowQualityFilter} onCheckedChange={player.onLowQualityFilter} />
+					</div>
 					{player.offersGameSites ? (
 						<div id="gameSiteSetting" className="flex flex-col gap-2">
 							<div className="flex flex-col gap-1">

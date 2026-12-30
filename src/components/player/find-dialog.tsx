@@ -168,12 +168,12 @@ function RefreshButton({ player }: { player: PlayerController }) {
 /** Which languages are listed. "Any language" and picked ones shut each other out. */
 function LanguageMenu({ player }: { player: PlayerController }) {
 	const { t, locale } = useI18n()
-	const { browse, languageFilter: filter } = player
+	const { languageFilter: filter } = player
 	const name = (code: string) => capitalized(languageName(code, locale, t('find.otherLanguage')), locale)
 	// A narrow conjunction keeps the commas; a Russian unit list has none.
 	const summary = filter === 'any' ? t('find.anyLanguage') : new Intl.ListFormat(locale, { style: 'narrow', type: 'conjunction' }).format(filter.map(name))
 	// By name, with "Other" last.
-	const options = languageOptions(browse.status === 'ready' ? browse.streams : [], filter).sort(
+	const options = languageOptions(player.listed, filter).sort(
 		(left, right) => Number(left === 'other') - Number(right === 'other') || name(left).localeCompare(name(right), locale),
 	)
 
@@ -217,7 +217,7 @@ function LanguageMenu({ player }: { player: PlayerController }) {
 }
 
 function StreamLists({ player }: { player: PlayerController }) {
-	const { browse, findGrouping: grouping, findSort: sort, languageFilter: filter } = player
+	const { browse, listed, findGrouping: grouping, findSort: sort, languageFilter: filter } = player
 	const { t, locale } = useI18n()
 	if (browse.status === 'loading') {
 		return (
@@ -235,12 +235,14 @@ function StreamLists({ player }: { player: PlayerController }) {
 	const viewers = player.viewerFilter
 	const isFollowed = (stream: TwitchStream) => browse.followedIds.includes(stream.user_id)
 	// By language first and then by viewers, so it can be told which of the two left nothing.
-	const inLanguage = filterByLanguage(browse.streams, filter)
+	const inLanguage = filterByLanguage(listed, filter)
 	const streams = underViewers(inLanguage, viewers)
 	const followed = streams.filter(isFollowed)
 	// A picked language that every live stream is in hides nothing, so it is not spoken of.
-	const languageHides = inLanguage.length < browse.streams.length
-	const filterNote = viewers === null && !languageHides ? null : <p className="text-xs text-muted-foreground italic">{t('find.filterNote')}</p>
+	const languageHides = inLanguage.length < listed.length
+	// The low-quality filter can hide a followed channel too.
+	const followedHidden = browse.streams.some((stream) => isFollowed(stream) && !listed.includes(stream))
+	const filterNote = viewers === null && !languageHides && !followedHidden ? null : <p className="text-xs text-muted-foreground italic">{t('find.filterNote')}</p>
 	// The picked languages in words, for saying that nothing is in them.
 	const languages =
 		filter === 'any' ? '' : new Intl.ListFormat(locale, { type: 'disjunction' }).format(filter.map((code) => languageName(code, locale, t('find.otherLanguage'))))
@@ -266,7 +268,7 @@ function StreamLists({ player }: { player: PlayerController }) {
 					label: t('find.showAnyViewers'),
 					widen: () => player.onViewerFilter(null),
 				}
-			: underViewers(browse.streams, viewers).length > 0
+			: underViewers(listed, viewers).length > 0
 				? { id: 'anyLanguageButton', text: t('find.noneLiveIn', { languages }), label: t('find.showAnyLanguage'), widen: () => player.onFindLanguage('any') }
 				: {
 						id: 'allStreamsButton',
@@ -308,7 +310,7 @@ function StreamLists({ player }: { player: PlayerController }) {
 					)}
 				</section>
 			)}
-			{browse.streams.length === 0 ? (
+			{listed.length === 0 ? (
 				<p className="text-muted-foreground">{t('find.noneLive')}</p>
 			) : streams.length === 0 ? (
 				<div id="noStreamsListed" className="flex flex-col items-start gap-2">
@@ -348,7 +350,7 @@ export function FindDialog({ player }: { player: PlayerController }) {
 	const { t } = useI18n()
 	const filterLabel = (limit: number | null) => (limit === null ? t('find.viewersAny') : t('find.viewersUnder', { count: limit }))
 	// Says what size of stream the button will join.
-	const nothingToPick = player.browse.status !== 'ready' || underViewers(filterByLanguage(player.browse.streams, player.languageFilter), player.viewerFilter).length === 0
+	const nothingToPick = player.browse.status !== 'ready' || underViewers(filterByLanguage(player.listed, player.languageFilter), player.viewerFilter).length === 0
 
 	return (
 		// Waits for the full screen question and the Brave notice, so they are never up together.

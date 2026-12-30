@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 
+import packageJson from '../package.json' with { type: 'json' }
 import { closeFind } from './close-find'
 import { openAsInstalled } from './no-prompt'
 
@@ -179,6 +180,12 @@ test('goes from the How-to to the URL field', async ({ page }) => {
 	await expect(page.locator('#streamURL')).toBeInViewport()
 })
 
+test('shows the version number on the How-to', async ({ page }) => {
+	await openReadyPlayer(page)
+	await page.getByRole('button', { name: 'How to play' }).click()
+	await expect(page.locator('#appVersion')).toHaveText(`v${packageJson.version}`)
+})
+
 test('opens the How-to where it was left', async ({ page }) => {
 	await openReadyPlayer(page)
 	const open = page.getByRole('button', { name: 'How to play' })
@@ -262,6 +269,20 @@ test('keeps a stream url in the address bar and the field', async ({ page }) => 
 	await page.reload()
 	await expect(page.locator('#streamURL')).toHaveValue('https://example.com/live')
 	await expect(page.locator('#unknownStream')).toHaveAttribute('src', 'https://example.com/live')
+})
+
+// A shared link can name any site, so that site must not be able to replace the app.
+test('keeps another stream site from taking over the tab', async ({ page }) => {
+	const hijack = `<button onclick="this.textContent = 'Tried'; top.location.href = 'https://example.org/'">Watch</button>`
+	await page.route('https://example.com/**', (route) => route.fulfill({ contentType: 'text/html', body: hijack }))
+	await page.route('https://example.org/**', (route) => route.fulfill({ contentType: 'text/html', body: 'taken over' }))
+	await page.goto('/?streamURL=https%3A%2F%2Fexample.com%2Flive')
+	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/, { timeout: 15_000 })
+	await page.frameLocator('#unknownStream').getByRole('button', { name: 'Watch' }).click()
+	// Time for the navigation to happen, if the browser allowed it.
+	await page.waitForTimeout(1500)
+	expect(new URL(page.url()).hostname).toBe('127.0.0.1')
+	await expect(page.locator('#unknownStream')).toHaveCount(1)
 })
 
 async function openViewMenu(page: Page) {

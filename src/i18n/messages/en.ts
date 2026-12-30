@@ -57,10 +57,6 @@ export const en = {
 	'fullscreen.notNow': 'Not now',
 	'fullscreen.accept': 'Full screen',
 
-	'brave.title': "Twitch sign-in can't finish in the Brave browser",
-	'brave.body': "Following or chatting in the stream may ask you to log in again and again, even after you do. The Brave browser's Shields stop the sign-in from completing, so you can't follow or chat until that is fixed.",
-	'brave.ignore': 'Ignore',
-	'brave.fix': 'Fix it',
 
 	'howTo.summary': 'Find and join live streamed Jackbox games from a single app. Get a player seat by joining sessions with less than 8 participants.',
 	'howTo.stepFind': 'Use <find>Find</find> to browse sessions or join a random stream (requires a Twitch account).',
@@ -156,9 +152,6 @@ export const en = {
 	'settings.notConnected': 'Not connected',
 	'settings.disconnect': 'Disconnect',
 	'settings.disconnectNote': 'The stream and chat stay signed in. To sign out of those, sign out on twitch.tv.',
-	'settings.braveHelp': 'Brave browser sign-in help',
-	'settings.braveHelpText': 'Shows the notice about Twitch sign-in again.',
-	'settings.braveShow': 'Show',
 	'settings.reset': 'Reset settings',
 	'settings.resetTitle': 'Reset settings?',
 	'settings.resetBody': 'Every setting goes back to its default. Twitch stays connected.',

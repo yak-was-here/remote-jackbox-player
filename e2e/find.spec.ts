@@ -383,6 +383,46 @@ test('brings the lists up to date on Refresh', async ({ page }) => {
 	await expect(page).toHaveURL(/twitch\.tv%2Fnewcomer/)
 })
 
+test('keeps the list and the place in it when Find is opened again, and brings it up to date', async ({ page }) => {
+	await signIn(page)
+	const many = Array.from({ length: 30 }, (_, index) => live(`player${String(index).padStart(2, '0')}`, index + 1))
+	await page.route('https://api.twitch.tv/helix/streams**', (route) => route.fulfill({ json: { data: many, pagination: {} } }))
+	await openFind(page)
+	const all = page.locator('#allStreams')
+	await all.getByRole('button', { name: 'Next page' }).click()
+	const secondPage = await names(page, '#allStreams')
+	const body = page.locator('#findBody')
+	await body.evaluate((element) => (element.scrollTop = 120))
+
+	await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+	await expect(page.getByRole('dialog')).toHaveCount(0)
+
+	// The next answer is held back, to see what is shown while it is on its way.
+	let answer = () => {}
+	const held = new Promise<void>((resolve) => (answer = resolve))
+	await page.route('https://api.twitch.tv/helix/streams**', async (route) => {
+		await held
+		await route.fulfill({ json: { data: [live('newcomer', 2)], pagination: {} } })
+	})
+	// The menu can close itself between being checked and being used, so try both together.
+	const menu = page.locator('#menuButton')
+	await expect(async () => {
+		if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click()
+		await page.locator('#findStreamButton').click({ timeout: 2000 })
+	}).toPass()
+	await expect(page.getByRole('dialog', { name: 'Find a stream' })).toBeVisible()
+
+	// The list is there at once, where it was left, and Refresh shows that it is being brought up to date.
+	await expect(page.locator('#find [role="status"]')).toHaveCount(0)
+	expect(await names(page, '#allStreams')).toEqual(secondPage)
+	await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBe(120)
+	await expect(page.locator('#refreshStreamsButton svg')).toHaveClass(/animate-spin/)
+	await expect(page.locator('#refreshStreamsButton')).toBeDisabled()
+
+	answer()
+	await expect.poll(() => names(page, '#allStreams')).toEqual(['newcomer'])
+})
+
 test('asks for new pictures on Refresh', async ({ page }) => {
 	await signIn(page)
 	await openFind(page)

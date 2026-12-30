@@ -10,3 +10,11 @@ export function analyticsScripts(measurementId: string | undefined) {
 		},
 	]
 }
+
+/** How a stream was joined: picked in Find, picked at random, typed or pasted, or opened from a link. */
+export type JoinMethod = 'list' | 'random' | 'address' | 'link'
+
+/** Counts something a person did. Does nothing when analytics is off. Events name no channel, only the action. */
+export function trackEvent(name: 'find_open' | 'stream_join' | 'twitch_connect', params: { method?: JoinMethod } = {}) {
+	;(globalThis as { gtag?: (...args: unknown[]) => void }).gtag?.('event', name, params)
+}

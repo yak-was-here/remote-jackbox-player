@@ -9,6 +9,8 @@ import type { MessageKey } from '@/i18n/messages'
 import { useI18n } from '@/i18n/provider'
 import { cn } from '@/lib/utils'
 
+import { version } from '../../../package.json'
+
 import { GitHubGlyph, XGlyph, YakGlyph } from './brand-glyphs'
 import type { PlayerController } from './use-player'
 
@@ -21,6 +23,9 @@ const cookieGuides: Array<{ brand?: string; labelKey?: MessageKey; url: string }
 	{ brand: 'Opera', url: 'https://help.opera.com/en/latest/web-preferences/#cookies' },
 	{ labelKey: 'chatHelp.operaAdBlocker', url: 'https://help.opera.com/en/latest/security-and-privacy/#adBlocker' },
 ]
+
+// The same in every language.
+const versionLabel = `v${version}`
 
 // Sits in the line of text, before the step it stands for.
 const stepIcon = 'mr-2 inline-block size-5 align-[-0.2em]'
@@ -47,7 +52,6 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 						body.focus()
 						body.scrollTop = scrolledRef.current
 					}
-					if (player.chatHelpWanted) document.getElementById('chatHelp')?.scrollIntoView({ block: 'start' })
 				}}
 			>
 				{/* Starts below the close button, which stays put while this scrolls. */}
@@ -137,6 +141,7 @@ export function HowToDialog({ player }: { player: PlayerController }) {
 						</ul>
 					</section>
 					<div className="mt-8 flex flex-col items-center gap-4">
+						<p id="appVersion" className="text-center text-sm">{versionLabel}</p>
 						<Button asChild variant="secondary" className="rounded-full no-underline">
 							<a href="https://github.com/yak-was-here/remote-jackbox-player/issues/new/choose" target="_blank" rel="noopener noreferrer">
 								{t('howTo.report')} <Bug data-icon="inline-end" />

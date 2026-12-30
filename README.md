@@ -1,6 +1,6 @@
 # Remote Jackbox Player
 
-![GitHub last commit (branch)](https://img.shields.io/github/last-commit/yak-was-here/remote-jackbox-player/master?label=last%20update) ![GitHub deployments](https://img.shields.io/github/deployments/yak-was-here/remote-jackbox-player/production?label=status) ![GitHub](https://img.shields.io/github/license/yak-was-here/remote-jackbox-player)
+![GitHub last commit (branch)](https://img.shields.io/github/last-commit/yak-was-here/remote-jackbox-player/master?label=last%20update) ![GitHub deployments](https://img.shields.io/github/deployments/yak-was-here/remote-jackbox-player/production?label=status)
 
 Find and join live streamed Jackbox games from a single app. Get a player seat by joining sessions with less than 8 participants. Log in to Twitch. Click to find a random stream playing Jackbox games, browse the live ones, or join your favorite streamer by URL.
 
@@ -63,3 +63,8 @@ npm run build
 ```
 
 `VITE_GA_MEASUREMENT_ID` turns on Google Analytics. It is read at build time and set only for Production in Vercel. Leave it unset and analytics stays off.
+
+Besides page views, three things a person does are counted as events: `find_open` (they opened Find; the
+automatic opening on arrival is not counted), `stream_join` with a `method` of `list`, `random`, `address`
+or `link`, and `twitch_connect`. The events name no channel. The page address Google Analytics records
+does include the `streamURL` parameter.

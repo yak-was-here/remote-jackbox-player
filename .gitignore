@@ -12,3 +12,4 @@ blob-report
 .env*.local
 .nitro
 coverage
+promo-out

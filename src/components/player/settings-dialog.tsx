@@ -196,18 +196,6 @@ export function SettingsDialog({ player }: { player: PlayerController }) {
 						{/* Disconnect cannot reach the sign-in inside Twitch's own frames. */}
 						<p id="twitchSignInNote" className="text-muted-foreground">{t('settings.disconnectNote')}</p>
 					</div>
-					{/* The notice is only ever about Brave. */}
-					{player.isBrave ? (
-						<div className="flex items-center justify-between gap-4">
-							<div className="flex flex-col gap-1">
-								<span className="font-medium">{t('settings.braveHelp')}</span>
-								<p className="text-muted-foreground">{t('settings.braveHelpText')}</p>
-							</div>
-							<Button id="showBraveNoticeButton" type="button" size="sm" variant="outline" onClick={player.onShowBraveNotice}>
-								{t('settings.braveShow')}
-							</Button>
-						</div>
-					) : null}
 					<AlertDialog>
 						<AlertDialogTrigger asChild>
 							<Button id="resetSettingsButton" type="button" size="sm" variant="destructive">

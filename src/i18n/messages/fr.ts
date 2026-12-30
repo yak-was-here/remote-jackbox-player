@@ -57,10 +57,6 @@ export const fr = {
 	'fullscreen.notNow': 'Pas maintenant',
 	'fullscreen.accept': 'Plein écran',
 
-	'brave.title': 'La connexion Twitch ne peut pas aboutir dans le navigateur Brave',
-	'brave.body': "Suivre ou chatter dans le stream peut te demander de te connecter encore et encore, même après l'avoir fait. Les boucliers du navigateur Brave empêchent la connexion d'aboutir, tu ne peux donc ni suivre ni chatter tant que ce n'est pas corrigé.",
-	'brave.ignore': 'Ignorer',
-	'brave.fix': 'Corriger',
 
 	'howTo.summary': 'Trouve et rejoins des parties Jackbox diffusées en direct, depuis une seule application. Obtiens une place de joueur en rejoignant des parties de moins de 8 participants.',
 	'howTo.stepFind': 'Utilise <find>Rechercher</find> pour parcourir les parties ou rejoindre un stream au hasard (compte Twitch requis).',
@@ -156,9 +152,6 @@ export const fr = {
 	'settings.notConnected': 'Non connecté',
 	'settings.disconnect': 'Déconnecter',
 	'settings.disconnectNote': 'Le stream et le chat restent connectés. Pour les déconnecter, déconnecte-toi sur twitch.tv.',
-	'settings.braveHelp': 'Aide à la connexion pour le navigateur Brave',
-	'settings.braveHelpText': "Réaffiche l'avis sur la connexion Twitch.",
-	'settings.braveShow': 'Afficher',
 	'settings.reset': 'Réinitialiser les paramètres',
 	'settings.resetTitle': 'Réinitialiser les paramètres\u00a0?',
 	'settings.resetBody': 'Tous les paramètres reviennent à leur valeur par défaut. Twitch reste connecté.',

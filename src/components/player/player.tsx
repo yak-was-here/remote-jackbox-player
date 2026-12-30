@@ -18,7 +18,6 @@ import { loadTwitchEmbed, twitchFrames, type TwitchEmbedPlayer } from '@/lib/twi
 import { cn } from '@/lib/utils'
 import { layoutForView } from '@/lib/views'
 
-import { BraveNotice } from './brave-notice'
 import { ChatDivider } from './chat-divider'
 import { FindDialog } from './find-dialog'
 import { GameSiteDialog } from './game-site-dialog'
@@ -31,6 +30,9 @@ import { StartPane } from './start-pane'
 import { StreamBar } from './stream-bar'
 import type { PlayerController } from './use-player'
 import { ViewMenu } from './view-menu'
+
+// A shared link can name any site. It may run and play, but not take the tab somewhere else.
+const STREAM_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-presentation allow-storage-access-by-user-activation'
 
 export function Player({ player }: { player: PlayerController }) {
 	const layout = layoutForView(player.view, player.streamInFront)
@@ -48,7 +50,6 @@ export function Player({ player }: { player: PlayerController }) {
 	// covers it for sure; the menu does only on a small screen.
 	const paged = player.view === 'scroll' || player.view === 'swipe'
 	const hidden =
-		player.braveNotice ||
 		player.gameSiteQuestion ||
 		player.settingsOpen ||
 		player.howToOpen ||
@@ -158,7 +159,7 @@ export function Player({ player }: { player: PlayerController }) {
 						{showStart ? <StartPane player={player} /> : null}
 						{showTwitch || showUnknown ? <Loading /> : null}
 						{showUnknown && player.resolution.kind === 'unknown' ? (
-							<iframe key={player.embedNonce} id="unknownStream" title={t('pane.streamFrame')} className="absolute inset-0 size-full" src={player.resolution.value} />
+							<iframe key={player.embedNonce} id="unknownStream" title={t('pane.streamFrame')} className="absolute inset-0 size-full" sandbox={STREAM_SANDBOX} src={player.resolution.value} />
 						) : null}
 						{showTwitch ? (
 							// Where the pane buttons or the menu sit over the left edge, the video stays clear of them.
@@ -197,7 +198,6 @@ export function Player({ player }: { player: PlayerController }) {
 					</section>
 				</div>
 				{showTwitch && dividerSlot ? createPortal(<ChatDivider player={player} />, dividerSlot) : null}
-				<BraveNotice player={player} />
 				<FindDialog player={player} />
 				<HowToDialog player={player} />
 				<SettingsDialog player={player} />

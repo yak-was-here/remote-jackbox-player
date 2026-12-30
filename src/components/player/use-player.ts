@@ -13,7 +13,6 @@ import {
 	clearToken,
 	readAfterAuthAction,
 	readAskFullscreen,
-	readBraveNotice,
 	readChatShare,
 	readFindGrouping,
 	readFindLanguages,
@@ -40,7 +39,6 @@ import {
 	writeFindSort,
 	writeViewerFilter,
 	writeLowQualityFilter,
-	writeBraveNotice,
 	writeChatShare,
 	type FindLanguages,
 	type KeyValueStore,
@@ -50,6 +48,7 @@ import {
 	writeView,
 	type ViewId,
 } from '@/lib/storage'
+import { trackEvent, type JoinMethod } from '@/lib/analytics'
 import { isLowQuality } from '@/lib/low-quality'
 import { DEFAULT_SPLIT } from '@/lib/split'
 import { effectiveLanguages, filterByLanguage, toggleLanguage } from '@/lib/stream-languages'
@@ -168,7 +167,6 @@ export function usePlayer(search: PlayerSearch) {
 	const [activeUrl, setActiveUrl] = useState(initialUrl)
 	const [howToOpen, setHowToOpen] = useState(false)
 	// Set when the How-to was opened to show the part about chat and follow.
-	const [chatHelpWanted, setChatHelpWanted] = useState(false)
 	const [settingsOpen, setSettingsOpen] = useState(false)
 	// The setting to point out when Settings was opened to change it.
 	const [highlighted, setHighlighted] = useState<'layout' | null>(null)
@@ -191,7 +189,6 @@ export function usePlayer(search: PlayerSearch) {
 	const [findOpen, setFindOpen] = useState(false)
 	// The on-screen keyboard leaves no room for the control labels.
 	const [typingOnTouch, setTypingOnTouch] = useState(false)
-	const [isBrave, setIsBrave] = useState(false)
 	const [refreshing, setRefreshing] = useState(false)
 	const [refreshHeld, setRefreshHeld] = useState(false)
 	const [browse, setBrowse] = useState<Browse>({ status: 'loading' })
@@ -206,7 +203,6 @@ export function usePlayer(search: PlayerSearch) {
 	const [height, setHeight] = useState<number | null>(null)
 	const [fullscreenPrompt, setFullscreenPrompt] = useState(false)
 	const [askFullscreen, setAskFullscreen] = useState(true)
-	const [onBrave, setOnBrave] = useState(false)
 	const [canFullscreen, setCanFullscreen] = useState(false)
 	const [fullscreen, setFullscreen] = useState(false)
 	// Which pane scroll and swipe views are showing.
@@ -228,8 +224,6 @@ export function usePlayer(search: PlayerSearch) {
 	const loadedGameUrlRef = useRef<string | null>(null)
 	// Find greets a visit once, though development runs the effect below twice.
 	const greetedRef = useRef(false)
-	// Set while Find waits for the help to be read.
-	const findAfterHowToRef = useRef(false)
 
 	function rememberSession(next: Session) {
 		sessionRef.current = next
@@ -274,13 +268,15 @@ export function usePlayer(search: PlayerSearch) {
 		void navigate({ to: '/', search: searchUpdate })
 	}
 
-	function commitUrl(raw: string, reloadGame: boolean) {
+	/** `method` is given when a person chose the stream, which counts as joining it. */
+	function commitUrl(raw: string, reloadGame: boolean, method?: JoinMethod) {
 		window.clearTimeout(typingTimer.current)
 		const normalized = normalizeStreamInput(raw)
 		draftRef.current = normalized
 		setDraft(normalized)
 		const action = streamCommitAction(activeUrlRef.current, normalized)
 		if (action === 'set') {
+			if (method && isCompleteAddress(normalized) && resolveStreamInput(normalized).kind !== 'howto') trackEvent('stream_join', { method })
 			activeUrlRef.current = normalized
 			setActiveUrl(normalized)
 			document.title = documentTitleForStream(normalized)
@@ -342,11 +338,12 @@ export function usePlayer(search: PlayerSearch) {
 		)
 	}
 
-	/** `keepList` leaves what is showing in place until the new answer arrives. */
+	/** `keepList` leaves what is showing in place, with Refresh turning, until the new answer arrives. */
 	async function loadStreams(keepList = false) {
 		const request = ++browseRequest.current
 		const token = sessionRef.current.token
 		if (!token) return
+		setRefreshing(keepList)
 		if (!keepList) setBrowse({ status: 'loading' })
 		// The user id and permissions come from validation, which may not have answered yet.
 		if (sessionRef.current.userId === null) await refreshValidation(token)
@@ -356,7 +353,10 @@ export function usePlayer(search: PlayerSearch) {
 			listJackboxStreams({ token, games }),
 			hasFollowScope(scopes) ? listFollowedJackboxStreams({ token, userId, games }) : null,
 		])
-		if (request !== browseRequest.current || sessionRef.current.token !== token) return
+		// A newer request answers for itself.
+		if (request !== browseRequest.current) return
+		setRefreshing(false)
+		if (sessionRef.current.token !== token) return
 		if (!all.ok) {
 			// Forgets the token if Twitch no longer accepts it, which brings up the connect button.
 			if (all.reason === 'unauthorized') await refreshValidation(token)
@@ -374,15 +374,20 @@ export function usePlayer(search: PlayerSearch) {
 		})
 	}
 
+	/** For when the games asked for change: the list held is not the one wanted. */
+	function dropStreams() {
+		browseRequest.current += 1
+		setRefreshing(false)
+		setBrowse({ status: 'loading' })
+	}
+
 	/** Held until the answer is in and the cooldown is over, whichever is later. */
 	async function refreshStreams() {
 		if (refreshHeldRef.current) return
 		refreshHeldRef.current = true
 		setRefreshHeld(true)
-		setRefreshing(true)
 		const cooled = new Promise((resolve) => window.setTimeout(resolve, REFRESH_COOLDOWN_MS))
 		await loadStreams(true)
-		setRefreshing(false)
 		await cooled
 		refreshHeldRef.current = false
 		setRefreshHeld(false)
@@ -393,9 +398,9 @@ export function usePlayer(search: PlayerSearch) {
 		else setStreamInFront(true)
 	}
 
-	function openStream(url: string) {
+	function openStream(url: string, method: JoinMethod) {
 		setFindOpen(false)
-		commitUrl(url, true)
+		commitUrl(url, true, method)
 		closeMenu()
 		showStreamPane()
 	}
@@ -440,8 +445,6 @@ export function usePlayer(search: PlayerSearch) {
 		// Browsers only go full screen from a tap, so ask on every load, unless told not to or opened from a home screen.
 		const installed = offerFullscreen && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
 		if (offerFullscreen && !installed && readAskFullscreen(local)) setFullscreenPrompt(true)
-		setIsBrave('brave' in navigator)
-		if (readBraveNotice(local) && 'brave' in navigator) setOnBrave(true)
 		const onFullscreenChange = () => setFullscreen(document.fullscreenElement !== null)
 		document.addEventListener('fullscreenchange', onFullscreenChange)
 
@@ -471,6 +474,7 @@ export function usePlayer(search: PlayerSearch) {
 			}
 			tokenForValidation = callback.grant.accessToken
 			setAuthed(true)
+			trackEvent('twitch_connect')
 		} else if (callback?.type === 'error') {
 			if (oauthStateMatches(expectedState, callback.error.state) && callback.error.error !== 'access_denied') {
 				signInFailed = true
@@ -495,6 +499,9 @@ export function usePlayer(search: PlayerSearch) {
 		// With nothing to watch yet, finding something is next. A failed sign-in has to be read first.
 		if (hasStream) peekUi()
 		else if (!greetedRef.current && !signInFailed) setFindOpen(true)
+		// A stream already in the address on arrival came from a link. A reload is not a new join.
+		const [arrival] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+		if (!greetedRef.current && isCompleteAddress(search.streamURL ?? '') && arrival?.type === 'navigate') trackEvent('stream_join', { method: 'link' })
 		greetedRef.current = true
 
 		if (!isLocalHost(window.location.hostname)) window.addEventListener('beforeunload', confirmUnload)
@@ -554,7 +561,9 @@ export function usePlayer(search: PlayerSearch) {
 	}, [])
 
 	useEffect(() => {
-		if (findOpen && authed) void loadStreams()
+		if (!findOpen || !authed) return
+		// A list that has been seen stays up while it is brought up to date, with Refresh turning.
+		void loadStreams(browse.status === 'ready')
 	}, [findOpen, authed, includeNaughty])
 
 	// A timer left running would act on a player that is gone.
@@ -574,9 +583,8 @@ export function usePlayer(search: PlayerSearch) {
 	const gameUrl = chosenGameUrl ?? loadedGameUrlRef.current
 	// Waits its turn after the full screen question. Other dialogs wait for it, as two arriving together hide each other from screen readers.
 	const gameSiteQuestion = gameSiteUnanswered && !fullscreenPrompt
-	const braveNotice = onBrave && !fullscreenPrompt && !gameSiteUnanswered
 	// Every control is labelled while the menu is open, unless something is in front of them.
-	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt && !gameSiteUnanswered && !braveNotice && !typingOnTouch
+	const hintsOpen = menuOpen && !settingsOpen && !howToOpen && !findOpen && !reloadOpen && !fullscreenPrompt && !gameSiteUnanswered && !typingOnTouch
 
 	function showPane(pane: PaneId) {
 		const panes = panesRef.current
@@ -610,7 +618,7 @@ export function usePlayer(search: PlayerSearch) {
 		setViewState(next)
 	}
 
-	const labelsCovered = fullscreenPrompt || braveNotice || gameSiteUnanswered
+	const labelsCovered = fullscreenPrompt || gameSiteUnanswered
 	useEffect(() => {
 		if (!peeking || labelsCovered) return
 		const timer = window.setTimeout(() => {
@@ -633,7 +641,6 @@ export function usePlayer(search: PlayerSearch) {
 		hintsOpen,
 		startBlurred: hintsOpen && narrow,
 		howToOpen: howToOpen && !gameSiteUnanswered,
-		chatHelpWanted,
 		settingsOpen,
 		highlighted,
 		frontPane,
@@ -658,8 +665,6 @@ export function usePlayer(search: PlayerSearch) {
 		authed,
 		height,
 		fullscreenPrompt,
-		braveNotice,
-		isBrave,
 		askFullscreen,
 		canFullscreen,
 		fullscreen,
@@ -672,38 +677,32 @@ export function usePlayer(search: PlayerSearch) {
 		gameSite: gameSite ?? 'tv',
 		inputRef,
 		setReloadOpen,
-		/** Also brings back a Find that was waiting behind the help. */
-		setHowToOpen(open: boolean) {
-			setHowToOpen(open)
-			if (open || !findAfterHowToRef.current) return
-			findAfterHowToRef.current = false
-			setFindOpen(true)
-		},
+		setHowToOpen,
 		setSettingsOpen,
 		stopPeek,
 		/** Pasting loads at once. Typing loads once it pauses on something that looks whole. */
 		onDraftChange(value: string, pasted = false) {
-			if (pasted) return commitUrl(value, true)
+			if (pasted) return commitUrl(value, true, 'address')
 			const next = normalizeStreamInput(value)
 			draftRef.current = next
 			setDraft(next)
 			window.clearTimeout(typingTimer.current)
 			typingTimer.current = window.setTimeout(() => {
-				if (next === '' || isCompleteAddress(next)) commitUrl(next, true)
+				if (next === '' || isCompleteAddress(next)) commitUrl(next, true, 'address')
 			}, TYPING_PAUSE_MS)
 		},
 		onDraftFocus() {
 			setTypingOnTouch(window.matchMedia('(pointer: coarse)').matches)
 			stopPeek()
-			commitUrl(draftRef.current, true)
+			commitUrl(draftRef.current, true, 'address')
 		},
 		onDraftBlur() {
 			setTypingOnTouch(false)
-			commitUrl(draftRef.current, true)
+			commitUrl(draftRef.current, true, 'address')
 		},
 		onSubmit(event: { preventDefault(): void }) {
 			event.preventDefault()
-			commitUrl(draftRef.current, true)
+			commitUrl(draftRef.current, true, 'address')
 			closeUi()
 		},
 		onClear() {
@@ -729,35 +728,17 @@ export function usePlayer(search: PlayerSearch) {
 		onAcceptFullscreen() {
 			toggleFullscreen()
 		},
-		/** Closed any way at all, it does not come back. */
-		onCloseBraveNotice(showHelp: boolean) {
-			setOnBrave(false)
-			const store = browserLocalStorage()
-			if (store) writeBraveNotice(store, false)
-			if (!showHelp) return
-			setChatHelpWanted(true)
-			// Two dialogs arriving together hide each other from screen readers, so Find waits its turn.
-			findAfterHowToRef.current = findOpen
-			setFindOpen(false)
-			setHowToOpen(true)
-		},
-		/** Forgets that the notice was closed, and puts it back up. */
-		onShowBraveNotice() {
-			const store = browserLocalStorage()
-			if (store) writeBraveNotice(store, true)
-			setSettingsOpen(false)
-			setOnBrave(true)
-		},
 		onFullscreenPrompt(open: boolean) {
 			setFullscreenPrompt(open)
 		},
 		onFind() {
+			trackEvent('find_open')
 			setFindOpen(true)
 		},
 		onHowToFind() {
 			setSettingsOpen(false)
-			findAfterHowToRef.current = false
 			setHowToOpen(false)
+			trackEvent('find_open')
 			setFindOpen(true)
 		},
 		onFindOpenChange(open: boolean) {
@@ -770,7 +751,7 @@ export function usePlayer(search: PlayerSearch) {
 		onPickForMe() {
 			if (browse.status !== 'ready') return
 			const picked = pickRandomItem(underViewers(filterByLanguage(listed, languageFilter), viewerFilter), Math.random)
-			if (picked) openStream(`https://twitch.tv/${picked.user_login || picked.user_name}`)
+			if (picked) openStream(`https://twitch.tv/${picked.user_login || picked.user_name}`, 'random')
 		},
 		onChatShare(sideBySide: boolean, share: number | null, save: boolean) {
 			setChatShare((current) => ({ ...current, [sideBySide ? 'wide' : 'tall']: share }))
@@ -798,7 +779,6 @@ export function usePlayer(search: PlayerSearch) {
 			startAuth(FIND_ACTION)
 		},
 		onHowTo() {
-			setChatHelpWanted(false)
 			setHowToOpen(true)
 		},
 		onSettings() {
@@ -814,6 +794,7 @@ export function usePlayer(search: PlayerSearch) {
 			if (!store) return
 			clearSettings(store)
 			setIncludeNaughty(readIncludeNaughty(store))
+			dropStreams()
 			setLowQualityFilter(readLowQualityFilter(store))
 			setGameSite(readGameSite(store))
 			setInvertUi(readInvertUi(store))
@@ -847,6 +828,7 @@ export function usePlayer(search: PlayerSearch) {
 		},
 		onIncludeNaughty(value: boolean) {
 			setIncludeNaughty(value)
+			dropStreams()
 			const store = browserLocalStorage()
 			if (store) writeIncludeNaughty(store, value)
 		},
@@ -909,7 +891,6 @@ export function usePlayer(search: PlayerSearch) {
 		onDismissMenu: closeMenu,
 		/** Leaves whatever is open for the URL field. */
 		onEnterUrl() {
-			findAfterHowToRef.current = false
 			setHowToOpen(false)
 			setFindOpen(false)
 			setSettingsOpen(false)
@@ -920,7 +901,6 @@ export function usePlayer(search: PlayerSearch) {
 		},
 		onShowGame() {
 			setSettingsOpen(false)
-			findAfterHowToRef.current = false
 			setHowToOpen(false)
 			setFindOpen(false)
 			if (view === 'scroll' || view === 'swipe') showPane('game')
@@ -941,7 +921,7 @@ export function usePlayer(search: PlayerSearch) {
 			setReloadOpen(false)
 		},
 		onPickStream(login: string) {
-			openStream(`https://twitch.tv/${login}`)
+			openStream(`https://twitch.tv/${login}`, 'list')
 		},
 		onConnect() {
 			startAuth('stream')
@@ -954,8 +934,7 @@ export function usePlayer(search: PlayerSearch) {
 			const store = browserLocalStorage()
 			if (store) writeDisconnected(store, true)
 			forgetSession()
-			browseRequest.current += 1
-			setBrowse({ status: 'loading' })
+			dropStreams()
 			if (token) await revokeToken(TWITCH_CLIENT_ID, token)
 		},
 	}

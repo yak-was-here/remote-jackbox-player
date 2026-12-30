@@ -1,0 +1,32 @@
+name: Sync preview
+
+# After a release, master holds a merge commit that preview lacks. This moves preview up to it, which adds no commit.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-preview
+
+jobs:
+  sync:
+    # Only once a push to master has passed its checks, which preview requires of any commit it takes.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - name: Move preview up to the release
+        run: |
+          if git merge-base --is-ancestor origin/preview HEAD; then
+            git push origin HEAD:refs/heads/preview
+          else
+            echo "::notice::preview has moved on since the release, so it was left alone."
+          fi

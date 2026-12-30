@@ -48,6 +48,7 @@ import {
 	writeView,
 	type ViewId,
 } from '@/lib/storage'
+import { trackEvent, type JoinMethod } from '@/lib/analytics'
 import { isLowQuality } from '@/lib/low-quality'
 import { DEFAULT_SPLIT } from '@/lib/split'
 import { effectiveLanguages, filterByLanguage, toggleLanguage } from '@/lib/stream-languages'
@@ -267,13 +268,15 @@ export function usePlayer(search: PlayerSearch) {
 		void navigate({ to: '/', search: searchUpdate })
 	}
 
-	function commitUrl(raw: string, reloadGame: boolean) {
+	/** `method` is given when a person chose the stream, which counts as joining it. */
+	function commitUrl(raw: string, reloadGame: boolean, method?: JoinMethod) {
 		window.clearTimeout(typingTimer.current)
 		const normalized = normalizeStreamInput(raw)
 		draftRef.current = normalized
 		setDraft(normalized)
 		const action = streamCommitAction(activeUrlRef.current, normalized)
 		if (action === 'set') {
+			if (method && isCompleteAddress(normalized) && resolveStreamInput(normalized).kind !== 'howto') trackEvent('stream_join', { method })
 			activeUrlRef.current = normalized
 			setActiveUrl(normalized)
 			document.title = documentTitleForStream(normalized)
@@ -395,9 +398,9 @@ export function usePlayer(search: PlayerSearch) {
 		else setStreamInFront(true)
 	}
 
-	function openStream(url: string) {
+	function openStream(url: string, method: JoinMethod) {
 		setFindOpen(false)
-		commitUrl(url, true)
+		commitUrl(url, true, method)
 		closeMenu()
 		showStreamPane()
 	}
@@ -471,6 +474,7 @@ export function usePlayer(search: PlayerSearch) {
 			}
 			tokenForValidation = callback.grant.accessToken
 			setAuthed(true)
+			trackEvent('twitch_connect')
 		} else if (callback?.type === 'error') {
 			if (oauthStateMatches(expectedState, callback.error.state) && callback.error.error !== 'access_denied') {
 				signInFailed = true
@@ -495,6 +499,9 @@ export function usePlayer(search: PlayerSearch) {
 		// With nothing to watch yet, finding something is next. A failed sign-in has to be read first.
 		if (hasStream) peekUi()
 		else if (!greetedRef.current && !signInFailed) setFindOpen(true)
+		// A stream already in the address on arrival came from a link. A reload is not a new join.
+		const [arrival] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+		if (!greetedRef.current && isCompleteAddress(search.streamURL ?? '') && arrival?.type === 'navigate') trackEvent('stream_join', { method: 'link' })
 		greetedRef.current = true
 
 		if (!isLocalHost(window.location.hostname)) window.addEventListener('beforeunload', confirmUnload)
@@ -675,27 +682,27 @@ export function usePlayer(search: PlayerSearch) {
 		stopPeek,
 		/** Pasting loads at once. Typing loads once it pauses on something that looks whole. */
 		onDraftChange(value: string, pasted = false) {
-			if (pasted) return commitUrl(value, true)
+			if (pasted) return commitUrl(value, true, 'address')
 			const next = normalizeStreamInput(value)
 			draftRef.current = next
 			setDraft(next)
 			window.clearTimeout(typingTimer.current)
 			typingTimer.current = window.setTimeout(() => {
-				if (next === '' || isCompleteAddress(next)) commitUrl(next, true)
+				if (next === '' || isCompleteAddress(next)) commitUrl(next, true, 'address')
 			}, TYPING_PAUSE_MS)
 		},
 		onDraftFocus() {
 			setTypingOnTouch(window.matchMedia('(pointer: coarse)').matches)
 			stopPeek()
-			commitUrl(draftRef.current, true)
+			commitUrl(draftRef.current, true, 'address')
 		},
 		onDraftBlur() {
 			setTypingOnTouch(false)
-			commitUrl(draftRef.current, true)
+			commitUrl(draftRef.current, true, 'address')
 		},
 		onSubmit(event: { preventDefault(): void }) {
 			event.preventDefault()
-			commitUrl(draftRef.current, true)
+			commitUrl(draftRef.current, true, 'address')
 			closeUi()
 		},
 		onClear() {
@@ -725,11 +732,13 @@ export function usePlayer(search: PlayerSearch) {
 			setFullscreenPrompt(open)
 		},
 		onFind() {
+			trackEvent('find_open')
 			setFindOpen(true)
 		},
 		onHowToFind() {
 			setSettingsOpen(false)
 			setHowToOpen(false)
+			trackEvent('find_open')
 			setFindOpen(true)
 		},
 		onFindOpenChange(open: boolean) {
@@ -742,7 +751,7 @@ export function usePlayer(search: PlayerSearch) {
 		onPickForMe() {
 			if (browse.status !== 'ready') return
 			const picked = pickRandomItem(underViewers(filterByLanguage(listed, languageFilter), viewerFilter), Math.random)
-			if (picked) openStream(`https://twitch.tv/${picked.user_login || picked.user_name}`)
+			if (picked) openStream(`https://twitch.tv/${picked.user_login || picked.user_name}`, 'random')
 		},
 		onChatShare(sideBySide: boolean, share: number | null, save: boolean) {
 			setChatShare((current) => ({ ...current, [sideBySide ? 'wide' : 'tall']: share }))
@@ -912,7 +921,7 @@ export function usePlayer(search: PlayerSearch) {
 			setReloadOpen(false)
 		},
 		onPickStream(login: string) {
-			openStream(`https://twitch.tv/${login}`)
+			openStream(`https://twitch.tv/${login}`, 'list')
 		},
 		onConnect() {
 			startAuth('stream')

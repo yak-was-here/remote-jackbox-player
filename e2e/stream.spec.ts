@@ -67,8 +67,9 @@ for (const screen of [
 			await openStream(page)
 			const divider = page.getByRole('separator', { name: 'Resize chat' })
 			await expect(divider).toBeVisible()
-			// Let the URL bar finish sliding.
-			await page.waitForTimeout(2500)
+			// The URL bar shows itself at first. Wait for it to close and finish sliding.
+			await expect(page.locator('#menuButton')).toHaveAttribute('aria-expanded', 'false', { timeout: 10_000 })
+			await page.waitForTimeout(1500)
 			const box = async (selector: string) => (await page.locator(selector).boundingBox())!
 			const size = async (selector: string) => Math.round((await box(selector))[screen.side])
 			const clearance = async () => {

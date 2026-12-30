@@ -59,6 +59,22 @@ test('scroll layout stacks both panes inside the player', async ({ page }) => {
 	await expect(page.locator('#gameFrame')).toBeInViewport()
 })
 
+test('shows the labels for 3 seconds when a stream is in the address', async ({ page }) => {
+	await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.fulfill({ contentType: 'text/html', body: 'stub' }))
+	// Stopped before the page loads, so a slow machine cannot use up the 3 seconds.
+	await page.clock.install()
+	await page.clock.pauseAt(Date.now() + 1000)
+	await page.goto('/?streamURL=https%3A%2F%2Ftwitch.tv%2Fjackboxplay')
+	await expect(page.locator('#player')).toHaveAttribute('style', /height:\s*\d+px/, { timeout: 15_000 })
+	const menu = page.locator('#menuButton')
+	await expect(menu).toHaveAttribute('aria-expanded', 'true')
+	await page.clock.runFor(2000)
+	await expect(menu).toHaveAttribute('aria-expanded', 'true')
+	await page.clock.runFor(1500)
+	await expect(menu).toHaveAttribute('aria-expanded', 'false')
+	await expect(page.getByRole('tooltip', { name: 'Find', exact: true })).toBeHidden()
+})
+
 test('labels every control while the menu is open', async ({ page, isMobile }) => {
 	await openReadyPlayer(page)
 	await openViewMenu(page)

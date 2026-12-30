@@ -1,6 +1,6 @@
 # Remote Jackbox Player
 
-![GitHub last commit (branch)](https://img.shields.io/github/last-commit/yak-was-here/remote-jackbox-player/master?label=last%20update) ![GitHub deployments](https://img.shields.io/github/deployments/yak-was-here/remote-jackbox-player/production?label=status) ![GitHub](https://img.shields.io/github/license/yak-was-here/remote-jackbox-player)
+![GitHub last commit (branch)](https://img.shields.io/github/last-commit/yak-was-here/remote-jackbox-player/master?label=last%20update) ![GitHub deployments](https://img.shields.io/github/deployments/yak-was-here/remote-jackbox-player/production?label=status)
 
 Find and join live streamed Jackbox games from a single app. Get a player seat by joining sessions with less than 8 participants. Log in to Twitch. Click to find a random stream playing Jackbox games, browse the live ones, or join your favorite streamer by URL.
 

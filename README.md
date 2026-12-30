@@ -63,3 +63,8 @@ npm run build
 ```
 
 `VITE_GA_MEASUREMENT_ID` turns on Google Analytics. It is read at build time and set only for Production in Vercel. Leave it unset and analytics stays off.
+
+Besides page views, three things a person does are counted as events: `find_open` (they opened Find; the
+automatic opening on arrival is not counted), `stream_join` with a `method` of `list`, `random`, `address`
+or `link`, and `twitch_connect`. The events name no channel. The page address Google Analytics records
+does include the `streamURL` parameter.

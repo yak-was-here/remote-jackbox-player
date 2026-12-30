@@ -118,7 +118,7 @@ async function filterViewers(page: Page, name: string) {
 	await expect(page.getByRole('combobox', { name: 'Filter by viewers' })).toHaveText(name)
 }
 
-test('starts under 8 viewers, and filters the list and the pick alike until a reload', async ({ page }) => {
+test('starts under 8 viewers, remembers the pick, and filters the list and the random join alike', async ({ page }) => {
 	await signIn(page)
 	await openFind(page, false)
 	const filter = page.getByRole('combobox', { name: 'Filter by viewers' })
@@ -132,11 +132,43 @@ test('starts under 8 viewers, and filters the list and the pick alike until a re
 	await expect(page.locator('#pickStreamButton')).toHaveText('Join random stream')
 	await expect(page.locator('#followedStreams')).not.toContainText('Filters may hide')
 	await openFind(page, false)
-	await expect(filter).toHaveText('Under 8 viewers')
+	await expect(filter).toHaveText('Any viewer count')
 	await filterViewers(page, 'Under 4 viewers')
 	await page.locator('#pickStreamButton').click()
 	await expect(page.getByRole('dialog')).toHaveCount(0)
 	await expect(page).toHaveURL(/twitch\.tv%2Fquiet/)
+})
+
+test('puts every filter back with the reset button, and forgets the saved ones', async ({ page }) => {
+	await signIn(page, undefined, false)
+	await openFind(page, false)
+	const viewers = page.getByRole('combobox', { name: 'Filter by viewers' })
+	const sort = page.getByRole('combobox', { name: 'Sort streams' })
+	const language = page.locator('#languageFilterButton')
+	const byGame = page.getByRole('button', { name: 'By game' })
+	await filterViewers(page, 'Under 4 viewers')
+	await page.getByRole('button', { name: 'All', exact: true }).click()
+	await sort.click()
+	await page.getByRole('option', { name: 'Name: Z to A' }).click()
+	await language.click()
+	await page.getByRole('menuitemcheckbox', { name: 'Any language' }).click()
+	await page.keyboard.press('Escape')
+	await expect(language).toHaveText('Any language')
+
+	const reset = page.getByRole('button', { name: 'Reset filters' })
+	await expect(reset).toHaveText('')
+	await reset.click()
+	const expectDefaults = async () => {
+		await expect(viewers).toHaveText('Under 8 viewers')
+		await expect(sort).toContainText('Viewers: low to high')
+		await expect(language).toHaveText('English')
+		await expect(byGame).toHaveAttribute('aria-pressed', 'true')
+	}
+	await expectDefaults()
+	const saved = () => page.evaluate(() => ['rjp-findViewers', 'rjp-findLanguages', 'rjp-findSort', 'rjp-findGrouping'].filter((key) => localStorage.getItem(key) !== null))
+	expect(await saved()).toEqual([])
+	await openFind(page, false)
+	await expectDefaults()
 })
 
 test('offers every viewer count again when the filter leaves nothing', async ({ page }) => {
@@ -205,7 +237,7 @@ test('shows a long list a page at a time', async ({ page }) => {
 	await expect(followed).toContainText(`1-${size} of ${total}`)
 	await expect(followed.getByRole('button', { name: 'Previous page' })).toBeDisabled()
 	// The second page's pictures are asked for before it is turned to.
-	await expect.poll(() => fetched).toContain(`https://static-cdn.jtvnw.net/${many[size].user_login}-160x90.jpg`)
+	await expect.poll(() => fetched).toContainEqual(expect.stringContaining(`https://static-cdn.jtvnw.net/${many[size].user_login}-160x90.jpg?t=`))
 
 	await followed.getByRole('button', { name: 'Next page' }).click()
 	await followed.getByRole('button', { name: 'Next page' }).click()
@@ -319,6 +351,17 @@ test('brings the lists up to date on Refresh', async ({ page }) => {
 	// Pick one for me chooses from the new list too.
 	await page.locator('#pickStreamButton').click()
 	await expect(page).toHaveURL(/twitch\.tv%2Fnewcomer/)
+})
+
+test('asks for new pictures on Refresh', async ({ page }) => {
+	await signIn(page)
+	await openFind(page)
+	const picture = page.locator('#allStreams [data-stream-name="quiet"] img')
+	await expect(picture).toHaveAttribute('src', /quiet-160x90\.jpg\?t=\d+$/)
+	const before = await picture.getAttribute('src')
+
+	await page.getByRole('button', { name: 'Refresh streams' }).click()
+	await expect(picture).not.toHaveAttribute('src', before!)
 })
 
 test('picks only from the streams listed', async ({ page }) => {

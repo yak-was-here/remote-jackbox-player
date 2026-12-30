@@ -254,6 +254,18 @@ describe('twitch requests', () => {
 		expect(urls[1].searchParams.get('after')).toBe('next')
 	})
 
+	it('asks Twitch afresh each time, never the browser cache', async () => {
+		let init: RequestInit | undefined
+		await listJackboxStreams({
+			token: 'token',
+			fetchImpl: async (_input, options) => {
+				init = options
+				return jsonResponse({ data: [], pagination: {} })
+			},
+		})
+		expect(init?.cache).toBe('no-store')
+	})
+
 	it('has no repeated category and fits in one request', () => {
 		expect(new Set(JACKBOX_GAMES.map((game) => game.game_id)).size).toBe(JACKBOX_GAMES.length)
 		expect(JACKBOX_GAMES.length).toBeLessThanOrEqual(100)

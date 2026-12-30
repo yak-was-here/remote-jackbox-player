@@ -97,6 +97,7 @@ export const fr = {
 	'find.sortViewersDesc': 'Spectateurs\u00a0: décroissant',
 	'find.sortName': 'Nom\u00a0: de A à Z',
 	'find.sortNameDesc': 'Nom\u00a0: de Z à A',
+	'find.resetFilters': 'Réinitialiser les filtres',
 	'find.refreshLabel': 'Actualiser les streams',
 	'find.refresh': 'Actualiser',
 	'find.followed': 'Chaînes suivies',

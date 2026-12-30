@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Dices, LoaderCircle, RefreshCw } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Dices, FunnelX, LoaderCircle, RefreshCw } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -144,7 +144,6 @@ function RefreshButton({ player }: { player: PlayerController }) {
 		<Button
 			id="refreshStreamsButton"
 			type="button"
-			className="ml-auto"
 			size="sm"
 			variant="outline"
 			aria-label={t('find.refreshLabel')}
@@ -417,7 +416,12 @@ export function FindDialog({ player }: { player: PlayerController }) {
 											</Button>
 										))}
 									</div>
-									<RefreshButton player={player} />
+									<div className="ml-auto flex gap-2">
+										<Button id="resetFiltersButton" type="button" size="icon-sm" variant="outline" aria-label={t('find.resetFilters')} onClick={player.onResetFindFilters}>
+											<FunnelX />
+										</Button>
+										<RefreshButton player={player} />
+									</div>
 								</div>
 							</div>
 							<StreamLists player={player} />

@@ -97,6 +97,7 @@ export const en = {
 	'find.sortViewersDesc': 'Viewers: high to low',
 	'find.sortName': 'Name: A to Z',
 	'find.sortNameDesc': 'Name: Z to A',
+	'find.resetFilters': 'Reset filters',
 	'find.refreshLabel': 'Refresh streams',
 	'find.refresh': 'Refresh',
 	'find.followed': 'Channels you follow',
